@@ -310,12 +310,8 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
           <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-transparent to-black/20 z-10 pointer-events-none" />
 
           {/* Top Branding Header */}
-          <div className="relative z-20 flex items-center justify-between">
+          <div className="relative z-20 flex items-center">
             <QoreLogo variant="light" size="sm" layout="horizontal" />
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs text-white/90">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Sistema Operativo Residencial</span>
-            </div>
           </div>
 
           {/* Bottom Slide Content & Indicators */}
