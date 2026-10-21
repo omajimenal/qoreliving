@@ -41,12 +41,22 @@ export async function deliverParcelWithPin(input: { parcelId: string; inputPin: 
 export async function getResidentParcels(unitId: string) {
   const context = await getCurrentClusterContext('resident');
   if (context.unitId !== unitId) throw new Error('La unidad no corresponde a la sesión activa.');
-  return db.select().from(parcels).where(and(eq(parcels.unitId, unitId), inArray(parcels.status, ['IN_GUARD_BOOTH', 'IN_VAULT']))).orderBy(desc(parcels.createdAt));
+  try {
+    return await db.select().from(parcels).where(and(eq(parcels.unitId, unitId), inArray(parcels.status, ['IN_GUARD_BOOTH', 'IN_VAULT']))).orderBy(desc(parcels.createdAt));
+  } catch (err) {
+    console.warn('Advertencia DB al consultar paquetes de residente:', err);
+    return [];
+  }
 }
 
 export async function getGuardParcels(query?: string) {
   const context = await requireGuardContext();
   const trimmed = query?.trim();
   const search = trimmed ? or(ilike(parcels.courierName, `%${trimmed}%`), ilike(parcels.trackingCode, `%${trimmed}%`), ilike(units.unitNumber, `%${trimmed}%`)) : undefined;
-  return db.select({ parcel: parcels, unit: units }).from(parcels).innerJoin(units, eq(units.id, parcels.unitId)).where(and(eq(units.clusterId, context.clusterId), inArray(parcels.status, ['IN_GUARD_BOOTH', 'IN_VAULT']), search)).orderBy(desc(parcels.createdAt));
+  try {
+    return await db.select({ parcel: parcels, unit: units }).from(parcels).innerJoin(units, eq(units.id, parcels.unitId)).where(and(eq(units.clusterId, context.clusterId), inArray(parcels.status, ['IN_GUARD_BOOTH', 'IN_VAULT']), search)).orderBy(desc(parcels.createdAt));
+  } catch (err) {
+    console.warn('Advertencia DB al consultar paquetes en caseta:', err);
+    return [];
+  }
 }

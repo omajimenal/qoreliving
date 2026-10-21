@@ -9,7 +9,12 @@ export const dynamic = 'force-dynamic';
 export default async function TenantWarrantyPage() {
   const context = await getCurrentClusterContext('protected');
   if (!['TENANT_ADMIN', 'SUPERUSER'].includes(context.role)) redirect('/login?error=forbidden');
-  const rows = await getWarrantyTickets(context.tenantId);
+  let rows: Awaited<ReturnType<typeof getWarrantyTickets>> = [];
+  try {
+    rows = await getWarrantyTickets(context.tenantId);
+  } catch (err) {
+    console.warn('Advertencia al consultar garantías de obra:', err);
+  }
   const tickets = rows.map(({ ticket, unit, cluster, resident }) => ({ id: ticket.id, folio: ticket.officialWarrantyFolio, title: ticket.title, description: ticket.description, priority: ticket.priority, status: ticket.status, unitNumber: unit.unitNumber, clusterName: cluster.name, residentName: `${resident.firstName} ${resident.lastName}`, technicianNotes: ticket.technicianNotes, createdAt: ticket.createdAt.toISOString(), updatedAt: ticket.updatedAt.toISOString() }));
   const open = tickets.filter((ticket) => ticket.status !== 'CLOSED').length;
   const averageHours = tickets.length ? Math.round(tickets.reduce((sum, ticket) => sum + (new Date(ticket.updatedAt).getTime() - new Date(ticket.createdAt).getTime()) / 3_600_000, 0) / tickets.length) : 0;

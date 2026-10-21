@@ -64,23 +64,43 @@ export async function confirmTicketResolution(input: { ticketId: string; residen
 export async function getResidentTickets(unitId: string) {
   const context = await getCurrentClusterContext('resident');
   if (context.unitId !== unitId) throw new Error('La unidad no corresponde a la sesión activa.');
-  return db.select().from(supportTickets).where(eq(supportTickets.unitId, unitId)).orderBy(desc(supportTickets.updatedAt));
+  try {
+    return await db.select().from(supportTickets).where(eq(supportTickets.unitId, unitId)).orderBy(desc(supportTickets.updatedAt));
+  } catch (error) {
+    console.warn('Advertencia DB al consultar reportes de residente (usando lista vacía):', error);
+    return [];
+  }
 }
 
 export async function getCommunityTickets(clusterId: string, allowDevFallback = false) {
   const context = await getCurrentClusterContext(allowDevFallback ? 'admin' : 'protected');
   if (context.clusterId !== clusterId || !allowedOperator(context.role, 'COMMUNITY_MAINTENANCE')) throw new Error('No tienes permisos para consultar incidencias comunitarias.');
-  return db.select({ ticket: supportTickets, unit: units, resident: users }).from(supportTickets).innerJoin(units, eq(units.id, supportTickets.unitId)).innerJoin(users, eq(users.id, supportTickets.createdBy)).where(and(eq(units.clusterId, clusterId), eq(supportTickets.category, 'COMMUNITY_MAINTENANCE'))).orderBy(desc(supportTickets.updatedAt));
+  try {
+    return await db.select({ ticket: supportTickets, unit: units, resident: users }).from(supportTickets).innerJoin(units, eq(units.id, supportTickets.unitId)).innerJoin(users, eq(users.id, supportTickets.createdBy)).where(and(eq(units.clusterId, clusterId), eq(supportTickets.category, 'COMMUNITY_MAINTENANCE'))).orderBy(desc(supportTickets.updatedAt));
+  } catch (error) {
+    console.warn('Advertencia DB al consultar incidencias comunitarias (usando lista vacía):', error);
+    return [];
+  }
 }
 
 export async function getWarrantyTickets(tenantId: string) {
   const context = await getCurrentClusterContext('protected');
   if (context.tenantId !== tenantId || !['TENANT_ADMIN', 'SUPERUSER'].includes(context.role)) throw new Error('No tienes permisos para consultar garantías de obra.');
-  return db.select({ ticket: supportTickets, unit: units, cluster: clusters, resident: users }).from(supportTickets).innerJoin(units, eq(units.id, supportTickets.unitId)).innerJoin(clusters, eq(clusters.id, units.clusterId)).innerJoin(developments, eq(developments.id, clusters.developmentId)).innerJoin(users, eq(users.id, supportTickets.createdBy)).where(and(eq(developments.tenantId, tenantId), eq(supportTickets.category, 'DEVELOPER_WARRANTY'))).orderBy(desc(supportTickets.updatedAt));
+  try {
+    return await db.select({ ticket: supportTickets, unit: units, cluster: clusters, resident: users }).from(supportTickets).innerJoin(units, eq(units.id, supportTickets.unitId)).innerJoin(clusters, eq(clusters.id, units.clusterId)).innerJoin(developments, eq(developments.id, clusters.developmentId)).innerJoin(users, eq(users.id, supportTickets.createdBy)).where(and(eq(developments.tenantId, tenantId), eq(supportTickets.category, 'DEVELOPER_WARRANTY'))).orderBy(desc(supportTickets.updatedAt));
+  } catch (error) {
+    console.warn('Advertencia DB al consultar garantías de obra (usando lista vacía):', error);
+    return [];
+  }
 }
 
 export async function getTicketAssignees(clusterId: string) {
   const context = await getCurrentClusterContext('protected');
   if (context.clusterId !== clusterId || !allowedOperator(context.role, 'COMMUNITY_MAINTENANCE')) throw new Error('No tienes permisos para consultar personal.');
-  return db.select({ id: users.id, name: sql<string>`concat(${users.firstName}, ' ', ${users.lastName})` }).from(users).innerJoin(userAssignments, eq(userAssignments.userId, users.id)).where(and(eq(userAssignments.clusterId, clusterId), inArray(userAssignments.role, ['LOCAL_ADMIN', 'CLUBHOUSE_STAFF', 'SECURITY_GUARD'])));
+  try {
+    return await db.select({ id: users.id, name: sql<string>`concat(${users.firstName}, ' ', ${users.lastName})` }).from(users).innerJoin(userAssignments, eq(userAssignments.userId, users.id)).where(and(eq(userAssignments.clusterId, clusterId), inArray(userAssignments.role, ['LOCAL_ADMIN', 'CLUBHOUSE_STAFF', 'SECURITY_GUARD'])));
+  } catch (error) {
+    console.warn('Advertencia DB al consultar personal asignado:', error);
+    return [];
+  }
 }

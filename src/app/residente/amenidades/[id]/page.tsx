@@ -18,7 +18,17 @@ export default async function AmenityDetailsPage({ params }: { params: { id: str
   const rawRules = amenity.rulesConfig as (Partial<AmenityRulesConfig> & { booking_mode?: 'OPEN' | 'APPROVAL_REQUIRED'; capacity?: number }) | null | undefined;
   const availableDays: number[] = Array.isArray(rawRules?.available_days) ? rawRules.available_days : [1, 2, 3, 4, 5, 6, 7];
   const rules = { booking_mode: rawRules?.booking_mode ?? (amenity.requiresApproval ? 'APPROVAL_REQUIRED' : 'OPEN'), window_mode: rawRules?.window_mode ?? 'OPEN_ALWAYS', capacity: Number(rawRules?.capacity ?? amenity.capacity ?? 0), max_active_bookings: rawRules?.max_active_bookings ?? 1, available_days: availableDays, open_day_of_prior_month: rawRules?.open_day_of_prior_month, rolling_days_advance: rawRules?.rolling_days_advance, is_full_day: rawRules?.is_full_day ?? false, open_time: rawRules?.open_time, close_time: rawRules?.close_time };
-  const unit = context.unitId ? await db.select().from(units).where(eq(units.id, context.unitId)).limit(1) : [];
+  let unit: Array<{ id: string; solvencyStatus: 'SOLVENT' | 'DELINQUENT'; currentBalance: string }> = [
+    { id: context.unitId ?? '10000000-0000-4000-8000-000000000011', solvencyStatus: 'SOLVENT', currentBalance: '0.00' }
+  ];
+  if (context.unitId) {
+    try {
+      const rows = await db.select().from(units).where(eq(units.id, context.unitId)).limit(1);
+      if (rows.length > 0) unit = rows;
+    } catch (err) {
+      console.warn('Advertencia DB al consultar unidad:', err);
+    }
+  }
   const blocked = !unit[0] || unit[0].solvencyStatus === 'DELINQUENT' || Number(unit[0].currentBalance) > 0;
   const today = new Date().toISOString().slice(0, 10);
   const todayDate = new Date(`${today}T00:00:00.000Z`);

@@ -27,6 +27,13 @@ const sslConfig = isRemoteOrSupabase
 export const pool = new Pool({
   connectionString,
   ssl: sslConfig,
+  connectionTimeoutMillis: 5000,
+  idleTimeoutMillis: 10000,
+  max: 5,
+});
+
+pool.on('error', (err) => {
+  console.warn('Advertencia en pool de PostgreSQL:', err);
 });
 
 export const db = drizzle(pool, { schema });
