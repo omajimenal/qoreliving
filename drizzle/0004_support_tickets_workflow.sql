@@ -1,0 +1,11 @@
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS photo_url TEXT;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_to UUID REFERENCES users(id);
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS technician_notes TEXT;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS resolution_confirmed_by UUID REFERENCES users(id);
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS resolution_rating NUMERIC(1, 0);
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS resolution_feedback TEXT;
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS tickets_category_status_idx ON support_tickets(category, status);
+CREATE INDEX IF NOT EXISTS tickets_updated_idx ON support_tickets(updated_at);

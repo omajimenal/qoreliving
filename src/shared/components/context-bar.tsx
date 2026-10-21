@@ -1,0 +1,12 @@
+import Link from 'next/link';
+import { logoutAction } from '@/modules/auth/actions';
+import type { ClusterContext } from '@/shared/lib/cluster-context';
+
+export function ContextBar({ context }: { context: ClusterContext }) {
+  const resident = context.role === 'RESIDENT_OWNER' || context.role === 'RESIDENT_TENANT';
+  const admin = context.role === 'LOCAL_ADMIN' || context.role === 'TENANT_ADMIN';
+  const superuser = context.role === 'SUPERUSER';
+  const guard = context.role === 'SECURITY_GUARD';
+  const staff = context.role === 'CLUBHOUSE_STAFF';
+  return <div className="sticky top-3 z-20 mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-500/30 bg-slate-950/95 px-4 py-2 text-xs shadow-lg backdrop-blur"><span className="truncate"><strong className="text-sky-300">Usuario activo:</strong> {context.displayName} <span className="text-slate-500">|</span> <strong className="text-slate-300">Rol:</strong> {context.role}</span><span className="flex shrink-0 flex-wrap items-center justify-end gap-3">{resident && <><Link className="text-slate-300 hover:text-sky-300" href="/residente/qr">Mi QR</Link><Link className="text-slate-300 hover:text-sky-300" href="/residente/visitas">Visitas</Link><Link className="text-slate-300 hover:text-sky-300" href="/residente/paquetes">Paquetes</Link><Link className="text-slate-300 hover:text-sky-300" href="/residente/incidencias">Incidencias</Link></>}{superuser && <Link className="font-semibold text-violet-300 hover:text-violet-200" href="/superuser/metricas">Plataforma</Link>}{admin && <><Link className="text-slate-300 hover:text-sky-300" href="/admin/finanzas">Finanzas</Link><Link className="text-slate-300 hover:text-sky-300" href="/admin/amenidades">Amenidades</Link><Link className="text-slate-300 hover:text-sky-300" href="/admin/incidencias">Incidencias</Link></>}{context.role === 'TENANT_ADMIN' && <Link className="text-slate-300 hover:text-sky-300" href="/tenant/garantias">Garantías</Link>}{guard && <Link className="text-slate-300 hover:text-sky-300" href="/seguridad/caseta">Caseta</Link>}{staff && <Link className="text-slate-300 hover:text-sky-300" href="/clubhouse/scanner">Scanner</Link>}<Link className="text-sky-300 hover:text-sky-200" href="/login">Cambiar de Rol</Link><form action={logoutAction}><button className="text-slate-400 hover:text-white" type="submit">Salir</button></form></span></div>;
+}

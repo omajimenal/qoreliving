@@ -1,0 +1,75 @@
+import { jwtVerify } from 'jose';
+import { cookies } from 'next/headers';
+import { NextRequest } from 'next/server';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { and, eq, isNotNull } from 'drizzle-orm';
+import { db } from '@/shared/db/client';
+import { clusters, developments, userAssignments } from '@/shared/db/schema';
+import { featureFlagsSchema, type FeatureFlags } from '@/shared/types/core';
+
+export type SessionRole = 'SUPERUSER' | 'TENANT_ADMIN' | 'LOCAL_ADMIN' | 'RESIDENT_OWNER' | 'RESIDENT_TENANT' | 'CLUBHOUSE_STAFF' | 'SECURITY_GUARD';
+export type AssignedCluster = { id: string; name: string; developmentName: string; tenantId: string; unitId?: string; role: SessionRole };
+export type ClusterContext = { userId: string; tenantId: string; clusterId: string; unitId?: string; role: SessionRole; displayName: string; email: string; featureFlags: FeatureFlags; assignedClusters: AssignedCluster[] };
+
+const developmentSecret = 'qoreliving-development-only-secret-change-me';
+function getSessionSecret(): string { const secret = process.env.SESSION_SECRET; if (secret) return secret; if (process.env.NODE_ENV === 'development') return developmentSecret; throw new Error('SESSION_SECRET is required outside development'); }
+
+export async function getClusterContext(req: NextRequest): Promise<ClusterContext> {
+  const authorization = req.headers.get('authorization');
+  const token = authorization?.startsWith('Bearer ') ? authorization.slice(7) : req.cookies.get('qoreliving_session')?.value;
+  if (!token) throw new Error('Authenticated session is required');
+  const { payload } = await jwtVerify(token, new TextEncoder().encode(getSessionSecret()));
+  const userId = typeof payload.sub === 'string' ? payload.sub : undefined;
+  const tenantId = typeof payload.tenant_id === 'string' ? payload.tenant_id : undefined;
+  const clusterId = typeof payload.cluster_id === 'string' ? payload.cluster_id : undefined;
+  const role = typeof payload.role === 'string' ? payload.role as SessionRole : undefined;
+  const email = typeof payload.email === 'string' ? payload.email : undefined;
+  const displayName = typeof payload.display_name === 'string' ? payload.display_name : email;
+  if (!userId || !tenantId || !clusterId || !role || !email || !displayName) throw new Error('Session does not include a complete cluster context');
+  const parsedFlags = featureFlagsSchema.safeParse(payload.feature_flags);
+  if (!parsedFlags.success) throw new Error('Session contains invalid feature flags');
+  const unitId = typeof payload.unit_id === 'string' ? payload.unit_id : undefined;
+  const assignedClusters = await getUserAssignedClusters(userId);
+  return { userId, tenantId, clusterId, unitId, role, displayName, email, featureFlags: parsedFlags.data, assignedClusters };
+}
+
+const activeClusterCookie = 'qoreliving_active_cluster_id';
+const fallbackFlags: FeatureFlags = { has_amenities: true, amenities_booking_system: true, has_security_booth: true, has_parcel_management: true, has_developer_warranty: true, enforce_solvency_for_qr: true, enable_voting_module: false };
+const fallbackAdminContext: ClusterContext = { userId: '10000000-0000-4000-8000-000000000022', tenantId: '10000000-0000-4000-8000-000000000001', clusterId: '10000000-0000-4000-8000-000000000003', role: 'LOCAL_ADMIN', displayName: 'Admin Local Demo', email: 'admin@senderos18.com', featureFlags: fallbackFlags, assignedClusters: [{ id: '10000000-0000-4000-8000-000000000003', name: 'Senderos Mz 18 Lt 1', developmentName: 'Los Héroes Tecámac', tenantId: '10000000-0000-4000-8000-000000000001', role: 'LOCAL_ADMIN' }] };
+
+export async function getUserAssignedClusters(userId: string): Promise<AssignedCluster[]> {
+  const rows = await db.select({ cluster: clusters, developmentName: developments.name, assignment: userAssignments }).from(userAssignments).innerJoin(clusters, eq(clusters.id, userAssignments.clusterId)).innerJoin(developments, eq(developments.id, clusters.developmentId)).where(and(eq(userAssignments.userId, userId), isNotNull(userAssignments.clusterId)));
+  return rows.map(({ cluster, developmentName, assignment }) => ({ id: cluster.id, name: cluster.name, developmentName, tenantId: assignment.tenantId ?? '', unitId: assignment.unitId ?? undefined, role: assignment.role }));
+}
+
+export async function switchActiveCluster(clusterId: string): Promise<{ ok: true; clusterId: string }> {
+  const sessionToken = (await cookies()).get('qoreliving_session')?.value;
+  if (!sessionToken) redirect('/login');
+  const context = await getClusterContext(new NextRequest('http://localhost', { headers: { authorization: `Bearer ${sessionToken}` } }));
+  const selectedCluster = context.assignedClusters.find((cluster) => cluster.id === clusterId);
+  if (!selectedCluster) throw new Error('No tienes permisos para operar este clúster.');
+  (await cookies()).set(activeClusterCookie, selectedCluster.id, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 60 * 60 * 8 });
+  revalidatePath('/', 'layout');
+  return { ok: true, clusterId: selectedCluster.id };
+}
+
+export async function getCurrentClusterContext(route: 'admin' | 'resident' | 'protected' = 'protected'): Promise<ClusterContext> {
+  const sessionToken = (await cookies()).get('qoreliving_session')?.value;
+  if (!sessionToken) {
+    if (route === 'admin' && process.env.NODE_ENV === 'development' && process.env.FALLBACK_DEV_AUTH === 'true') return getLiveFeatureFlagContext(fallbackAdminContext);
+    redirect('/login');
+  }
+  const context = await getClusterContext(new NextRequest('http://localhost', { headers: { authorization: `Bearer ${sessionToken}` } }));
+  const activeClusterId = (await cookies()).get(activeClusterCookie)?.value;
+  const selectedCluster = context.assignedClusters.find((cluster) => cluster.id === activeClusterId);
+  const activeContext = selectedCluster ? { ...context, clusterId: selectedCluster.id, tenantId: selectedCluster.tenantId || context.tenantId, unitId: selectedCluster.unitId, role: selectedCluster.role } : context;
+  return getLiveFeatureFlagContext(activeContext);
+}
+
+async function getLiveFeatureFlagContext(context: ClusterContext): Promise<ClusterContext> {
+  const [cluster] = await db.select({ featureFlags: clusters.featureFlags }).from(clusters).where(eq(clusters.id, context.clusterId)).limit(1);
+  return cluster ? { ...context, featureFlags: featureFlagsSchema.parse(cluster.featureFlags) } : context;
+}
+
+export function getSessionSecretForAuth(): Uint8Array { return new TextEncoder().encode(getSessionSecret()); }
