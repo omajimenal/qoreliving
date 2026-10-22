@@ -11,7 +11,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "seed": "tsx src/shared/db/seed.ts",
-    "seed:prod": "tsx src/shared/db/seed-prod-users.ts"
+    "seed:prod": "tsx src/shared/db/seed-prod-users.ts",
+    "db:migrate-memberships": "tsx src/shared/db/migrate-cluster-memberships.ts"
   },
   "dependencies": {
     "@ducanh2912/next-pwa": "^10.2.9",
