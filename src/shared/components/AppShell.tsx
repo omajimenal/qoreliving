@@ -17,7 +17,7 @@ import type { ClusterContext, SessionRole } from '@/shared/lib/cluster-context';
 type NavItem = { href: string; label: string; icon: typeof Home };
 
 const roleConfig: Record<SessionRole, { home: string; label: string; items: NavItem[] }> = {
-  SUPERUSER: { home: '/superuser/metricas', label: 'Platform Owner', items: [{ href: '/superuser/metricas', label: 'Métricas Globales', icon: BarChart3 }, { href: '/superuser/tenants', label: 'Tenants / Empresas', icon: Building2 }, { href: '/superuser/desarrollos', label: 'Desarrollos y Clústeres', icon: Flag }] },
+  SUPERUSER: { home: '/superuser/metricas', label: 'Platform Owner', items: [{ href: '/superuser/metricas', label: 'Consola Plataforma', icon: BarChart3 }, { href: '/superuser/tenants', label: 'Tenants / Empresas', icon: Building2 }, { href: '/superuser/desarrollos', label: 'Desarrollos y Clústeres', icon: Flag }] },
   TENANT_ADMIN: { home: '/tenant', label: 'Tenant Admin', items: [{ href: '/tenant', label: 'Inicio', icon: LayoutDashboard }, { href: '/tenant/garantias', label: 'Garantías y Postventa', icon: ShieldCheck }] },
   LOCAL_ADMIN: {
     home: '/admin',

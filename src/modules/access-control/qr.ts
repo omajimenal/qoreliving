@@ -137,23 +137,13 @@ export async function createVisitorPass(input: VisitorPassInput): Promise<Visito
     console.warn('Advertencia DB al crear pase de visita (usando modo fallback):', err);
   }
 
+  // Token compacto para que el código QR sea ligero, con módulos grandes y escaneo instantáneo
   const token = await new SignJWT({
     type: 'VISITOR_PASS',
     passId,
     clusterId: context.clusterId,
-    clusterName,
-    developmentName,
-    unitId: effectiveUnitId,
     unitNumber,
-    hostName: context.displayName,
     visitorName,
-    accessType: input.accessType,
-    vehiclePlates:
-      input.accessType === 'VEHICLE'
-        ? input.vehiclePlates?.trim().toUpperCase()
-        : undefined,
-    validFrom: validFrom.toISOString(),
-    validUntil: validUntil.toISOString(),
   })
     .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
     .setIssuedAt()

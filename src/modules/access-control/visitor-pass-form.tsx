@@ -10,12 +10,14 @@ import {
   ExternalLink,
   Home,
   Info,
+  Maximize2,
   QrCode,
   RotateCcw,
   Share2,
   ShieldCheck,
   User,
   UserCheck,
+  X,
 } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { Badge } from '@/components/ui/badge';
@@ -72,6 +74,7 @@ export function VisitorPassForm({
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [imageNotice, setImageNotice] = useState(false);
+  const [expandedQr, setExpandedQr] = useState(false);
 
   function renderPassCanvas(currentPass: VisitorPassResult): HTMLCanvasElement | null {
     const qrCanvas = document.getElementById('visitor-pass-qr-canvas') as HTMLCanvasElement | null;
@@ -79,7 +82,7 @@ export function VisitorPassForm({
 
     const canvas = document.createElement('canvas');
     const width = 800;
-    const height = 1120;
+    const height = 1200;
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
@@ -187,38 +190,38 @@ export function VisitorPassForm({
       525
     );
 
-    // QR Box background
-    const boxSize = 340;
+    // QR Box background - Amplio y nítido para escaneo a distancia
+    const boxSize = 470;
     const boxX = (width - boxSize) / 2;
-    const boxY = 560;
-    ctx.fillStyle = '#F8FAFC';
+    const boxY = 550;
+    ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
-    ctx.roundRect(boxX, boxY, boxSize, boxSize, 24);
+    ctx.roundRect(boxX, boxY, boxSize, boxSize, 28);
     ctx.fill();
     ctx.strokeStyle = '#E2E8F0';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 3;
     ctx.stroke();
 
-    // QR Image
-    const qrSize = 290;
+    // QR Image - Mucho más grande, simple y legible
+    const qrSize = 430;
     const qrX = (width - qrSize) / 2;
     const qrY = boxY + (boxSize - qrSize) / 2;
     ctx.drawImage(qrCanvas, qrX, qrY, qrSize, qrSize);
 
     // Instructions
     ctx.fillStyle = '#0F172A';
-    ctx.font = 'bold 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.font = 'bold 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Muestra este código QR al personal de seguridad en caseta', width / 2, 940);
+    ctx.fillText('Muestra este código QR al personal de seguridad en caseta', width / 2, 1060);
 
     ctx.fillStyle = '#64748B';
     ctx.font = '15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    ctx.fillText('Válido para un único registro de entrada a la privada', width / 2, 970);
+    ctx.fillText('Válido para un único registro de entrada a la privada', width / 2, 1090);
 
     // Footer notice
     ctx.fillStyle = '#94A3B8';
     ctx.font = '13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    ctx.fillText(`QoreLiving Residencial  ·  Pase #${currentPass.passId}`, width / 2, 1040);
+    ctx.fillText(`QoreLiving Residencial  ·  Pase #${currentPass.passId}`, width / 2, 1145);
 
     return canvas;
   }
@@ -649,19 +652,30 @@ export function VisitorPassForm({
                   </div>
                 </div>
 
-                {/* Contenedor del Código QR */}
+                {/* Contenedor del Código QR - Ampliado, nítido y simplificado */}
                 <div className="my-6 flex flex-col items-center justify-center text-center">
-                  <div className="rounded-3xl border-2 border-slate-100 bg-white p-4 shadow-sm">
+                  <div
+                    onClick={() => setExpandedQr(true)}
+                    className="group relative cursor-pointer rounded-3xl border-2 border-slate-200/90 bg-white p-5 shadow-sm transition hover:border-[#0284C7] hover:shadow-md"
+                    title="Toca para ampliar el código en pantalla completa"
+                  >
                     <QRCodeCanvas
                       id="visitor-pass-qr-canvas"
                       value={pass.token}
-                      size={220}
-                      level="M"
+                      size={280}
+                      level="L"
                       includeMargin
                     />
+                    <span className="absolute bottom-3 right-3 flex items-center gap-1 rounded-xl bg-slate-900/85 px-2.5 py-1 text-xs font-medium text-white shadow-sm opacity-90 transition group-hover:opacity-100">
+                      <Maximize2 size={13} /> Ampliar
+                    </span>
                   </div>
 
-                  <p className="mt-4 text-xs font-medium text-slate-600">
+                  <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-slate-100 px-3.5 py-1 font-mono text-xs font-semibold text-slate-700">
+                    <span>ID Pase: #{pass.passId.slice(-8).toUpperCase()}</span>
+                  </div>
+
+                  <p className="mt-2 text-xs font-semibold text-slate-700">
                     Muestra este código al personal de seguridad en caseta
                   </p>
                   <p className="mt-0.5 text-[11px] text-slate-400">
@@ -761,6 +775,61 @@ export function VisitorPassForm({
           </div>
         )}
       </section>
+
+      {/* Modal Pantalla Completa para Caseta */}
+      {expandedQr && pass && (
+        <div
+          onClick={() => setExpandedQr(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm animate-in fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl animate-in zoom-in-95"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Pase de Visitante
+              </span>
+              <button
+                type="button"
+                onClick={() => setExpandedQr(false)}
+                className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <p className="mt-3 text-lg font-bold text-slate-900">{pass.visitorName}</p>
+            <p className="text-xs text-slate-500">{pass.unitNumber} · {pass.clusterName}</p>
+
+            <div className="my-5 flex justify-center">
+              <div className="rounded-2xl border-2 border-slate-200 bg-white p-3 shadow-inner">
+                <QRCodeCanvas
+                  value={pass.token}
+                  size={290}
+                  level="L"
+                  includeMargin
+                />
+              </div>
+            </div>
+
+            <p className="font-mono text-xs font-semibold text-slate-700">
+              ID Pase: #{pass.passId.slice(-8).toUpperCase()}
+            </p>
+            <p className="mt-1 text-[11px] text-slate-400">
+              Presenta este código al oficial de caseta para ingresar
+            </p>
+
+            <Button
+              type="button"
+              onClick={() => setExpandedQr(false)}
+              className="mt-4 h-11 w-full rounded-2xl bg-slate-900 text-white font-medium hover:bg-slate-800"
+            >
+              Cerrar
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

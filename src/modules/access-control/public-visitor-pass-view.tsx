@@ -94,18 +94,27 @@ export function PublicVisitorPassView({
     });
     ctx.fillText(`Hasta: ${validUntilDate}`, 420, 425);
 
-    // QR
-    const qrSize = 300;
+    // QR - Mucho más grande y visible
+    const qrSize = 420;
     const qrX = (800 - qrSize) / 2;
-    ctx.fillStyle = '#F8FAFC';
-    ctx.fillRect(qrX - 20, 480, qrSize + 40, qrSize + 40);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(qrX - 20, 480, qrSize + 40, qrSize + 40, 24);
+    ctx.fill();
+    ctx.stroke();
     ctx.drawImage(qrCanvas, qrX, 500, qrSize, qrSize);
 
     // Security note
     ctx.fillStyle = '#0F172A';
-    ctx.font = 'bold 16px sans-serif';
+    ctx.font = 'bold 18px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Muestra este código al personal de seguridad en caseta', 400, 900);
+    ctx.fillText('Muestra este código al personal de seguridad en caseta', 400, 1020);
+
+    ctx.fillStyle = '#64748B';
+    ctx.font = '14px sans-serif';
+    ctx.fillText(`ID Pase: #${pass.passId.slice(-8).toUpperCase()}`, 400, 1055);
 
     const link = document.createElement('a');
     link.download = `Pase-${pass.visitorName.replace(/\s+/g, '_')}.png`;
@@ -182,16 +191,19 @@ export function PublicVisitorPassView({
           </div>
 
           <div className="my-6 flex flex-col items-center justify-center text-center">
-            <div className="rounded-3xl border-2 border-slate-100 bg-white p-4 shadow-sm">
+            <div className="rounded-3xl border-2 border-slate-200/90 bg-white p-4 shadow-sm">
               <QRCodeCanvas
                 id="public-pass-qr"
                 value={pass.token}
-                size={230}
-                level="M"
+                size={270}
+                level="L"
                 includeMargin
               />
             </div>
-            <p className="mt-4 text-xs font-semibold text-slate-700">
+            <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-slate-100 px-3.5 py-1 font-mono text-xs font-semibold text-slate-700">
+              <span>ID Pase: #{pass.passId.slice(-8).toUpperCase()}</span>
+            </div>
+            <p className="mt-2 text-xs font-semibold text-slate-700">
               Muestra este código al personal de seguridad en caseta
             </p>
             <p className="mt-0.5 text-[11px] text-slate-400">
