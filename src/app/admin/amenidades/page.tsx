@@ -1,5 +1,5 @@
 import { revalidatePath } from 'next/cache';
-import { Calendar, CheckCircle2, Clock, Home, Settings2, Sparkles, User, XCircle } from 'lucide-react';
+import { Calendar, CheckCircle2, Clock, History, Home, Settings2, Sparkles, User, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,10 +8,13 @@ import {
   getAmenitiesForCluster,
   getPendingBookings,
   getAllClusterBookings,
+  getConfirmedClusterBookings,
   reviewBooking,
   updateAmenityRules,
 } from '@/modules/amenities/actions';
+import { getClusterUnitsWithResidents } from '@/modules/residents/actions';
 import { AmenitiesCalendar } from '@/modules/amenities/amenities-calendar';
+import { AdminBookingModal } from '@/modules/amenities/admin-booking-modal';
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
 import type { AmenityRulesConfig } from '@/shared/types/core';
 
@@ -22,19 +25,65 @@ function getAvailableDays(amenity: { rulesConfig?: AmenityRulesConfig | null }):
   return Array.isArray(config?.available_days) ? config.available_days : [1, 2, 3, 4, 5, 6, 7];
 }
 
+function getStatusBadge(status: string) {
+  switch (status) {
+    case 'CONFIRMED':
+    case 'APPROVED':
+      return (
+        <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-semibold">
+          Aprobada
+        </Badge>
+      );
+    case 'PENDING_APPROVAL':
+    case 'PENDING':
+      return (
+        <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700 text-xs font-semibold">
+          Pendiente
+        </Badge>
+      );
+    case 'REJECTED':
+      return (
+        <Badge variant="outline" className="border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold">
+          Rechazada
+        </Badge>
+      );
+    case 'CANCELLED':
+      return (
+        <Badge variant="outline" className="border-slate-200 bg-slate-100 text-slate-600 text-xs font-semibold">
+          Cancelada
+        </Badge>
+      );
+    default:
+      return (
+        <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700 text-xs font-semibold">
+          {status}
+        </Badge>
+      );
+  }
+}
+
 export default async function AdminAmenitiesPage() {
   const context = await requireFinanceAdminContext(true);
 
   let amenities: Awaited<ReturnType<typeof getAmenitiesForCluster>> = [];
   let pending: Awaited<ReturnType<typeof getPendingBookings>> = [];
   let allBookings: Awaited<ReturnType<typeof getAllClusterBookings>> = [];
+  let confirmedBookings: Awaited<ReturnType<typeof getConfirmedClusterBookings>> = [];
+  let clusterUnits: Awaited<ReturnType<typeof getClusterUnitsWithResidents>> = [];
 
   try {
-    [amenities, pending, allBookings] = await Promise.all([
+    const results = await Promise.all([
       getAmenitiesForCluster(context.clusterId, true),
       getPendingBookings(true),
       getAllClusterBookings(context.clusterId, true),
+      getConfirmedClusterBookings(context.clusterId, true),
+      getClusterUnitsWithResidents(context.clusterId),
     ]);
+    amenities = results[0];
+    pending = results[1];
+    allBookings = results[2];
+    confirmedBookings = results[3];
+    clusterUnits = results[4];
   } catch (err) {
     console.warn('Advertencia al cargar amenidades en admin:', err);
   }
@@ -79,19 +128,33 @@ export default async function AdminAmenitiesPage() {
 
   return (
     <main className="mx-auto max-w-6xl space-y-6 pb-12">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700">
-          QoreLiving · Amenidades
-        </p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">
-          Agenda y Reservaciones
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Supervisa el uso en vivo de Casa Club, Asadores y Alberca para la privada activa.
-        </p>
+      {/* HEADER CON BOTÓN NUEVA RESERVACIÓN */}
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700">
+            QoreLiving · Amenidades
+          </p>
+          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-slate-900">
+            Agenda y Reservaciones
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Supervisa el uso en vivo de Casa Club, Asadores y Alberca para la privada activa.
+          </p>
+        </div>
+
+        <div>
+          <AdminBookingModal
+            amenities={amenities}
+            units={clusterUnits.map((u) => ({
+              unitId: u.unitId,
+              unitNumber: u.unitNumber,
+              residentName: `${u.firstName} ${u.lastName}`.trim(),
+            }))}
+          />
+        </div>
       </header>
 
-      {/* TABS CON CALENDARIO, SOLICITUDES Y CONFIGURACIÓN */}
+      {/* TABS CON CALENDARIO, HISTORIAL Y CONFIGURACIÓN */}
       <Tabs defaultValue="calendario" className="space-y-6">
         <TabsList className="flex flex-wrap gap-1 rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-sm">
           <TabsTrigger
@@ -103,13 +166,14 @@ export default async function AdminAmenitiesPage() {
           </TabsTrigger>
 
           <TabsTrigger
-            value="solicitudes"
+            value="historial"
             className="min-h-[44px] gap-2 rounded-xl px-4 text-xs font-semibold data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700"
           >
-            <span>Solicitudes Pendientes</span>
+            <History size={16} />
+            <span>Historial y Solicitudes</span>
             {pending.length > 0 && (
               <Badge className="ml-1 bg-amber-500 text-white hover:bg-amber-600 text-[10px]">
-                {pending.length}
+                {pending.length} pendientes
               </Badge>
             )}
           </TabsTrigger>
@@ -123,80 +187,159 @@ export default async function AdminAmenitiesPage() {
           </TabsTrigger>
         </TabsList>
 
-        {/* TAB 1: CALENDARIO EN VIVO */}
+        {/* TAB 1: CALENDARIO EN VIVO (SOLO EVENTOS CONFIRMED/APPROVED) */}
         <TabsContent value="calendario" className="space-y-4">
-          <AmenitiesCalendar bookings={allBookings} />
+          <AmenitiesCalendar bookings={confirmedBookings} />
         </TabsContent>
 
-        {/* TAB 2: SOLICITUDES PENDIENTES */}
-        <TabsContent value="solicitudes" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            {pending.map(({ booking, amenity, unit, resident }) => (
-              <Card
-                key={booking.id}
-                className="overflow-hidden rounded-3xl border border-amber-200/90 bg-white p-5 shadow-sm"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-base font-bold text-slate-900">
-                      {amenity.name} · {unit.unitNumber}
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500 flex items-center gap-1.5">
-                      <Clock size={13} className="text-slate-400" />
-                      {booking.bookingDate} · {booking.startTime.slice(0, 5)} a {booking.endTime.slice(0, 5)} hrs
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500 flex items-center gap-1.5">
-                      <User size={13} className="text-slate-400" />
-                      Solicitante: <span className="font-semibold text-slate-700">{resident.firstName} {resident.lastName}</span>
-                    </p>
+        {/* TAB 2: HISTORIAL Y SOLICITUDES */}
+        <TabsContent value="historial" className="space-y-8">
+          {/* SECCIÓN 1: SOLICITUDES PENDIENTES */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Solicitudes Pendientes de Aprobación</h2>
+                <p className="text-xs text-slate-500">
+                  Apartados enviados por residentes que requieren validación administrativa.
+                </p>
+              </div>
+              {pending.length > 0 && (
+                <Badge variant="outline" className="border-amber-200 bg-amber-50 text-xs font-semibold text-amber-700">
+                  {pending.length} por atender
+                </Badge>
+              )}
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              {pending.map(({ booking, amenity, unit, resident }) => (
+                <Card
+                  key={booking.id}
+                  className="overflow-hidden rounded-3xl border border-amber-200/90 bg-white p-5 shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-base font-bold text-slate-900">
+                        {amenity.name} · {unit.unitNumber}
+                      </h3>
+                      <p className="mt-1 text-xs text-slate-500 flex items-center gap-1.5">
+                        <Clock size={13} className="text-slate-400" />
+                        {booking.bookingDate} · {booking.startTime.slice(0, 5)} a {booking.endTime.slice(0, 5)} hrs
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500 flex items-center gap-1.5">
+                        <User size={13} className="text-slate-400" />
+                        Solicitante: <span className="font-semibold text-slate-700">{resident.firstName} {resident.lastName}</span>
+                      </p>
+                    </div>
+
+                    <Badge
+                      variant="outline"
+                      className="border-amber-200 bg-amber-50 text-[10px] font-semibold text-amber-700"
+                    >
+                      Por Aprobar
+                    </Badge>
                   </div>
 
-                  <Badge
-                    variant="outline"
-                    className="border-amber-200 bg-amber-50 text-[10px] font-semibold text-amber-700"
-                  >
-                    Por Aprobar
-                  </Badge>
-                </div>
+                  {booking.notes && (
+                    <p className="mt-3 rounded-2xl border border-slate-100 bg-slate-50 p-3 text-xs text-slate-600 italic">
+                      "{booking.notes}"
+                    </p>
+                  )}
 
-                {booking.notes && (
-                  <p className="mt-3 rounded-2xl border border-slate-100 bg-slate-50 p-3 text-xs text-slate-600 italic">
-                    "{booking.notes}"
+                  <form action={decideBooking} className="mt-4 flex items-center gap-2 pt-3 border-t border-slate-100">
+                    <input type="hidden" name="bookingId" value={booking.id} />
+                    <Button
+                      type="submit"
+                      name="decision"
+                      value="APPROVE"
+                      className="min-h-[44px] flex-1 rounded-xl bg-emerald-600 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700"
+                    >
+                      <CheckCircle2 className="mr-1.5 h-4 w-4" /> Aprobar
+                    </Button>
+                    <Button
+                      type="submit"
+                      name="decision"
+                      value="REJECT"
+                      variant="outline"
+                      className="min-h-[44px] flex-1 rounded-xl border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                    >
+                      <XCircle className="mr-1.5 h-4 w-4" /> Rechazar
+                    </Button>
+                  </form>
+                </Card>
+              ))}
+
+              {pending.length === 0 && (
+                <Card className="col-span-full rounded-3xl border-dashed border-slate-200 bg-white p-8 text-center">
+                  <CheckCircle2 className="mx-auto h-7 w-7 text-emerald-500 mb-2" />
+                  <p className="text-sm font-semibold text-slate-700">No hay solicitudes pendientes</p>
+                  <p className="mt-1 text-xs text-slate-400">
+                    Todas las reservaciones han sido atendidas o autorizadas automáticamente.
                   </p>
-                )}
+                </Card>
+              )}
+            </div>
+          </div>
 
-                <form action={decideBooking} className="mt-4 flex items-center gap-2 pt-3 border-t border-slate-100">
-                  <input type="hidden" name="bookingId" value={booking.id} />
-                  <Button
-                    type="submit"
-                    name="decision"
-                    value="APPROVE"
-                    className="min-h-[44px] flex-1 rounded-xl bg-emerald-600 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700"
-                  >
-                    <CheckCircle2 className="mr-1.5 h-4 w-4" /> Aprobar
-                  </Button>
-                  <Button
-                    type="submit"
-                    name="decision"
-                    value="REJECT"
-                    variant="outline"
-                    className="min-h-[44px] flex-1 rounded-xl border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50"
-                  >
-                    <XCircle className="mr-1.5 h-4 w-4" /> Rechazar
-                  </Button>
-                </form>
-              </Card>
-            ))}
+          {/* SECCIÓN 2: HISTORIAL COMPLETO DE RESERVACIONES */}
+          <div className="space-y-4 pt-4 border-t border-slate-200/80">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Historial de Reservaciones</h2>
+              <p className="text-xs text-slate-500">
+                Registro exhaustivo de reservaciones confirmadas, rechazadas, pendientes y canceladas.
+              </p>
+            </div>
 
-            {pending.length === 0 && (
-              <Card className="col-span-full rounded-3xl border-dashed border-slate-200 bg-white p-12 text-center">
-                <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-500 mb-2" />
-                <p className="text-sm font-semibold text-slate-700">No hay solicitudes pendientes</p>
-                <p className="mt-1 text-xs text-slate-400">
-                  Todas las reservaciones han sido atendidas o no requieren validación manual.
-                </p>
-              </Card>
-            )}
+            <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-slate-100 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="px-5 py-3.5">Fecha y Horario</th>
+                      <th className="px-5 py-3.5">Amenidad</th>
+                      <th className="px-5 py-3.5">Vivienda</th>
+                      <th className="px-5 py-3.5">Solicitante</th>
+                      <th className="px-5 py-3.5">Motivo / Notas</th>
+                      <th className="px-5 py-3.5 text-center">Estatus</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {allBookings.map((b) => (
+                      <tr key={b.id} className="hover:bg-slate-50/50 transition">
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          <p className="font-bold text-slate-900">{b.bookingDate}</p>
+                          <p className="text-[11px] text-slate-500">
+                            {b.startTime} - {b.endTime} hrs
+                          </p>
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap font-semibold text-slate-800">
+                          {b.amenityName}
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap font-medium text-slate-700">
+                          {b.unitNumber}
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap text-slate-700">
+                          {b.residentName}
+                        </td>
+                        <td className="px-5 py-3.5 max-w-xs truncate text-slate-500 italic">
+                          {b.notes || '—'}
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap text-center">
+                          {getStatusBadge(b.status)}
+                        </td>
+                      </tr>
+                    ))}
+
+                    {allBookings.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="px-5 py-8 text-center text-slate-400 italic">
+                          No hay reservaciones registradas en el historial.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </TabsContent>
 

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { isRedirectError } from 'next/dist/client/components/redirect';
 import { db } from '@/shared/db/client';
-import { amenityBookings, amenities, units, users } from '@/shared/db/schema';
+import { amenityBookings, amenities, units, users, userAssignments } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
 import { amenityRulesConfigSchema, type AmenityRulesConfig } from '@/shared/types/core';
@@ -499,6 +499,53 @@ export async function getPendingBookings(allowDevFallback = false) {
     }));
 }
 
+export async function getConfirmedClusterBookings(clusterId: string, allowDevFallback = true): Promise<BookingWithDetails[]> {
+  try {
+    const context = await requireFinanceAdminContext(allowDevFallback);
+    const rows = await db
+      .select({
+        booking: amenityBookings,
+        amenity: amenities,
+        unit: units,
+        resident: users,
+      })
+      .from(amenityBookings)
+      .innerJoin(amenities, eq(amenityBookings.amenityId, amenities.id))
+      .innerJoin(units, eq(amenityBookings.unitId, units.id))
+      .innerJoin(users, eq(amenityBookings.reservedBy, users.id))
+      .where(
+        and(
+          eq(amenities.clusterId, context.clusterId),
+          eq(amenityBookings.status, 'CONFIRMED')
+        )
+      )
+      .orderBy(desc(amenityBookings.bookingDate));
+
+    if (rows.length > 0) {
+      return rows.map(({ booking, amenity, unit, resident }) => ({
+        id: booking.id,
+        amenityId: amenity.id,
+        amenityName: amenity.name,
+        amenityCategory: (amenity.category as BookingWithDetails['amenityCategory']) ?? 'OTHER',
+        unitId: unit.id,
+        unitNumber: unit.unitNumber,
+        reservedBy: `${resident.firstName} ${resident.lastName}`.trim(),
+        residentName: `${resident.firstName} ${resident.lastName}`.trim(),
+        residentPhone: resident.phone ?? undefined,
+        bookingDate: booking.bookingDate,
+        startTime: booking.startTime.slice(0, 5),
+        endTime: booking.endTime.slice(0, 5),
+        status: booking.status as BookingWithDetails['status'],
+        notes: booking.notes,
+      }));
+    }
+  } catch (err) {
+    console.warn('Advertencia DB al consultar reservaciones confirmadas para calendario:', err);
+  }
+
+  return inMemoryBookings.filter((b) => b.status === 'CONFIRMED' || (b.status as string) === 'APPROVED');
+}
+
 export async function reviewBooking(bookingId: string, decision: 'APPROVE' | 'REJECT'): Promise<AmenityActionResult> {
   try {
     const newStatus = decision === 'APPROVE' ? 'CONFIRMED' : 'REJECTED';
@@ -516,9 +563,150 @@ export async function reviewBooking(bookingId: string, decision: 'APPROVE' | 'RE
       console.warn('Advertencia DB al revisar reservación (guardado en memoria):', dbErr);
     }
 
+    revalidatePath('/admin/amenidades');
+    revalidatePath('/residente/amenidades');
+
     return { ok: true, message: decision === 'APPROVE' ? 'Reservación aprobada.' : 'Reservación rechazada.' };
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : 'No fue posible revisar la solicitud.' };
+  }
+}
+
+export async function rejectBooking(bookingId: string): Promise<AmenityActionResult> {
+  return reviewBooking(bookingId, 'REJECT');
+}
+
+export async function approveBooking(bookingId: string): Promise<AmenityActionResult> {
+  return reviewBooking(bookingId, 'APPROVE');
+}
+
+export async function createAdminBooking(formData: FormData): Promise<AmenityActionResult> {
+  try {
+    const context = await requireFinanceAdminContext(true);
+    const amenityId = String(formData.get('amenityId') || '').trim();
+    const unitId = String(formData.get('unitId') || '').trim();
+    const bookingDate = String(formData.get('bookingDate') || '').trim();
+    const startTime = String(formData.get('startTime') || '').trim();
+    const endTime = String(formData.get('endTime') || '').trim();
+    const notes = String(formData.get('notes') || '').trim();
+    const rawImmediate = formData.get('isApprovedImmediate');
+    const isApprovedImmediate = rawImmediate === 'true' || rawImmediate === 'on' || rawImmediate === '1';
+
+    if (!amenityId || !unitId || !bookingDate || !startTime || !endTime) {
+      return { ok: false, message: 'Todos los campos obligatorios deben ser completados.' };
+    }
+
+    if (endTime <= startTime) {
+      return { ok: false, message: 'La hora de fin debe ser posterior a la hora de inicio.' };
+    }
+
+    const bookingStatusValue: 'CONFIRMED' | 'PENDING_APPROVAL' = isApprovedImmediate ? 'CONFIRMED' : 'PENDING_APPROVAL';
+
+    // Resolver residente titular o datos de la vivienda
+    let reservedByUserId = context.userId;
+    let residentName = 'Residente';
+    let unitNumber = 'Casa';
+
+    try {
+      const [u] = await db.select().from(units).where(eq(units.id, unitId)).limit(1);
+      if (u) {
+        unitNumber = u.unitNumber;
+      }
+
+      const [assignment] = await db
+        .select({ user: users })
+        .from(userAssignments)
+        .innerJoin(users, eq(users.id, userAssignments.userId))
+        .where(
+          and(
+            eq(userAssignments.unitId, unitId),
+            inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT'])
+          )
+        )
+        .limit(1);
+
+      if (assignment?.user) {
+        reservedByUserId = assignment.user.id;
+        residentName = `${assignment.user.firstName} ${assignment.user.lastName}`.trim();
+      } else {
+        residentName = `Titular ${unitNumber}`;
+      }
+    } catch (e) {
+      console.warn('Advertencia al resolver usuario para reservación de admin:', e);
+    }
+
+    // Resolver datos de la amenidad
+    let amenityName = 'Amenidad';
+    let amenityCategory: BookingWithDetails['amenityCategory'] = 'OTHER';
+    try {
+      const [am] = await db.select().from(amenities).where(eq(amenities.id, amenityId)).limit(1);
+      if (am) {
+        amenityName = am.name;
+        amenityCategory = (am.category as BookingWithDetails['amenityCategory']) ?? 'OTHER';
+      }
+    } catch (e) {
+      console.warn('Advertencia al resolver amenidad:', e);
+    }
+
+    let createdId = `bk-${Date.now()}`;
+
+    try {
+      const [newBooking] = await db
+        .insert(amenityBookings)
+        .values({
+          amenityId,
+          unitId,
+          reservedBy: reservedByUserId,
+          bookingDate,
+          startTime: startTime.length === 5 ? `${startTime}:00` : startTime,
+          endTime: endTime.length === 5 ? `${endTime}:00` : endTime,
+          guestsCount: '1',
+          notes: notes || 'Reservación directa por administración',
+          depositStatus: 'NOT_REQUIRED',
+          status: bookingStatusValue,
+        })
+        .returning({ id: amenityBookings.id });
+
+      if (newBooking?.id) {
+        createdId = newBooking.id;
+      }
+    } catch (dbErr) {
+      console.warn('Advertencia DB al insertar reservación directa de admin (guardando en memoria):', dbErr);
+    }
+
+    // Actualizar memoria
+    inMemoryBookings.unshift({
+      id: createdId,
+      amenityId,
+      amenityName,
+      amenityCategory,
+      unitId,
+      unitNumber,
+      reservedBy: residentName,
+      residentName,
+      bookingDate,
+      startTime: startTime.slice(0, 5),
+      endTime: endTime.slice(0, 5),
+      status: bookingStatusValue,
+      notes: notes || null,
+    });
+
+    revalidatePath('/admin/amenidades');
+    revalidatePath('/residente/amenidades');
+
+    return {
+      ok: true,
+      message: isApprovedImmediate
+        ? 'Reservación confirmada exitosamente en el calendario.'
+        : 'Reservación registrada en espera de confirmación.',
+      bookingId: createdId,
+    };
+  } catch (error) {
+    console.error('Error en createAdminBooking:', error);
+    return {
+      ok: false,
+      message: error instanceof Error ? error.message : 'No fue posible registrar la reservación.',
+    };
   }
 }
 

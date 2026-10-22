@@ -123,12 +123,16 @@ export function AmenitiesCalendar({
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
 
   // Mapear reservaciones por fecha en formato YYYY-MM-DD
+  // FILTRADO ESTRICTO: Solo eventos con estatus 'CONFIRMED' o 'APPROVED'
+  // Las reservas 'REJECTED' o 'CANCELLED' no deben pintarse en el calendario
   const bookingsByDate: Record<string, BookingWithDetails[]> = {};
   for (const b of bookings) {
-    if (!bookingsByDate[b.bookingDate]) {
-      bookingsByDate[b.bookingDate] = [];
+    if (b.status === 'CONFIRMED' || (b.status as string) === 'APPROVED') {
+      if (!bookingsByDate[b.bookingDate]) {
+        bookingsByDate[b.bookingDate] = [];
+      }
+      bookingsByDate[b.bookingDate].push(b);
     }
-    bookingsByDate[b.bookingDate].push(b);
   }
 
   const handleDecision = (bookingId: string, decision: 'APPROVE' | 'REJECT') => {
