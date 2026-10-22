@@ -8,7 +8,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { DemoSwitcher } from '@/shared/components/demo-switcher';
 import { UserAccountMenu } from '@/shared/components/user-account-menu';
 import { ClusterSwitcher } from '@/shared/components/cluster-switcher';
 import { hasCapability, type Capability } from '@/shared/lib/authorization';
