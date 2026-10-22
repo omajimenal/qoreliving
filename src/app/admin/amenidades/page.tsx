@@ -217,38 +217,44 @@ export default async function AdminAmenitiesPage() {
         </div>
       </div>
 
-      {/* TABS CON CALENDARIO, HISTORIAL Y CONFIGURACIÓN */}
+      {/* NAVEGACIÓN LIMPIA DE PESTAÑAS (SIN CAJAS NI CONTENEDORES DE TABLA) */}
       <Tabs defaultValue="calendario" className="space-y-6">
-        <TabsList className="flex items-center gap-1.5 overflow-x-auto no-scrollbar w-full rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-sm">
-          <TabsTrigger
-            value="calendario"
-            className="min-h-[44px] shrink-0 gap-2 rounded-xl px-4 text-xs font-semibold data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700"
-          >
-            <Calendar size={16} />
-            <span>Calendario de Reservas</span>
-          </TabsTrigger>
+        <div className="border-b border-slate-200/90 w-full">
+          <TabsList variant="line" className="overflow-x-auto no-scrollbar gap-2 sm:gap-8 pb-px">
+            <TabsTrigger
+              value="calendario"
+              className="min-h-[44px] shrink-0 gap-2 px-2 text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-900"
+            >
+              <Calendar size={16} />
+              <span className="sm:hidden">Calendario</span>
+              <span className="hidden sm:inline">Calendario de Reservas</span>
+            </TabsTrigger>
 
-          <TabsTrigger
-            value="historial"
-            className="min-h-[44px] shrink-0 gap-2 rounded-xl px-4 text-xs font-semibold data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700"
-          >
-            <History size={16} />
-            <span>Historial y Solicitudes</span>
-            {pending.length > 0 && (
-              <Badge className="ml-1 bg-amber-500 text-white hover:bg-amber-600 text-[10px]">
-                {pending.length} pendientes
-              </Badge>
-            )}
-          </TabsTrigger>
+            <TabsTrigger
+              value="historial"
+              className="min-h-[44px] shrink-0 gap-2 px-2 text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-900"
+            >
+              <History size={16} />
+              <span className="sm:hidden">Solicitudes</span>
+              <span className="hidden sm:inline">Historial y Solicitudes</span>
+              {pending.length > 0 && (
+                <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-xs">
+                  {pending.length}
+                  <span className="hidden sm:inline"> pendientes</span>
+                </span>
+              )}
+            </TabsTrigger>
 
-          <TabsTrigger
-            value="configuracion"
-            className="min-h-[44px] shrink-0 gap-2 rounded-xl px-4 text-xs font-semibold data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700"
-          >
-            <Settings2 size={16} />
-            <span>Reglas y Aforos</span>
-          </TabsTrigger>
-        </TabsList>
+            <TabsTrigger
+              value="configuracion"
+              className="min-h-[44px] shrink-0 gap-2 px-2 text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-900"
+            >
+              <Settings2 size={16} />
+              <span className="sm:hidden">Reglas</span>
+              <span className="hidden sm:inline">Reglas y Aforos</span>
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         {/* TAB 1: CALENDARIO EN VIVO (SOLO EVENTOS CONFIRMED/APPROVED) */}
         <TabsContent value="calendario" className="space-y-4">
