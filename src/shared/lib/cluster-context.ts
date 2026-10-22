@@ -1,4 +1,4 @@
-import { jwtVerify } from 'jose';
+import { jwtVerify, SignJWT } from 'jose';
 import { cookies } from 'next/headers';
 import { NextRequest } from 'next/server';
 import { revalidatePath } from 'next/cache';
@@ -40,7 +40,9 @@ function getSessionSecret(): string {
 
 export async function getClusterContext(req: NextRequest): Promise<ClusterContext> {
   const authorization = req.headers.get('authorization');
-  const token = authorization?.startsWith('Bearer ') ? authorization.slice(7) : req.cookies.get('qoreliving_session')?.value;
+  const token = authorization?.startsWith('Bearer ')
+    ? authorization.slice(7)
+    : (req.cookies.get('qoreliving_session')?.value || req.cookies.get('qore_session')?.value);
   if (!token) throw new Error('Authenticated session is required');
   const { payload } = await jwtVerify(token, new TextEncoder().encode(getSessionSecret()));
   const userId = typeof payload.sub === 'string' ? payload.sub : undefined;
@@ -120,18 +122,20 @@ export async function getUserAssignedClusters(
       const allClusters = await db
         .select({ cluster: clusters, developmentName: developments.name })
         .from(clusters)
-        .innerJoin(developments, eq(developments.id, clusters.developmentId));
+        .leftJoin(developments, eq(developments.id, clusters.developmentId));
 
       if (allClusters.length > 0) {
         return allClusters.map(({ cluster, developmentName }) => ({
           id: cluster.id,
           name: cluster.name,
-          developmentName,
+          developmentName: developmentName || 'Desarrollo Residencial',
           tenantId: fallbackTenantId ?? '10000000-0000-4000-8000-000000000001',
           role: 'SUPERUSER' as SessionRole,
         }));
       }
     }
+
+    const clustersMap = new Map<string, AssignedCluster>();
 
     // 1. Consultar tabla puente cluster_memberships
     const membershipRows = await db
@@ -142,36 +146,42 @@ export async function getUserAssignedClusters(
       })
       .from(clusterMemberships)
       .innerJoin(clusters, eq(clusters.id, clusterMemberships.clusterId))
-      .innerJoin(developments, eq(developments.id, clusters.developmentId))
+      .leftJoin(developments, eq(developments.id, clusters.developmentId))
       .where(eq(clusterMemberships.userId, userId));
 
-    if (membershipRows.length > 0) {
-      return membershipRows.map(({ cluster, developmentName, membership }) => ({
+    for (const { cluster, developmentName, membership } of membershipRows) {
+      clustersMap.set(cluster.id, {
         id: cluster.id,
         name: cluster.name,
-        developmentName,
+        developmentName: developmentName || 'Desarrollo Residencial',
         tenantId: fallbackTenantId ?? '10000000-0000-4000-8000-000000000001',
         role: (membership.role as SessionRole) || fallbackRole || 'LOCAL_ADMIN',
-      }));
+      });
     }
 
-    // 2. Fallback a user_assignments
-    const rows = await db
+    // 2. Combinar con user_assignments para compatibilidad legacy
+    const assignmentRows = await db
       .select({ cluster: clusters, developmentName: developments.name, assignment: userAssignments })
       .from(userAssignments)
       .innerJoin(clusters, eq(clusters.id, userAssignments.clusterId))
-      .innerJoin(developments, eq(developments.id, clusters.developmentId))
+      .leftJoin(developments, eq(developments.id, clusters.developmentId))
       .where(and(eq(userAssignments.userId, userId), isNotNull(userAssignments.clusterId)));
 
-    if (rows.length > 0) {
-      return rows.map(({ cluster, developmentName, assignment }) => ({
-        id: cluster.id,
-        name: cluster.name,
-        developmentName,
-        tenantId: assignment.tenantId ?? '',
-        unitId: assignment.unitId ?? undefined,
-        role: assignment.role,
-      }));
+    for (const { cluster, developmentName, assignment } of assignmentRows) {
+      if (!clustersMap.has(cluster.id)) {
+        clustersMap.set(cluster.id, {
+          id: cluster.id,
+          name: cluster.name,
+          developmentName: developmentName || 'Desarrollo Residencial',
+          tenantId: assignment.tenantId ?? fallbackTenantId ?? '10000000-0000-4000-8000-000000000001',
+          unitId: assignment.unitId ?? undefined,
+          role: (assignment.role as SessionRole) || fallbackRole || 'LOCAL_ADMIN',
+        });
+      }
+    }
+
+    if (clustersMap.size > 0) {
+      return Array.from(clustersMap.values());
     }
   } catch (err) {
     console.warn('Advertencia DB al obtener clusters asignados:', err);
@@ -219,6 +229,91 @@ export async function getUserAssignedClusters(
 
 export async function switchActiveCluster(clusterId: string): Promise<{ ok: true; clusterId: string }> {
   const cookieStore = await cookies();
+  const sessionToken =
+    cookieStore.get('qoreliving_session')?.value ||
+    cookieStore.get('qore_session')?.value;
+
+  if (sessionToken) {
+    try {
+      const { payload } = await jwtVerify(sessionToken, getSessionSecretForAuth());
+      const userId = typeof payload.sub === 'string' ? payload.sub : undefined;
+
+      if (userId) {
+        // Consultar clúster destino y desarrollo
+        const [targetCluster] = await db
+          .select({
+            cluster: clusters,
+            development: developments,
+          })
+          .from(clusters)
+          .leftJoin(developments, eq(developments.id, clusters.developmentId))
+          .where(eq(clusters.id, clusterId))
+          .limit(1);
+
+        // Consultar membresía para el rol en el clúster destino
+        const [membership] = await db
+          .select()
+          .from(clusterMemberships)
+          .where(and(eq(clusterMemberships.userId, userId), eq(clusterMemberships.clusterId, clusterId)))
+          .limit(1);
+
+        // Consultar assignment para unit_id o rol fallback
+        const [assignment] = await db
+          .select()
+          .from(userAssignments)
+          .where(and(eq(userAssignments.userId, userId), eq(userAssignments.clusterId, clusterId)))
+          .limit(1);
+
+        const isSuperUser = payload.role === 'SUPERUSER';
+        const role = isSuperUser
+          ? 'SUPERUSER'
+          : (membership?.role as SessionRole) || (assignment?.role as SessionRole) || (payload.role as SessionRole) || 'LOCAL_ADMIN';
+
+        const tenantId =
+          targetCluster?.development?.tenantId ||
+          assignment?.tenantId ||
+          (typeof payload.tenant_id === 'string' ? payload.tenant_id : '10000000-0000-4000-8000-000000000001');
+
+        let parsedFlags = fallbackFlags;
+        if (targetCluster?.cluster?.featureFlags) {
+          const flagsCheck = featureFlagsSchema.safeParse(targetCluster.cluster.featureFlags);
+          if (flagsCheck.success) {
+            parsedFlags = flagsCheck.data;
+          }
+        }
+
+        const newToken = await new SignJWT({
+          tenant_id: tenantId,
+          cluster_id: clusterId,
+          unit_id: assignment?.unitId ?? (payload.unit_id as string | undefined),
+          role,
+          email: payload.email,
+          display_name: payload.display_name,
+          feature_flags: parsedFlags,
+          must_change_password: Boolean(payload.must_change_password),
+        })
+          .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
+          .setSubject(userId)
+          .setIssuedAt()
+          .setExpirationTime('8h')
+          .sign(getSessionSecretForAuth());
+
+        const sessionCookieOptions = {
+          httpOnly: true,
+          sameSite: 'lax' as const,
+          secure: process.env.NODE_ENV === 'production',
+          path: '/',
+          maxAge: 60 * 60 * 8, // 8 horas
+        };
+
+        cookieStore.set('qoreliving_session', newToken, sessionCookieOptions);
+        cookieStore.set('qore_session', newToken, sessionCookieOptions);
+      }
+    } catch (jwtErr) {
+      console.warn('Advertencia al reemitir JWT en switchActiveCluster:', jwtErr);
+    }
+  }
+
   const cookieOptions = {
     httpOnly: true,
     sameSite: 'lax' as const,
@@ -237,7 +332,9 @@ export async function getCurrentClusterContext(
   route: 'admin' | 'resident' | 'protected' | 'primer-ingreso' = 'protected'
 ): Promise<ClusterContext> {
   const cookieStore = await cookies();
-  const sessionToken = cookieStore.get('qoreliving_session')?.value;
+  const sessionToken =
+    cookieStore.get('qoreliving_session')?.value ||
+    cookieStore.get('qore_session')?.value;
   const activeClusterId =
     cookieStore.get(ACTIVE_CLUSTER_COOKIE)?.value ||
     cookieStore.get(LEGACY_ACTIVE_CLUSTER_COOKIE)?.value;
@@ -264,6 +361,41 @@ export async function getCurrentClusterContext(
 
   // Buscar clúster activo en los clústeres asignados o autorizados
   let selectedCluster = context.assignedClusters.find((cluster) => cluster.id === activeClusterId);
+
+  // Si activeClusterId está en cookie pero no se encontró en assignedClusters, verificar en DB
+  if (!selectedCluster && activeClusterId && context.userId) {
+    try {
+      const [membership] = await db
+        .select({
+          cluster: clusters,
+          developmentName: developments.name,
+          membership: clusterMemberships,
+        })
+        .from(clusterMemberships)
+        .innerJoin(clusters, eq(clusters.id, clusterMemberships.clusterId))
+        .leftJoin(developments, eq(developments.id, clusters.developmentId))
+        .where(
+          and(
+            eq(clusterMemberships.userId, context.userId),
+            eq(clusterMemberships.clusterId, activeClusterId)
+          )
+        )
+        .limit(1);
+
+      if (membership) {
+        selectedCluster = {
+          id: membership.cluster.id,
+          name: membership.cluster.name,
+          developmentName: membership.developmentName || 'Desarrollo',
+          tenantId: context.tenantId,
+          role: (membership.membership.role as SessionRole) || context.role,
+        };
+        context.assignedClusters.push(selectedCluster);
+      }
+    } catch (err) {
+      console.warn('Advertencia al consultar membresía para activeClusterId:', err);
+    }
+  }
 
   // Si no existe la cookie o no es válida para este usuario, seleccionar el primer clúster y setear cookie
   if (!selectedCluster && context.assignedClusters.length > 0) {

@@ -178,11 +178,25 @@ export async function syncAdminClusterMembershipsAction(
         }))
       );
 
-      // Actualizar también el cluster_id principal en user_assignments para consistencia histórica
-      await db
-        .update(userAssignments)
-        .set({ clusterId: clusterIds[0] })
+      // Sincronizar también user_assignments para compatibilidad total con módulos legacy
+      const existingAssignments = await db
+        .select()
+        .from(userAssignments)
         .where(eq(userAssignments.userId, userId));
+
+      const primaryTenantId = existingAssignments[0]?.tenantId || context.tenantId;
+      const assignedClusterSet = new Set(existingAssignments.map((a) => a.clusterId).filter(Boolean));
+
+      for (const cid of clusterIds) {
+        if (!assignedClusterSet.has(cid)) {
+          await db.insert(userAssignments).values({
+            userId,
+            tenantId: primaryTenantId,
+            clusterId: cid,
+            role: (role as any) || 'LOCAL_ADMIN',
+          });
+        }
+      }
     }
 
     revalidatePath('/tenant/administradores');
