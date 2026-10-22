@@ -311,18 +311,31 @@ let inMemoryFallbackResidents: ResidentItem[] = [
   },
 ];
 
+export async function syncResidentInMemory(item: ResidentItem) {
+  const idx = inMemoryFallbackResidents.findIndex(
+    (r) => r.clusterId === item.clusterId && (r.unitId === item.unitId || r.unitNumber === item.unitNumber)
+  );
+  if (idx >= 0) {
+    inMemoryFallbackResidents[idx] = { ...inMemoryFallbackResidents[idx], ...item };
+  } else {
+    inMemoryFallbackResidents.push(item);
+  }
+}
+
+
 function generateClusterUnits(clusterId: string, totalHouses: number, clusterName: string): ResidentItem[] {
   const result: ResidentItem[] = [];
+  const existingForCluster = inMemoryFallbackResidents.filter((r) => r.clusterId === clusterId);
 
+  // Incluir todas las unidades existentes o importadas del clúster
+  result.push(...existingForCluster);
+
+  // Complementar con viviendas vacantes estándar si aún no existen
   for (let i = 1; i <= totalHouses; i++) {
     const unitNumber = `Casa ${String(i).padStart(2, '0')}`;
-    const existing = inMemoryFallbackResidents.find(
-      (r) => r.clusterId === clusterId && r.unitNumber === unitNumber
-    );
+    const alreadyExists = result.some((r) => r.unitNumber === unitNumber);
 
-    if (existing) {
-      result.push(existing);
-    } else {
+    if (!alreadyExists) {
       const unitId = `unit-${clusterId.slice(0, 8)}-${String(i).padStart(3, '0')}`;
       const vacantUnit: ResidentItem = {
         unitId,
@@ -346,6 +359,7 @@ function generateClusterUnits(clusterId: string, totalHouses: number, clusterNam
 
   return result.sort((a, b) => a.unitNumber.localeCompare(b.unitNumber, undefined, { numeric: true }));
 }
+
 
 export async function getClusterUnitsWithResidents(clusterId?: string): Promise<ResidentItem[]> {
   await requireFinanceAdminContext(true);

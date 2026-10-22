@@ -4,4 +4,4 @@ node_modules
 .env.local
 drizzle/meta
 *.log.env
-.env.local
+.env.localtsconfig.tsbuildinfo

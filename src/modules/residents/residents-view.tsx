@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   ChevronRight,
   DollarSign,
+  Download,
+  FileSpreadsheet,
   Home,
   Mail,
   Phone,
@@ -21,6 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ResidentEditDialog } from './resident-edit-dialog';
+import { MassImportDialog } from './mass-import-dialog';
 import type { ResidentItem } from './actions';
 
 export function ResidentsView({
@@ -81,7 +84,22 @@ export function ResidentsView({
             Directorio de casas, propietarios, números de contacto y control de adeudos.
           </p>
         </div>
+
+        {/* ACCIONES DE IMPORTACIÓN MASIVA Y PLANTILLA */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <a
+            href="/api/admin/unidades/plantilla"
+            download="plantilla_padron_qoreliving.xlsx"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200/80 bg-white px-4 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
+          >
+            <Download className="h-4 w-4 text-slate-500" />
+            <span>Descargar Plantilla Excel</span>
+          </a>
+
+          <MassImportDialog />
+        </div>
       </header>
+
 
       {/* METRIC CHIPS CON TOTAL DE CASAS DEL FRACCIONAMIENTO */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
