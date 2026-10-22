@@ -224,6 +224,7 @@ async function issueSession(email: string, expectedRole?: SessionRole) {
     email: record.user.email,
     display_name: `${record.user.firstName} ${record.user.lastName}`,
     feature_flags: cluster.featureFlags,
+    must_change_password: Boolean(record.user.mustChangePassword),
   })
     .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
     .setSubject(record.user.id)
@@ -246,6 +247,10 @@ async function issueSession(email: string, expectedRole?: SessionRole) {
     path: '/',
     maxAge: 60 * 60 * 8,
   });
+
+  if (record.user.mustChangePassword) {
+    redirect('/primer-ingreso');
+  }
 
   redirect(demoDestinations[record.assignment.role] ?? '/');
 }
@@ -394,5 +399,119 @@ export async function updatePersonalProfileAction(formData: FormData) {
   }
 
   return { ok: true, message: 'Datos personales actualizados correctamente.' };
+}
+
+export async function completeFirstLoginPassword(
+  formData: FormData
+): Promise<{ success: boolean; error?: string; redirectUrl?: string }> {
+  try {
+    const password = String(formData.get('password') ?? '');
+    const confirmPassword = String(formData.get('confirmPassword') ?? '');
+
+    if (!password || !confirmPassword) {
+      return { success: false, error: 'Por favor completa todos los campos de contraseña.' };
+    }
+
+    if (password.length < 8) {
+      return { success: false, error: 'La nueva contraseña debe tener al menos 8 caracteres.' };
+    }
+
+    if (!/\d/.test(password)) {
+      return { success: false, error: 'La nueva contraseña debe contener al menos un número.' };
+    }
+
+    if (password !== confirmPassword) {
+      return { success: false, error: 'Las contraseñas no coinciden.' };
+    }
+
+    const provisionalLower = ['qoreliving2026!', 'qoreliving2026', 'qoreliving'];
+    if (provisionalLower.includes(password.trim().toLowerCase())) {
+      return {
+        success: false,
+        error: 'La nueva contraseña no puede ser la contraseña provisional genérica.',
+      };
+    }
+
+    const cookieStore = await cookies();
+    const token = cookieStore.get('qoreliving_session')?.value;
+    if (!token) {
+      return { success: false, error: 'Sesión no encontrada. Inicia sesión nuevamente.' };
+    }
+
+    const { jwtVerify } = await import('jose');
+    const { payload } = await jwtVerify(token, getSessionSecretForAuth());
+    const userId = typeof payload.sub === 'string' ? payload.sub : undefined;
+    if (!userId) {
+      return { success: false, error: 'Usuario no identificado en la sesión.' };
+    }
+
+    // 1. Hashear y actualizar en PostgreSQL
+    const salt = await bcrypt.genSalt(10);
+    const newHash = await bcrypt.hash(password, salt);
+
+    try {
+      await db
+        .update(users)
+        .set({
+          passwordHash: newHash,
+          mustChangePassword: false,
+        })
+        .where(eq(users.id, userId));
+    } catch (dbErr) {
+      console.warn('Advertencia DB al actualizar password_hash en primer ingreso:', dbErr);
+    }
+
+    // 2. Supabase Auth sync (si está configurado)
+    try {
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      if (supabaseUrl && serviceRoleKey) {
+        const { createClient } = await import('@supabase/supabase-js');
+        const supabase = createClient(supabaseUrl, serviceRoleKey);
+        await supabase.auth.admin.updateUserById(userId, { password });
+      }
+    } catch (e) {
+      console.warn('Advertencia al sincronizar con Supabase Auth:', e);
+    }
+
+    // 3. Reemitir JWT con must_change_password: false
+    const newToken = await new SignJWT({
+      tenant_id: payload.tenant_id,
+      cluster_id: payload.cluster_id,
+      unit_id: payload.unit_id,
+      role: payload.role,
+      email: payload.email,
+      display_name: payload.display_name,
+      feature_flags: payload.feature_flags,
+      must_change_password: false,
+    })
+      .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
+      .setSubject(userId)
+      .setIssuedAt()
+      .setExpirationTime('8h')
+      .sign(getSessionSecretForAuth());
+
+    cookieStore.set('qoreliving_session', newToken, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: 60 * 60 * 8,
+    });
+
+    const role = typeof payload.role === 'string' ? (payload.role as SessionRole) : 'RESIDENT_OWNER';
+    const redirectUrl = demoDestinations[role] ?? '/residente';
+
+    return {
+      success: true,
+      redirectUrl,
+    };
+  } catch (err) {
+    console.error('Error en completeFirstLoginPassword:', err);
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'No fue posible actualizar la contraseña.',
+    };
+  }
 }
 

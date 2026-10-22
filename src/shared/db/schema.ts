@@ -24,7 +24,20 @@ export const tenants = pgTable('tenants', { id: uuid('id').defaultRandom().prima
 export const developments = pgTable('developments', { id: uuid('id').defaultRandom().primaryKey(), tenantId: uuid('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }), name: text('name').notNull(), locationCity: text('location_city').notNull(), locationState: text('location_state').notNull() }, (t) => [index('developments_tenant_idx').on(t.tenantId)]);
 export const clusters = pgTable('clusters', { id: uuid('id').defaultRandom().primaryKey(), developmentId: uuid('development_id').notNull().references(() => developments.id, { onDelete: 'cascade' }), name: text('name').notNull(), featureFlags: jsonb('feature_flags').$type<FeatureFlags>().notNull().default(sql`'{"has_amenities":true,"amenities_booking_system":true,"has_security_booth":true,"has_parcel_management":true,"has_developer_warranty":true,"enforce_solvency_for_qr":true,"enable_voting_module":false}'::jsonb`), maintenanceFee: numeric('maintenance_fee', { precision: 12, scale: 2 }).notNull().default('0'), createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow() }, (t) => [index('clusters_development_idx').on(t.developmentId)]);
 export const units = pgTable('units', { id: uuid('id').defaultRandom().primaryKey(), clusterId: uuid('cluster_id').notNull().references(() => clusters.id, { onDelete: 'cascade' }), unitNumber: text('unit_number').notNull(), solvencyStatus: solvencyStatus('solvency_status').notNull().default('SOLVENT'), currentBalance: numeric('current_balance', { precision: 12, scale: 2 }).notNull().default('0'), createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow() }, (t) => [uniqueIndex('units_cluster_number_idx').on(t.clusterId, t.unitNumber), index('units_cluster_idx').on(t.clusterId)]);
-export const users = pgTable('users', { id: uuid('id').defaultRandom().primaryKey(), email: text('email').notNull(), passwordHash: text('password_hash').notNull(), firstName: text('first_name').notNull(), lastName: text('last_name').notNull(), phone: text('phone'), isActive: boolean('is_active').notNull().default(true) }, (t) => [uniqueIndex('users_email_idx').on(t.email)]);
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    email: text('email').notNull(),
+    passwordHash: text('password_hash').notNull(),
+    firstName: text('first_name').notNull(),
+    lastName: text('last_name').notNull(),
+    phone: text('phone'),
+    isActive: boolean('is_active').notNull().default(true),
+    mustChangePassword: boolean('must_change_password').notNull().default(false),
+  },
+  (t) => [uniqueIndex('users_email_idx').on(t.email)]
+);
 export const userAssignments = pgTable('user_assignments', { id: uuid('id').defaultRandom().primaryKey(), userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }), role: assignmentRole('role').notNull(), tenantId: uuid('tenant_id').references(() => tenants.id, { onDelete: 'cascade' }), clusterId: uuid('cluster_id').references(() => clusters.id, { onDelete: 'cascade' }), unitId: uuid('unit_id').references(() => units.id, { onDelete: 'cascade' }) }, (t) => [index('assignments_user_idx').on(t.userId), index('assignments_cluster_idx').on(t.clusterId), index('assignments_tenant_idx').on(t.tenantId)]);
 export const maintenanceInvoices = pgTable('maintenance_invoices', { id: uuid('id').defaultRandom().primaryKey(), unitId: uuid('unit_id').notNull().references(() => units.id, { onDelete: 'cascade' }), concept: text('concept').notNull(), amount: numeric('amount', { precision: 12, scale: 2 }).notNull(), dueDate: date('due_date').notNull(), status: invoiceStatus('status').notNull().default('PENDING') }, (t) => [uniqueIndex('invoices_unit_concept_idx').on(t.unitId, t.concept), index('invoices_unit_idx').on(t.unitId), index('invoices_status_due_idx').on(t.status, t.dueDate)]);
 /** Legacy records retained for historical reference; new finance flows do not write to this table. */

@@ -243,6 +243,7 @@ export async function POST(req: NextRequest) {
                   lastName,
                   phone: telefono || null,
                   isActive: true,
+                  mustChangePassword: true,
                 })
                 .returning();
               userId = newUser.id;

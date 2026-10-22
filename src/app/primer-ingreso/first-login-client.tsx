@@ -1,0 +1,245 @@
+'use client';
+
+import { useState } from 'react';
+import { Check, Eye, EyeOff, Lock, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { QoreLogo } from '@/components/ui/qore-logo';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { completeFirstLoginPassword } from '@/modules/auth/actions';
+
+interface FirstLoginClientProps {
+  userDisplayName: string;
+  userEmail: string;
+}
+
+export function FirstLoginClient({ userDisplayName, userEmail }: FirstLoginClientProps) {
+
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
+
+  // Reglas de validación en tiempo real
+  const hasMinLength = password.length >= 8;
+  const hasNumber = /\d/.test(password);
+  const passwordsMatch = password.length > 0 && password === confirmPassword;
+  const notProvisional =
+    password.length > 0 &&
+    !['qoreliving2026!', 'qoreliving2026', 'qoreliving'].includes(password.trim().toLowerCase());
+
+  const isFormValid = hasMinLength && hasNumber && passwordsMatch && notProvisional;
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError('');
+
+    if (!isFormValid) {
+      if (!hasMinLength) setError('La contraseña debe tener al menos 8 caracteres.');
+      else if (!hasNumber) setError('La contraseña debe contener al menos un número.');
+      else if (!notProvisional) setError('La contraseña no puede ser la provisional.');
+      else if (!passwordsMatch) setError('Las contraseñas no coinciden.');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const formData = new FormData();
+      formData.append('password', password);
+      formData.append('confirmPassword', confirmPassword);
+
+      const res = await completeFirstLoginPassword(formData);
+
+      if (!res.success) {
+        setError(res.error || 'No fue posible actualizar tu contraseña.');
+      } else {
+        setSuccess(true);
+        window.setTimeout(() => {
+          window.location.href = res.redirectUrl || '/residente';
+        }, 1200);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al guardar la contraseña.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-slate-50 via-white to-slate-100 p-4 sm:p-6">
+      <div className="w-full max-w-md space-y-6">
+        {/* LOGO SUPERIOR */}
+        <div className="flex justify-center">
+          <QoreLogo size="md" layout="horizontal" />
+        </div>
+
+        {/* TARJETA PRINCIPAL HALLMARK */}
+        <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xl shadow-slate-200/50">
+          <div className="text-center">
+            <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-blue-700 border border-blue-200/60">
+              <ShieldCheck size={13} />
+              Primer Ingreso
+            </span>
+            <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+              Activa tu cuenta
+            </h1>
+            <p className="mt-1.5 text-xs sm:text-sm text-slate-500">
+              Hola <span className="font-semibold text-slate-800">{userDisplayName}</span> ({userEmail})
+            </p>
+          </div>
+
+          <div className="mt-4 rounded-2xl bg-blue-50/70 border border-blue-100 p-3.5 text-center">
+            <p className="text-xs font-medium text-blue-900 leading-relaxed">
+              Por seguridad, debes definir una contraseña nueva y personal antes de continuar al sistema.
+            </p>
+          </div>
+
+          {/* BANNER DE ÉXITO */}
+          {success && (
+            <div className="mt-4 rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-center text-emerald-800 animate-in fade-in">
+              <p className="text-sm font-bold">¡Contraseña activada con éxito!</p>
+              <p className="text-xs mt-1 text-emerald-600">Redirigiendo a tu portal…</p>
+            </div>
+          )}
+
+          {/* BANNER DE ERROR */}
+          {error && (
+            <div className="mt-4 rounded-2xl bg-rose-50 border border-rose-200 p-3.5 text-xs font-semibold text-rose-700 animate-in fade-in">
+              {error}
+            </div>
+          )}
+
+          {/* FORMULARIO */}
+          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            {/* NUEVA CONTRASEÑA */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                Nueva Contraseña *
+              </label>
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Escribe tu nueva contraseña"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-10 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-[44px]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+
+            {/* CONFIRMAR CONTRASEÑA */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                Confirmar Contraseña *
+              </label>
+              <div className="relative">
+                <input
+                  type={showConfirm ? 'text' : 'password'}
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Repite tu nueva contraseña"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-10 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-[44px]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirm(!showConfirm)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                >
+                  {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+
+            {/* REGLAS EN TIEMPO REAL */}
+            <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3.5 space-y-1.5 text-xs text-slate-600">
+              <p className="font-bold text-slate-700 text-[11px] uppercase tracking-wider mb-2">
+                Requisitos de la contraseña:
+              </p>
+
+              <div className="flex items-center gap-2">
+                {hasMinLength ? (
+                  <Check size={14} className="text-emerald-600 shrink-0 font-bold" />
+                ) : (
+                  <X size={14} className="text-slate-400 shrink-0" />
+                )}
+                <span className={hasMinLength ? 'text-emerald-700 font-semibold' : ''}>
+                  Mínimo 8 caracteres
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {hasNumber ? (
+                  <Check size={14} className="text-emerald-600 shrink-0 font-bold" />
+                ) : (
+                  <X size={14} className="text-slate-400 shrink-0" />
+                )}
+                <span className={hasNumber ? 'text-emerald-700 font-semibold' : ''}>
+                  Al menos un número (0-9)
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {notProvisional ? (
+                  <Check size={14} className="text-emerald-600 shrink-0 font-bold" />
+                ) : (
+                  <X size={14} className="text-slate-400 shrink-0" />
+                )}
+                <span className={notProvisional ? 'text-emerald-700 font-semibold' : ''}>
+                  Distinta a la clave provisional (QoreLiving2026!)
+                </span>
+              </div>
+
+              {confirmPassword.length > 0 && (
+                <div className="flex items-center gap-2">
+                  {passwordsMatch ? (
+                    <Check size={14} className="text-emerald-600 shrink-0 font-bold" />
+                  ) : (
+                    <X size={14} className="text-rose-500 shrink-0" />
+                  )}
+                  <span
+                    className={
+                      passwordsMatch ? 'text-emerald-700 font-semibold' : 'text-rose-600 font-medium'
+                    }
+                  >
+                    {passwordsMatch ? 'Las contraseñas coinciden' : 'Las contraseñas no coinciden'}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* BOTÓN ENVIAR */}
+            <Button
+              type="submit"
+              disabled={loading || success || !isFormValid}
+              className="w-full min-h-[48px] rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition-all active:scale-[0.99] disabled:opacity-50 mt-4"
+            >
+              {loading ? (
+                <span>Guardando nueva contraseña…</span>
+              ) : success ? (
+                <span>¡Contraseña Activada!</span>
+              ) : (
+                <span>Guardar y Continuar</span>
+              )}
+            </Button>
+          </form>
+        </div>
+
+        {/* PIE DE PÁGINA */}
+        <p className="text-center text-xs text-slate-400">
+          QoreLiving © {new Date().getFullYear()} · Plataforma de Gestión Residencial
+        </p>
+      </div>
+    </div>
+  );
+}

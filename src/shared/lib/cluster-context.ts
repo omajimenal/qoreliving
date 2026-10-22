@@ -10,7 +10,18 @@ import { featureFlagsSchema, type FeatureFlags } from '@/shared/types/core';
 
 export type SessionRole = 'SUPERUSER' | 'TENANT_ADMIN' | 'LOCAL_ADMIN' | 'RESIDENT_OWNER' | 'RESIDENT_TENANT' | 'CLUBHOUSE_STAFF' | 'SECURITY_GUARD';
 export type AssignedCluster = { id: string; name: string; developmentName: string; tenantId: string; unitId?: string; role: SessionRole };
-export type ClusterContext = { userId: string; tenantId: string; clusterId: string; unitId?: string; role: SessionRole; displayName: string; email: string; featureFlags: FeatureFlags; assignedClusters: AssignedCluster[] };
+export type ClusterContext = {
+  userId: string;
+  tenantId: string;
+  clusterId: string;
+  unitId?: string;
+  role: SessionRole;
+  displayName: string;
+  email: string;
+  featureFlags: FeatureFlags;
+  assignedClusters: AssignedCluster[];
+  mustChangePassword?: boolean;
+};
 
 const developmentSecret = 'qoreliving-development-only-secret-change-me';
 function getSessionSecret(): string {
@@ -37,8 +48,9 @@ export async function getClusterContext(req: NextRequest): Promise<ClusterContex
   const parsedFlags = featureFlagsSchema.safeParse(payload.feature_flags);
   if (!parsedFlags.success) throw new Error('Session contains invalid feature flags');
   const unitId = typeof payload.unit_id === 'string' ? payload.unit_id : undefined;
+  const mustChangePassword = Boolean(payload.must_change_password);
   const assignedClusters = await getUserAssignedClusters(userId, clusterId, tenantId, role);
-  return { userId, tenantId, clusterId, unitId, role, displayName, email, featureFlags: parsedFlags.data, assignedClusters };
+  return { userId, tenantId, clusterId, unitId, role, displayName, email, featureFlags: parsedFlags.data, assignedClusters, mustChangePassword };
 }
 
 const activeClusterCookie = 'qoreliving_active_cluster_id';
@@ -143,7 +155,9 @@ export async function switchActiveCluster(clusterId: string): Promise<{ ok: true
   return { ok: true, clusterId };
 }
 
-export async function getCurrentClusterContext(route: 'admin' | 'resident' | 'protected' = 'protected'): Promise<ClusterContext> {
+export async function getCurrentClusterContext(
+  route: 'admin' | 'resident' | 'protected' | 'primer-ingreso' = 'protected'
+): Promise<ClusterContext> {
   const cookieStore = await cookies();
   const sessionToken = cookieStore.get('qoreliving_session')?.value;
   const activeClusterId = cookieStore.get(activeClusterCookie)?.value;
@@ -163,6 +177,9 @@ export async function getCurrentClusterContext(route: 'admin' | 'resident' | 'pr
     redirect('/login');
   }
   const context = await getClusterContext(new NextRequest('http://localhost', { headers: { authorization: `Bearer ${sessionToken}` } }));
+  if (context.mustChangePassword && (route as string) !== 'primer-ingreso') {
+    redirect('/primer-ingreso');
+  }
   const selectedCluster = context.assignedClusters.find((cluster) => cluster.id === activeClusterId);
   const activeContext = selectedCluster
     ? { ...context, clusterId: selectedCluster.id, tenantId: selectedCluster.tenantId || context.tenantId, unitId: selectedCluster.unitId, role: selectedCluster.role }
