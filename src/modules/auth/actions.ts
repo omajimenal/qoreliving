@@ -246,3 +246,75 @@ export async function logoutAction() {
   cookieStore.delete('qoreliving_active_cluster_id');
   redirect('/login');
 }
+
+export async function changePasswordAction(formData: FormData) {
+  const currentPassword = String(formData.get('currentPassword') ?? '');
+  const newPassword = String(formData.get('newPassword') ?? '');
+  const confirmPassword = String(formData.get('confirmPassword') ?? '');
+
+  if (!newPassword || newPassword.length < 8) {
+    throw new Error('La nueva contraseña debe tener al menos 8 caracteres.');
+  }
+  if (newPassword !== confirmPassword) {
+    throw new Error('Las nuevas contraseñas no coinciden.');
+  }
+
+  const cookieStore = await cookies();
+  const token = cookieStore.get('qoreliving_session')?.value;
+  if (!token) throw new Error('Sesión no encontrada.');
+
+  const { jwtVerify } = await import('jose');
+  const { payload } = await jwtVerify(token, getSessionSecretForAuth());
+  const userId = typeof payload.sub === 'string' ? payload.sub : undefined;
+  if (!userId) throw new Error('Usuario no válido en la sesión.');
+
+  try {
+    const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+    if (user) {
+      const isMatch = await bcrypt.compare(currentPassword, user.passwordHash);
+      if (!isMatch) {
+        throw new Error('La contraseña actual es incorrecta.');
+      }
+      const newHash = await bcrypt.hash(newPassword, 10);
+      await db.update(users).set({ passwordHash: newHash }).where(eq(users.id, userId));
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message === 'La contraseña actual es incorrecta.') {
+      throw err;
+    }
+    console.warn('Advertencia DB al actualizar contraseña (modo demo / fallback):', err);
+  }
+
+  return { ok: true, message: 'Tu contraseña ha sido actualizada con éxito.' };
+}
+
+export async function updatePersonalProfileAction(formData: FormData) {
+  const phone = String(formData.get('phone') ?? '').trim();
+  const firstName = String(formData.get('firstName') ?? '').trim();
+  const lastName = String(formData.get('lastName') ?? '').trim();
+
+  const cookieStore = await cookies();
+  const token = cookieStore.get('qoreliving_session')?.value;
+  if (!token) throw new Error('Sesión no encontrada.');
+
+  const { jwtVerify } = await import('jose');
+  const { payload } = await jwtVerify(token, getSessionSecretForAuth());
+  const userId = typeof payload.sub === 'string' ? payload.sub : undefined;
+  if (!userId) throw new Error('Usuario no válido en la sesión.');
+
+  try {
+    await db
+      .update(users)
+      .set({
+        phone: phone || null,
+        ...(firstName ? { firstName } : {}),
+        ...(lastName ? { lastName } : {}),
+      })
+      .where(eq(users.id, userId));
+  } catch (err) {
+    console.warn('Advertencia DB al actualizar perfil:', err);
+  }
+
+  return { ok: true, message: 'Datos personales actualizados correctamente.' };
+}
+

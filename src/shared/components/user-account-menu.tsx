@@ -33,10 +33,13 @@ export function UserAccountMenu({ context }: { context: ClusterContext }) {
   const initials = getInitials(context.displayName);
   const color = roleColors[context.role] ?? roleColors.LOCAL_ADMIN;
 
-  const configHref =
-    context.role === 'LOCAL_ADMIN' || context.role === 'SUPERUSER' || context.role === 'TENANT_ADMIN'
-      ? '/admin/configuracion'
-      : '/residente';
+  const activeCluster = context.assignedClusters.find((c) => c.id === context.clusterId);
+  const scopeLabel =
+    context.role === 'SUPERUSER'
+      ? 'Plataforma Global'
+      : context.role === 'TENANT_ADMIN'
+      ? 'Desarrollador Inmobiliario'
+      : activeCluster?.name ?? 'Senderos Mz 18';
 
   return (
     <DropdownMenu>
@@ -81,19 +84,39 @@ export function UserAccountMenu({ context }: { context: ClusterContext }) {
             <Badge variant="outline" className={`text-[10px] font-semibold ${color.badge}`}>
               {context.role}
             </Badge>
-            <span className="truncate text-[10px] text-slate-400">Senderos Mz 18</span>
+            <span className="truncate text-[10px] text-slate-400 font-medium">{scopeLabel}</span>
           </div>
         </div>
 
         <DropdownMenuGroup>
-          {/* CONFIGURACIÓN */}
+          {/* MI CUENTA Y SEGURIDAD (UNIVERSAL) */}
           <DropdownMenuItem asChild>
-            <Link href={configHref} className="gap-2.5">
+            <Link href="/cuenta" className="gap-2.5 cursor-pointer">
               <Settings size={16} className="text-slate-500" />
-              <span>Configuración y Cuenta</span>
+              <span>Mi Cuenta y Seguridad</span>
             </Link>
           </DropdownMenuItem>
+
+          {/* ACCESOS ROL-ESPECÍFICOS */}
+          {context.role === 'LOCAL_ADMIN' && (
+            <DropdownMenuItem asChild>
+              <Link href="/admin/configuracion" className="gap-2.5 cursor-pointer text-blue-700">
+                <Settings size={16} className="text-blue-500" />
+                <span>Parámetros del Fraccionamiento</span>
+              </Link>
+            </DropdownMenuItem>
+          )}
+
+          {context.role === 'SUPERUSER' && (
+            <DropdownMenuItem asChild>
+              <Link href="/superuser/metricas" className="gap-2.5 cursor-pointer text-violet-700">
+                <Settings size={16} className="text-violet-500" />
+                <span>Consola de Plataforma</span>
+              </Link>
+            </DropdownMenuItem>
+          )}
         </DropdownMenuGroup>
+
 
         <DropdownMenuSeparator />
 

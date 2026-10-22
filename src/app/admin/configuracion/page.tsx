@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { Building, Lock, Mail, Phone, Save, Settings, Shield, User } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +12,9 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminConfiguracionPage() {
   const context = await requireFinanceAdminContext(true);
+  if (context.role === 'SUPERUSER') {
+    redirect('/cuenta');
+  }
   const settings = await getClusterSettings(context.clusterId);
 
   async function saveSettings(formData: FormData) {
