@@ -32,38 +32,46 @@ export default async function PlatformMetricsPage() {
 
   const cards = [
     {
-      label: 'MRR Plataforma (Ingresos SaaS)',
+      shortLabel: 'MRR SaaS',
+      label: 'MRR Plataforma',
       value: `$${metrics.mrr.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`,
+      valueMobile: `$${metrics.mrr.toLocaleString('es-MX', { minimumFractionDigits: 0 })}`,
       note: `ARR Proyectado: $${metrics.arr.toLocaleString('es-MX')} MXN`,
       icon: DollarSign,
-      tone: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+      tone: 'bg-emerald-50 text-emerald-700',
       badge: '+14.2% MoM',
       badgeTone: 'bg-emerald-100 text-emerald-800',
     },
     {
-      label: 'Empresas Clientes (Tenants)',
+      shortLabel: 'Tenants B2B',
+      label: 'Empresas Clientes',
       value: `${metrics.totalTenants} Empresas`,
+      valueMobile: `${metrics.totalTenants} Empresas`,
       note: `${metrics.activeTenants} activas · ${metrics.suspendedTenants} suspendida${metrics.suspendedTenants === 1 ? '' : 's'}`,
       icon: Building2,
-      tone: 'text-[#0284C7] bg-sky-50 border-sky-200',
+      tone: 'bg-sky-50 text-[#0284C7]',
       badge: 'Retención 100%',
       badgeTone: 'bg-sky-100 text-sky-800',
     },
     {
-      label: 'Ecosistema Licenciado',
+      shortLabel: 'Clústeres',
+      label: 'Ecosistema Residencial',
       value: `${metrics.totalClusters} Clústeres`,
+      valueMobile: `${metrics.totalClusters} Clústeres`,
       note: `${metrics.totalDevelopments} desarrollos · ${metrics.totalUnits} viviendas totales`,
       icon: Layers,
-      tone: 'text-violet-700 bg-violet-50 border-violet-200',
+      tone: 'bg-violet-50 text-violet-700',
       badge: 'Capacidad activa',
       badgeTone: 'bg-violet-100 text-violet-800',
     },
     {
-      label: 'Infraestructura & Operaciones',
+      shortLabel: 'Uptime Cloud',
+      label: 'Infraestructura Cloud',
       value: metrics.uptime,
+      valueMobile: metrics.uptime,
       note: `${metrics.monthlyScans.toLocaleString('es-MX')} accesos QR validados`,
       icon: Activity,
-      tone: 'text-amber-700 bg-amber-50 border-amber-200',
+      tone: 'bg-amber-50 text-amber-700',
       badge: '0 Incidentes',
       badgeTone: 'bg-amber-100 text-amber-800',
     },
@@ -73,23 +81,23 @@ export default async function PlatformMetricsPage() {
     <main className="min-h-screen bg-[#F8FAFC] pb-16 pt-4 text-slate-900">
       <div className="mx-auto max-w-7xl px-4 md:px-8">
         {/* Cabecera del Platform Owner */}
-        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0284C7]">
               QoreLiving · Platform Owner Console
             </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl">
               Consola Central de la Plataforma
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Gestión B2B: ingresos de suscripción SaaS, altas, bajas, suspensión de empresas (tenants) y monitoreo de la red residencial.
+            <p className="mt-1 text-xs md:text-sm text-slate-500">
+              Gestión B2B: ingresos de suscripción SaaS, empresas cliente y monitoreo de la red residencial.
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             <Link
               href="/superuser/desarrollos"
-              className="inline-flex h-11 items-center gap-2 rounded-2xl border border-slate-200/90 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-[#0284C7] hover:text-[#0284C7]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200/90 bg-white px-4 text-xs md:text-sm font-semibold text-slate-700 shadow-sm transition hover:border-[#0284C7] hover:text-[#0284C7]"
             >
               <Flag size={16} />
               Desarrollos y Clústeres
@@ -97,36 +105,49 @@ export default async function PlatformMetricsPage() {
           </div>
         </div>
 
-        {/* KPIs de Negocio SaaS */}
-        <section className="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* KPIs de Negocio SaaS - GRID 2x2 HÍBRIDO (TILES EN MÓVIL, CARDS EN DESKTOP) */}
+        <section className="mb-10 grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
           {cards.map((card) => {
             const Icon = card.icon;
             return (
-              <Card
+              <div
                 key={card.label}
-                className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:shadow-md"
+                className="rounded-2xl border border-slate-200/80 bg-white shadow-sm hover:shadow-md hover:border-[#0284C7]/40 active:scale-95 transition-all flex flex-col items-center justify-center text-center p-4 min-h-[135px] md:items-start md:text-left md:p-6 md:justify-between md:min-h-[160px] group"
               >
-                <div className="flex items-center justify-between">
-                  <span
-                    className={`grid h-11 w-11 place-items-center rounded-2xl border ${card.tone}`}
-                  >
-                    <Icon size={20} />
+                <div className="flex flex-col items-center md:items-start w-full">
+                  <div className="flex items-center justify-between w-full mb-1 md:mb-3">
+                    <span
+                      className={`w-11 h-11 md:w-10 md:h-10 rounded-2xl md:rounded-xl flex items-center justify-center shrink-0 ${card.tone}`}
+                    >
+                      <Icon size={20} strokeWidth={1.8} />
+                    </span>
+                    <span
+                      className={`hidden md:inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${card.badgeTone}`}
+                    >
+                      {card.badge}
+                    </span>
+                  </div>
+
+                  <h2 className="text-sm md:text-base font-bold tracking-tight text-slate-900 group-hover:text-[#0284C7] transition-colors line-clamp-1 md:line-clamp-none">
+                    <span className="md:hidden">{card.shortLabel}</span>
+                    <span className="hidden md:inline">{card.label}</span>
+                  </h2>
+
+                  <p className="hidden md:block text-sm text-slate-500 mt-1 leading-relaxed">
+                    {card.note}
+                  </p>
+                </div>
+
+                <div className="w-full mt-auto pt-1 md:pt-3 md:border-t md:border-slate-100 flex items-center justify-center md:justify-between">
+                  <span className="text-xs md:text-sm font-semibold text-slate-800">
+                    <span className="md:hidden">{card.valueMobile}</span>
+                    <span className="hidden md:inline">{card.value}</span>
                   </span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${card.badgeTone}`}
-                  >
+                  <span className="hidden md:inline-block text-xs text-slate-400">
                     {card.badge}
                   </span>
                 </div>
-
-                <p className="mt-4 text-xs font-medium uppercase tracking-wider text-slate-500">
-                  {card.label}
-                </p>
-                <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-                  {card.value}
-                </p>
-                <p className="mt-1 text-xs text-slate-500">{card.note}</p>
-              </Card>
+              </div>
             );
           })}
         </section>
