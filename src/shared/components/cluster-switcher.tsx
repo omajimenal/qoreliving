@@ -2,39 +2,138 @@
 
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
-import { switchActiveCluster } from '@/shared/lib/cluster-actions';
-import type { AssignedCluster } from '@/shared/lib/cluster-context';
+import { Building2, ChevronDown, Check, Loader2 } from 'lucide-react';
+import { switchActiveClusterAction } from '@/shared/lib/cluster-actions';
+import type { AssignedCluster, SessionRole } from '@/shared/lib/cluster-context';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
 
-export function ClusterSwitcher({ activeClusterId, clusters }: { activeClusterId: string; clusters: AssignedCluster[] }) {
+export function ClusterSwitcher({
+  activeClusterId,
+  clusters,
+  role,
+}: {
+  activeClusterId: string;
+  clusters: AssignedCluster[];
+  role?: SessionRole;
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  if (clusters.length <= 1) return null;
+  const currentCluster =
+    clusters.find((c) => c.id === activeClusterId) || clusters[0];
+
+  const isMultiCluster = clusters.length > 1 || role === 'SUPERUSER';
+
+  // Si solo administra 1 clúster (y no es SUPERUSER), mostrar únicamente el texto con el nombre de su privada
+  if (!isMultiCluster) {
+    return (
+      <div className="hidden sm:flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white/70 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur-xl">
+        <Building2 size={13} className="text-slate-400 shrink-0" />
+        <span className="truncate max-w-[150px] md:max-w-[200px]">
+          {currentCluster?.name || 'Privada'}
+        </span>
+      </div>
+    );
+  }
+
+  const handleSelectCluster = (targetClusterId: string) => {
+    if (targetClusterId === activeClusterId) return;
+
+    startTransition(async () => {
+      try {
+        await switchActiveClusterAction(targetClusterId);
+        router.push('/admin');
+        router.refresh();
+      } catch (err) {
+        console.error('Error al alternar de clúster:', err);
+      }
+    });
+  };
 
   return (
-    <label className="flex min-w-0 items-center gap-2 rounded-2xl border border-white/80 bg-white/70 px-3 py-2 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.3)] backdrop-blur-xl">
-      <span className="hidden text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500 sm:inline">
-        Privada activa
-      </span>
-      <select
-        aria-label="Seleccionar privada activa"
-        value={activeClusterId}
-        disabled={isPending}
-        onChange={(event) => {
-          const nextClusterId = event.target.value;
-          startTransition(async () => {
-            await switchActiveCluster(nextClusterId);
-            window.location.reload();
-          });
-        }}
-        className="min-h-7 max-w-[15rem] truncate bg-transparent text-xs font-semibold text-slate-700 outline-none disabled:opacity-60 cursor-pointer"
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          disabled={isPending}
+          className={cn(
+            'group flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur-xl transition-all',
+            'hover:bg-white hover:border-slate-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500/20 active:scale-95 disabled:opacity-60 cursor-pointer'
+          )}
+          aria-label="Cambiar clúster o privada activa"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition-colors group-hover:bg-blue-100/80 shrink-0">
+              {isPending ? (
+                <Loader2 size={13} className="animate-spin text-blue-600" />
+              ) : (
+                <Building2 size={13} />
+              )}
+            </span>
+            <div className="flex flex-col text-left min-w-0 pr-1">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 leading-none">
+                Privada activa
+              </span>
+              <span className="truncate max-w-[110px] sm:max-w-[160px] md:max-w-[210px] text-xs font-bold text-slate-800 leading-tight mt-0.5">
+                {currentCluster?.name || 'Seleccionar clúster'}
+              </span>
+            </div>
+          </div>
+          <ChevronDown
+            size={14}
+            className="text-slate-400 group-hover:text-slate-600 transition-transform shrink-0"
+          />
+        </button>
+      </DropdownMenuTrigger>
+
+      <DropdownMenuContent
+        align="end"
+        sideOffset={6}
+        className="w-64 p-1.5 rounded-2xl border border-slate-200/80 bg-white/95 shadow-xl backdrop-blur-xl"
       >
-        {clusters.map((cluster) => (
-          <option value={cluster.id} key={cluster.id}>
-            {cluster.name}
-          </option>
-        ))}
-      </select>
-    </label>
+        <DropdownMenuLabel className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          {role === 'SUPERUSER' ? 'Todas las Privadas (Plataforma)' : 'Tus Clústeres Asignados'}
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator className="my-1 bg-slate-100" />
+
+        <div className="max-h-64 overflow-y-auto space-y-0.5">
+          {clusters.map((cluster) => {
+            const isActive = cluster.id === activeClusterId;
+            return (
+              <DropdownMenuItem
+                key={cluster.id}
+                onClick={() => handleSelectCluster(cluster.id)}
+                className={cn(
+                  'flex items-center justify-between min-h-[44px] rounded-xl px-2.5 py-2 cursor-pointer transition-colors',
+                  isActive
+                    ? 'bg-blue-50/90 font-bold text-blue-900'
+                    : 'text-slate-700 hover:bg-slate-100/80'
+                )}
+              >
+                <div className="flex flex-col min-w-0 pr-2">
+                  <span className="truncate text-xs font-semibold leading-snug">
+                    {cluster.name}
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-normal truncate">
+                    {cluster.developmentName}
+                  </span>
+                </div>
+                {isActive && (
+                  <Check size={14} className="text-blue-600 shrink-0" />
+                )}
+              </DropdownMenuItem>
+            );
+          })}
+        </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

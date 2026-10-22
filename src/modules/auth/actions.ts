@@ -188,6 +188,13 @@ async function issueSession(email: string, expectedRole?: SessionRole) {
       path: '/',
       maxAge: 60 * 60 * 8,
     });
+    cookieStore.set('qore_active_cluster_id', demo.clusterId, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: 60 * 60 * 8,
+    });
     cookieStore.set('qoreliving_active_cluster_id', demo.clusterId, {
       httpOnly: true,
       sameSite: 'lax',
@@ -232,6 +239,13 @@ async function issueSession(email: string, expectedRole?: SessionRole) {
 
   const cookieStore = await cookies();
   cookieStore.set('qoreliving_session', token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 60 * 60 * 8,
+  });
+  cookieStore.set('qore_active_cluster_id', cluster.id, {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
@@ -323,6 +337,7 @@ export async function demoLoginAction(formData: FormData) {
 export async function logoutAction() {
   const cookieStore = await cookies();
   cookieStore.delete('qoreliving_session');
+  cookieStore.delete('qore_active_cluster_id');
   cookieStore.delete('qoreliving_active_cluster_id');
   redirect('/login');
 }

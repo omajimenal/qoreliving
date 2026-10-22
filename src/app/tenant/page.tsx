@@ -44,14 +44,14 @@ export default async function TenantHubPage() {
       tone: 'bg-emerald-50 text-emerald-700',
     },
     {
-      href: '/tenant/garantias',
-      shortLabel: 'SLA',
-      label: 'Métricas de Resolución',
-      description: 'Tiempos de respuesta y cumplimiento en garantías.',
-      metricMobile: 'SLA 98.4%',
-      metric: '98.4% de resoluciones a tiempo',
-      icon: Activity,
-      tone: 'bg-violet-50 text-violet-700',
+      href: '/tenant/administradores',
+      shortLabel: 'Multiclúster',
+      label: 'Administradores y Clústeres',
+      description: 'Asigna múltiples privadas y manzanas a tus administradores locales.',
+      metricMobile: 'Multiclúster',
+      metric: 'Asignación de privadas y manzanas',
+      icon: Users,
+      tone: 'bg-indigo-50 text-indigo-700',
     },
   ];
 

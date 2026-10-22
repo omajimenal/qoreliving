@@ -1,0 +1,195 @@
+'use server';
+
+import { eq, inArray } from 'drizzle-orm';
+import { revalidatePath } from 'next/cache';
+import { db } from '@/shared/db/client';
+import {
+  clusters,
+  developments,
+  users,
+  userAssignments,
+  clusterMemberships,
+} from '@/shared/db/schema';
+import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
+
+export type AdminUserItem = {
+  id: string;
+  fullName: string;
+  email: string;
+  role: string;
+  assignedClusterIds: string[];
+};
+
+export type AvailableClusterItem = {
+  id: string;
+  name: string;
+  developmentName: string;
+};
+
+export async function getAdministratorsAndClustersData(): Promise<{
+  administrators: AdminUserItem[];
+  clusters: AvailableClusterItem[];
+}> {
+  const context = await getCurrentClusterContext('protected');
+  if (!['TENANT_ADMIN', 'SUPERUSER'].includes(context.role)) {
+    throw new Error('No tienes permisos para gestionar asignaciones administrativas.');
+  }
+
+  // 1. Obtener lista de clústeres disponibles
+  let availableClusters: AvailableClusterItem[] = [];
+  try {
+    const clusterRows = await db
+      .select({
+        id: clusters.id,
+        name: clusters.name,
+        developmentName: developments.name,
+        tenantId: developments.tenantId,
+      })
+      .from(clusters)
+      .innerJoin(developments, eq(developments.id, clusters.developmentId));
+
+    if (context.role === 'SUPERUSER') {
+      availableClusters = clusterRows.map((c) => ({
+        id: c.id,
+        name: c.name,
+        developmentName: c.developmentName,
+      }));
+    } else {
+      availableClusters = clusterRows
+        .filter((c) => c.tenantId === context.tenantId)
+        .map((c) => ({
+          id: c.id,
+          name: c.name,
+          developmentName: c.developmentName,
+        }));
+    }
+  } catch (err) {
+    console.warn('Advertencia DB al consultar clústeres disponibles:', err);
+    availableClusters = context.assignedClusters.map((c) => ({
+      id: c.id,
+      name: c.name,
+      developmentName: c.developmentName,
+    }));
+  }
+
+  // 2. Obtener usuarios con roles de administración
+  let adminUsers: AdminUserItem[] = [];
+  try {
+    const adminRoles = [
+      'LOCAL_ADMIN',
+      'CLUBHOUSE_STAFF',
+      'SECURITY_GUARD',
+      'TENANT_ADMIN',
+    ];
+
+    const userRows = await db
+      .select({
+        user: users,
+        assignment: userAssignments,
+      })
+      .from(users)
+      .innerJoin(userAssignments, eq(userAssignments.userId, users.id))
+      .where(inArray(userAssignments.role, adminRoles as any));
+
+    // Deduplicar usuarios por ID
+    const userMap = new Map<
+      string,
+      { id: string; fullName: string; email: string; role: string }
+    >();
+
+    for (const { user, assignment } of userRows) {
+      if (!userMap.has(user.id)) {
+        userMap.set(user.id, {
+          id: user.id,
+          fullName: `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || user.email,
+          email: user.email,
+          role: assignment.role,
+        });
+      }
+    }
+
+    // 3. Obtener membresías actuales de la tabla puente cluster_memberships
+    const memberships = await db.select().from(clusterMemberships);
+    const membershipMap = new Map<string, string[]>();
+
+    for (const mem of memberships) {
+      const current = membershipMap.get(mem.userId) || [];
+      if (!current.includes(mem.clusterId)) {
+        current.push(mem.clusterId);
+      }
+      membershipMap.set(mem.userId, current);
+    }
+
+    adminUsers = Array.from(userMap.values()).map((u) => ({
+      ...u,
+      assignedClusterIds: membershipMap.get(u.id) || [],
+    }));
+  } catch (err) {
+    console.warn('Advertencia DB al consultar administradores:', err);
+    // Fallback con el administrador local por defecto
+    adminUsers = [
+      {
+        id: '10000000-0000-4000-8000-000000000022',
+        fullName: 'Admin Local Senderos',
+        email: 'admin@senderos18.com',
+        role: 'LOCAL_ADMIN',
+        assignedClusterIds: [
+          '10000000-0000-4000-8000-000000000003',
+          '10000000-0000-4000-8000-000000000004',
+          '10000000-0000-4000-8000-000000000005',
+        ],
+      },
+    ];
+  }
+
+  return {
+    administrators: adminUsers,
+    clusters: availableClusters,
+  };
+}
+
+export async function syncAdminClusterMembershipsAction(
+  userId: string,
+  clusterIds: string[],
+  role?: string
+): Promise<{ ok: boolean; message: string }> {
+  const context = await getCurrentClusterContext('protected');
+  if (!['TENANT_ADMIN', 'SUPERUSER'].includes(context.role)) {
+    throw new Error('No tienes permisos para modificar asignaciones de clúster.');
+  }
+
+  if (!userId) {
+    throw new Error('El ID de usuario es obligatorio.');
+  }
+
+  try {
+    // 1. Eliminar membresías existentes para este usuario
+    await db
+      .delete(clusterMemberships)
+      .where(eq(clusterMemberships.userId, userId));
+
+    // 2. Insertar las nuevas asignaciones en cluster_memberships
+    if (clusterIds.length > 0) {
+      await db.insert(clusterMemberships).values(
+        clusterIds.map((cid) => ({
+          userId,
+          clusterId: cid,
+          role: role || 'LOCAL_ADMIN',
+        }))
+      );
+
+      // Actualizar también el cluster_id principal en user_assignments para consistencia histórica
+      await db
+        .update(userAssignments)
+        .set({ clusterId: clusterIds[0] })
+        .where(eq(userAssignments.userId, userId));
+    }
+
+    revalidatePath('/tenant/administradores');
+    revalidatePath('/', 'layout');
+    return { ok: true, message: 'Clústeres asignados exitosamente.' };
+  } catch (err: any) {
+    console.error('Error al sincronizar membresías de clúster:', err);
+    throw new Error(err.message || 'Error al guardar asignaciones en la base de datos.');
+  }
+}

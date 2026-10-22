@@ -39,6 +39,25 @@ export const users = pgTable(
   (t) => [uniqueIndex('users_email_idx').on(t.email)]
 );
 export const userAssignments = pgTable('user_assignments', { id: uuid('id').defaultRandom().primaryKey(), userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }), role: assignmentRole('role').notNull(), tenantId: uuid('tenant_id').references(() => tenants.id, { onDelete: 'cascade' }), clusterId: uuid('cluster_id').references(() => clusters.id, { onDelete: 'cascade' }), unitId: uuid('unit_id').references(() => units.id, { onDelete: 'cascade' }) }, (t) => [index('assignments_user_idx').on(t.userId), index('assignments_cluster_idx').on(t.clusterId), index('assignments_tenant_idx').on(t.tenantId)]);
+export const clusterMemberships = pgTable(
+  'cluster_memberships',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    clusterId: uuid('cluster_id')
+      .notNull()
+      .references(() => clusters.id, { onDelete: 'cascade' }),
+    role: text('role').notNull().default('LOCAL_ADMIN'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('cluster_memberships_user_cluster_idx').on(t.userId, t.clusterId),
+    index('cluster_memberships_user_idx').on(t.userId),
+    index('cluster_memberships_cluster_idx').on(t.clusterId),
+  ]
+);
 export const maintenanceInvoices = pgTable('maintenance_invoices', { id: uuid('id').defaultRandom().primaryKey(), unitId: uuid('unit_id').notNull().references(() => units.id, { onDelete: 'cascade' }), concept: text('concept').notNull(), amount: numeric('amount', { precision: 12, scale: 2 }).notNull(), dueDate: date('due_date').notNull(), status: invoiceStatus('status').notNull().default('PENDING') }, (t) => [uniqueIndex('invoices_unit_concept_idx').on(t.unitId, t.concept), index('invoices_unit_idx').on(t.unitId), index('invoices_status_due_idx').on(t.status, t.dueDate)]);
 /** Legacy records retained for historical reference; new finance flows do not write to this table. */
 export const paymentProofs = pgTable('payment_proofs', { id: uuid('id').defaultRandom().primaryKey(), invoiceId: uuid('invoice_id').notNull().references(() => maintenanceInvoices.id, { onDelete: 'cascade' }), uploadedBy: uuid('uploaded_by').notNull().references(() => users.id), amountReported: numeric('amount_reported', { precision: 12, scale: 2 }).notNull(), referenceFolio: text('reference_folio'), proofFileUrl: text('proof_file_url').notNull(), status: proofStatus('status').notNull().default('PENDING_REVIEW'), adminNotes: text('admin_notes') }, (t) => [index('proofs_invoice_idx').on(t.invoiceId)]);

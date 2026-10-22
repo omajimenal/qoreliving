@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
-import { clusters, developments, userAssignments } from '@/shared/db/schema';
+import { clusters, developments, userAssignments, clusterMemberships } from '@/shared/db/schema';
 import { featureFlagsSchema, type FeatureFlags } from '@/shared/types/core';
 
 export type SessionRole = 'SUPERUSER' | 'TENANT_ADMIN' | 'LOCAL_ADMIN' | 'RESIDENT_OWNER' | 'RESIDENT_TENANT' | 'CLUBHOUSE_STAFF' | 'SECURITY_GUARD';
@@ -58,7 +58,8 @@ export async function getClusterContext(req: NextRequest): Promise<ClusterContex
   return { userId, tenantId, clusterId, unitId, role, displayName, email, featureFlags: parsedFlags.data, assignedClusters, mustChangePassword };
 }
 
-const activeClusterCookie = 'qoreliving_active_cluster_id';
+export const ACTIVE_CLUSTER_COOKIE = 'qore_active_cluster_id';
+export const LEGACY_ACTIVE_CLUSTER_COOKIE = 'qoreliving_active_cluster_id';
 const fallbackFlags: FeatureFlags = { has_amenities: true, amenities_booking_system: true, has_security_booth: true, has_parcel_management: true, has_developer_warranty: true, enforce_solvency_for_qr: true, enable_voting_module: false };
 export const fallbackAdminContext: ClusterContext = {
   userId: '10000000-0000-4000-8000-000000000022',
@@ -100,6 +101,47 @@ export async function getUserAssignedClusters(
   fallbackRole?: SessionRole
 ): Promise<AssignedCluster[]> {
   try {
+    // Si el usuario es SUPERUSER, tiene visibilidad y acceso a todos los clústeres registrados
+    if (fallbackRole === 'SUPERUSER') {
+      const allClusters = await db
+        .select({ cluster: clusters, developmentName: developments.name })
+        .from(clusters)
+        .innerJoin(developments, eq(developments.id, clusters.developmentId));
+
+      if (allClusters.length > 0) {
+        return allClusters.map(({ cluster, developmentName }) => ({
+          id: cluster.id,
+          name: cluster.name,
+          developmentName,
+          tenantId: fallbackTenantId ?? '10000000-0000-4000-8000-000000000001',
+          role: 'SUPERUSER' as SessionRole,
+        }));
+      }
+    }
+
+    // 1. Consultar tabla puente cluster_memberships
+    const membershipRows = await db
+      .select({
+        cluster: clusters,
+        developmentName: developments.name,
+        membership: clusterMemberships,
+      })
+      .from(clusterMemberships)
+      .innerJoin(clusters, eq(clusters.id, clusterMemberships.clusterId))
+      .innerJoin(developments, eq(developments.id, clusters.developmentId))
+      .where(eq(clusterMemberships.userId, userId));
+
+    if (membershipRows.length > 0) {
+      return membershipRows.map(({ cluster, developmentName, membership }) => ({
+        id: cluster.id,
+        name: cluster.name,
+        developmentName,
+        tenantId: fallbackTenantId ?? '10000000-0000-4000-8000-000000000001',
+        role: (membership.role as SessionRole) || fallbackRole || 'LOCAL_ADMIN',
+      }));
+    }
+
+    // 2. Fallback a user_assignments
     const rows = await db
       .select({ cluster: clusters, developmentName: developments.name, assignment: userAssignments })
       .from(userAssignments)
@@ -149,13 +191,16 @@ export async function getUserAssignedClusters(
 
 export async function switchActiveCluster(clusterId: string): Promise<{ ok: true; clusterId: string }> {
   const cookieStore = await cookies();
-  cookieStore.set(activeClusterCookie, clusterId, {
+  const cookieOptions = {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: 'lax' as const,
     secure: process.env.NODE_ENV === 'production',
     path: '/',
-    maxAge: 60 * 60 * 8,
-  });
+    maxAge: 60 * 60 * 24 * 7, // 7 días
+  };
+
+  cookieStore.set(ACTIVE_CLUSTER_COOKIE, clusterId, cookieOptions);
+  cookieStore.set(LEGACY_ACTIVE_CLUSTER_COOKIE, clusterId, cookieOptions);
   revalidatePath('/', 'layout');
   return { ok: true, clusterId };
 }
@@ -165,7 +210,9 @@ export async function getCurrentClusterContext(
 ): Promise<ClusterContext> {
   const cookieStore = await cookies();
   const sessionToken = cookieStore.get('qoreliving_session')?.value;
-  const activeClusterId = cookieStore.get(activeClusterCookie)?.value;
+  const activeClusterId =
+    cookieStore.get(ACTIVE_CLUSTER_COOKIE)?.value ||
+    cookieStore.get(LEGACY_ACTIVE_CLUSTER_COOKIE)?.value;
 
   if (!sessionToken) {
     if (route === 'admin' && isDevFallbackAllowed()) {
@@ -181,14 +228,43 @@ export async function getCurrentClusterContext(
     }
     redirect('/login');
   }
+
   const context = await getClusterContext(new NextRequest('http://localhost', { headers: { authorization: `Bearer ${sessionToken}` } }));
   if (context.mustChangePassword && (route as string) !== 'primer-ingreso') {
     redirect('/primer-ingreso');
   }
-  const selectedCluster = context.assignedClusters.find((cluster) => cluster.id === activeClusterId);
+
+  // Buscar clúster activo en los clústeres asignados o autorizados
+  let selectedCluster = context.assignedClusters.find((cluster) => cluster.id === activeClusterId);
+
+  // Si no existe la cookie o no es válida para este usuario, seleccionar el primer clúster y setear cookie
+  if (!selectedCluster && context.assignedClusters.length > 0) {
+    selectedCluster = context.assignedClusters[0];
+    try {
+      const cookieOptions = {
+        httpOnly: true,
+        sameSite: 'lax' as const,
+        secure: process.env.NODE_ENV === 'production',
+        path: '/',
+        maxAge: 60 * 60 * 24 * 7,
+      };
+      cookieStore.set(ACTIVE_CLUSTER_COOKIE, selectedCluster.id, cookieOptions);
+      cookieStore.set(LEGACY_ACTIVE_CLUSTER_COOKIE, selectedCluster.id, cookieOptions);
+    } catch {
+      // Ignorar si se invoca durante la fase de renderizado estricto del server component
+    }
+  }
+
   const activeContext = selectedCluster
-    ? { ...context, clusterId: selectedCluster.id, tenantId: selectedCluster.tenantId || context.tenantId, unitId: selectedCluster.unitId, role: selectedCluster.role }
+    ? {
+        ...context,
+        clusterId: selectedCluster.id,
+        tenantId: selectedCluster.tenantId || context.tenantId,
+        unitId: selectedCluster.unitId ?? context.unitId,
+        role: (context.role === 'SUPERUSER' ? 'SUPERUSER' : selectedCluster.role) as SessionRole,
+      }
     : context;
+
   return getLiveFeatureFlagContext(activeContext);
 }
 
