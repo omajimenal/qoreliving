@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import Link from 'next/link';
-import { ArrowLeft, CalendarDays, Users } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Clock, Users } from 'lucide-react';
 import { db } from '@/shared/db/client';
 import { units } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
@@ -112,23 +112,30 @@ export default async function AmenityDetailsPage({ params }: { params: { id: str
             {amenity.description ?? 'Disfruta este espacio de tu comunidad.'}
           </p>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl bg-blue-50 p-4">
-              <Users className="text-blue-700" size={19} />
-              <p className="mt-3 text-xs text-slate-500">Aforo</p>
-              <p className="mt-1 font-semibold text-slate-900">{rules.capacity} personas</p>
+          <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+            <div className="rounded-xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-sm flex flex-col justify-between">
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] sm:text-xs font-medium text-slate-500">Aforo</p>
+                <Users className="text-blue-700" size={16} />
+              </div>
+              <p className="mt-2 text-lg sm:text-xl font-bold text-slate-900">{rules.capacity} personas</p>
             </div>
-            <div className="rounded-2xl bg-slate-50 p-4">
-              <CalendarDays className="text-slate-600" size={19} />
-              <p className="mt-3 text-xs text-slate-500">Horario</p>
-              <p className="mt-1 font-semibold text-slate-900">
+            <div className="rounded-xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-sm flex flex-col justify-between">
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] sm:text-xs font-medium text-slate-500">Horario</p>
+                <CalendarDays className="text-slate-600" size={16} />
+              </div>
+              <p className="mt-2 text-lg sm:text-xl font-bold text-slate-900">
                 {rules.open_time ?? 'Todo el día'}
                 {rules.close_time ? `–${rules.close_time}` : ''}
               </p>
             </div>
-            <div className="rounded-2xl bg-amber-50 p-4">
-              <p className="text-xs text-amber-700">Apertura</p>
-              <p className="mt-1 font-semibold text-slate-900">
+            <div className="col-span-2 sm:col-span-1 rounded-xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-sm flex flex-col justify-between">
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] sm:text-xs font-medium text-slate-500">Apertura</p>
+                <Clock className="text-amber-600" size={16} />
+              </div>
+              <p className="mt-2 text-lg sm:text-xl font-bold text-slate-900">
                 {rules.window_mode === 'OPEN_ALWAYS'
                   ? 'Todo el año'
                   : rules.window_mode === 'ROLLING_DAYS'

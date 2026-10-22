@@ -224,8 +224,50 @@ export function StructureManagementView({
   };
 
   return (
-    <div className="space-y-8">
-      {/* Barra de Estadísticas, Búsqueda y Botones de Acción */}
+    <div className="space-y-6">
+      {/* STAT CARDS: GRID 2x2 EN MÓVIL, 3 COLS EN DESKTOP */}
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3 md:gap-4">
+        <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Empresas B2B</p>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-sky-50 text-[#0284C7] flex items-center justify-center shrink-0">
+              <Building2 size={15} />
+            </span>
+          </div>
+          <div>
+            <p className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 mt-1">{tenants.length}</p>
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Tenants registrados</p>
+          </div>
+        </div>
+
+        <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Desarrollos</p>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <MapPin size={15} />
+            </span>
+          </div>
+          <div>
+            <p className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-700 mt-1">{totalDevelopmentsCount}</p>
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Proyectos inmobiliarios</p>
+          </div>
+        </div>
+
+        <div className="col-span-2 md:col-span-1 p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Privadas / Clústeres</p>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+              <Layers size={15} />
+            </span>
+          </div>
+          <div>
+            <p className="text-xl sm:text-2xl font-bold tracking-tight text-violet-700 mt-1">{totalClustersCount}</p>
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Comunidades activas</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Barra de Búsqueda y Botones de Acción */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-1 flex-wrap items-center gap-3">
           <div className="relative min-w-[280px] flex-1 max-w-md">
@@ -240,18 +282,6 @@ export function StructureManagementView({
               onChange={(e) => setSearchTerm(e.target.value)}
               className="h-11 w-full rounded-2xl border border-slate-200/90 bg-white pl-10 pr-4 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20"
             />
-          </div>
-
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-            <span className="rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-xs">
-              🏢 {tenants.length} Empresas
-            </span>
-            <span className="rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-xs">
-              📍 {totalDevelopmentsCount} Desarrollos
-            </span>
-            <span className="rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-xs">
-              🏘️ {totalClustersCount} Privadas
-            </span>
           </div>
         </div>
 

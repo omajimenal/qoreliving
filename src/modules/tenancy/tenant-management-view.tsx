@@ -68,6 +68,67 @@ export function TenantManagementView({ initialTenants }: { initialTenants: Tenan
 
   return (
     <div className="space-y-6">
+      {/* STAT CARDS: GRID 2x2 EN MÓVIL, 3 COLS EN DESKTOP */}
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3 md:gap-4">
+        <div
+          onClick={() => setFilterStatus('ALL')}
+          className={`cursor-pointer p-3 sm:p-4 rounded-xl border bg-white shadow-sm flex flex-col justify-between transition ${
+            filterStatus === 'ALL' ? 'border-[#0284C7] ring-1 ring-[#0284C7]/20' : 'border-slate-200/80 hover:border-slate-300'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Total Empresas</p>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-sky-50 text-[#0284C7] flex items-center justify-center shrink-0">
+              <Building2 size={15} />
+            </span>
+          </div>
+          <div>
+            <p className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 mt-1">{tenantsList.length}</p>
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Clientes SaaS registrados</p>
+          </div>
+        </div>
+
+        <div
+          onClick={() => setFilterStatus('ACTIVE')}
+          className={`cursor-pointer p-3 sm:p-4 rounded-xl border bg-white shadow-sm flex flex-col justify-between transition ${
+            filterStatus === 'ACTIVE' ? 'border-emerald-500 ring-1 ring-emerald-500/20' : 'border-slate-200/80 hover:border-slate-300'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Empresas Activas</p>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <CheckCircle2 size={15} />
+            </span>
+          </div>
+          <div>
+            <p className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-700 mt-1">
+              {tenantsList.filter((t) => t.isActive).length}
+            </p>
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Servicio y pago al corriente</p>
+          </div>
+        </div>
+
+        <div
+          onClick={() => setFilterStatus('SUSPENDED')}
+          className={`cursor-pointer col-span-2 md:col-span-1 p-3 sm:p-4 rounded-xl border bg-white shadow-sm flex flex-col justify-between transition ${
+            filterStatus === 'SUSPENDED' ? 'border-rose-500 ring-1 ring-rose-500/20' : 'border-slate-200/80 hover:border-slate-300'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Suspendidas</p>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <ShieldAlert size={15} />
+            </span>
+          </div>
+          <div>
+            <p className="text-xl sm:text-2xl font-bold tracking-tight text-rose-700 mt-1">
+              {tenantsList.filter((t) => !t.isActive).length}
+            </p>
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Acceso pausado por mora</p>
+          </div>
+        </div>
+      </div>
+
       {/* Barra de Filtros y Acciones */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-1 flex-wrap items-center gap-3">

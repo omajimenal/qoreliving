@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { desc, eq } from 'drizzle-orm';
-import { CalendarDays, Clock, Flame, House, Sparkles, Waves } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Clock, Flame, House, Sparkles, Waves, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -127,6 +127,16 @@ export default async function ResidentAmenitiesPage() {
 
   const blocked = !unit[0] || unit[0].solvencyStatus === 'DELINQUENT' || Number(unit[0].currentBalance) > 0;
 
+  const activeCount = bookings.filter(
+    (b) => b.booking.status === 'CONFIRMED' || b.booking.status === 'APPROVED'
+  ).length;
+  const pendingCount = bookings.filter(
+    (b) => b.booking.status === 'PENDING' || b.booking.status === 'PENDING_APPROVAL'
+  ).length;
+  const cancelledCount = bookings.filter(
+    (b) => b.booking.status === 'CANCELLED' || b.booking.status === 'REJECTED'
+  ).length;
+
   return (
     <main className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#F8FAFC] pb-12 text-slate-900">
       {/* HEADER BANNER */}
@@ -159,8 +169,50 @@ export default async function ResidentAmenitiesPage() {
             </TabsTrigger>
           </TabsList>
 
+          {/* CONTADORES: GRID 2x2 EN MÓVIL, 3 COLS EN TABLET/DESKTOP */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 md:gap-4 mt-6">
+            <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-1.5">
+                <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Reservas activas</p>
+                <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                  <CheckCircle2 size={15} />
+                </span>
+              </div>
+              <div>
+                <p className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-700 mt-1">{activeCount}</p>
+                <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Confirmadas</p>
+              </div>
+            </div>
+
+            <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-1.5">
+                <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Pendientes</p>
+                <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                  <Clock size={15} />
+                </span>
+              </div>
+              <div>
+                <p className="text-xl sm:text-2xl font-bold tracking-tight text-amber-700 mt-1">{pendingCount}</p>
+                <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">En aprobación</p>
+              </div>
+            </div>
+
+            <div className="col-span-2 sm:col-span-1 p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-1.5">
+                <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Canceladas</p>
+                <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                  <XCircle size={15} />
+                </span>
+              </div>
+              <div>
+                <p className="text-xl sm:text-2xl font-bold tracking-tight text-rose-700 mt-1">{cancelledCount}</p>
+                <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Canceladas o rechazadas</p>
+              </div>
+            </div>
+          </div>
+
           {/* TAB 1: CATÁLOGO DE AMENIDADES */}
-          <TabsContent value="amenidades" id="amenidades" className="w-full min-w-0 pt-8">
+          <TabsContent value="amenidades" id="amenidades" className="w-full min-w-0 pt-6">
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
               <div className="min-w-0">
                 <h2 className="text-2xl font-bold text-slate-900">Explora tus espacios</h2>
@@ -175,31 +227,34 @@ export default async function ResidentAmenitiesPage() {
               )}
             </div>
 
-            <div className="grid w-full min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid w-full min-w-0 grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3 md:gap-4">
               {amenityList.map((amenity) => (
                 <Link className="group min-w-0" href={`/residente/amenidades/${amenity.id}`} key={amenity.id}>
-                  <Card className="h-full min-w-0 border-slate-200/70 bg-white shadow-[0_4px_20px_-4px_rgba(0,0,0,0.06)] transition hover:-translate-y-1 hover:border-blue-200">
-                    <CardContent className="min-w-0 p-5">
-                      <div className="flex min-w-0 items-start justify-between gap-3">
-                        <AmenityIcon category={amenity.category} />
-                        <Badge
-                          variant="outline"
-                          className={
-                            amenity.requiresApproval
-                              ? 'shrink-0 border-amber-200 bg-amber-50 text-amber-700'
-                              : 'shrink-0 border-emerald-200 bg-emerald-50 text-emerald-700'
-                          }
-                        >
-                          {amenity.requiresApproval ? 'Requiere aprobación' : 'Acceso libre'}
-                        </Badge>
+                  <Card className="h-full min-w-0 rounded-2xl border-slate-200/80 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300">
+                    <CardContent className="min-w-0 p-3 sm:p-5 flex flex-col justify-between h-full">
+                      <div>
+                        <div className="flex min-w-0 items-start justify-between gap-2">
+                          <AmenityIcon category={amenity.category} />
+                          <Badge
+                            variant="outline"
+                            className={
+                              amenity.requiresApproval
+                                ? 'shrink-0 border-amber-200 bg-amber-50 text-amber-700 text-[10px] sm:text-xs'
+                                : 'shrink-0 border-emerald-200 bg-emerald-50 text-emerald-700 text-[10px] sm:text-xs'
+                            }
+                          >
+                            <span className="sm:inline hidden">{amenity.requiresApproval ? 'Requiere aprobación' : 'Acceso libre'}</span>
+                            <span className="sm:hidden">{amenity.requiresApproval ? 'Aprobación' : 'Libre'}</span>
+                          </Badge>
+                        </div>
+                        <h3 className="mt-3 sm:mt-5 text-sm sm:text-lg font-bold text-slate-900 group-hover:text-blue-700 truncate">
+                          {amenity.name}
+                        </h3>
+                        <p className="mt-1 line-clamp-2 text-xs sm:text-sm text-slate-500 hidden sm:block">
+                          {amenity.description ?? 'Consulta horarios, aforo y reglas de reservación.'}
+                        </p>
                       </div>
-                      <h3 className="mt-5 text-lg font-semibold text-slate-900 group-hover:text-blue-700">
-                        {amenity.name}
-                      </h3>
-                      <p className="mt-2 line-clamp-2 text-sm text-slate-500">
-                        {amenity.description ?? 'Consulta horarios, aforo y reglas de reservación.'}
-                      </p>
-                      <p className="mt-5 text-xs font-medium text-blue-700">
+                      <p className="mt-3 sm:mt-5 text-[11px] sm:text-xs font-semibold text-blue-700 truncate">
                         {windowLabels[amenity.rulesConfig.window_mode]} · Aforo {amenity.capacity}
                       </p>
                     </CardContent>

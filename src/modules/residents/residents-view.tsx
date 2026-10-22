@@ -102,65 +102,75 @@ export function ResidentsView({
 
 
       {/* METRIC CHIPS CON TOTAL DE CASAS DEL FRACCIONAMIENTO */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <Card className="rounded-2xl border-slate-200/80 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-slate-500">Total Fraccionamiento</p>
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-blue-50 text-blue-600">
-              <Home size={16} />
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3 md:gap-4">
+        <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Total Fraccionamiento</p>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <Home size={15} />
             </span>
           </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">{totalHousesCount}</p>
-          <p className="mt-0.5 text-xs text-slate-400">Casas / lotes del clúster</p>
-        </Card>
+          <div>
+            <p className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 mt-1">{totalHousesCount}</p>
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Casas / lotes del clúster</p>
+          </div>
+        </div>
 
-        <Card className="rounded-2xl border-slate-200/80 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-slate-500">Casas Habitadas</p>
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-purple-50 text-purple-600">
-              <Users size={16} />
+        <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Casas Habitadas</p>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+              <Users size={15} />
             </span>
           </div>
-          <p className="mt-2 text-2xl font-bold text-purple-700">{occupiedUnits}</p>
-          <p className="mt-0.5 text-xs text-slate-400">{occupancyPercentage}% de ocupación</p>
-        </Card>
+          <div>
+            <p className="text-xl sm:text-2xl font-bold tracking-tight text-purple-700 mt-1">{occupiedUnits}</p>
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">{occupancyPercentage}% de ocupación</p>
+          </div>
+        </div>
 
-        <Card className="rounded-2xl border-slate-200/80 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-slate-500">Deshabitadas / Vacías</p>
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-slate-100 text-slate-600">
-              <Home size={16} />
+        <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Deshabitadas</p>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+              <Home size={15} />
             </span>
           </div>
-          <p className="mt-2 text-2xl font-bold text-slate-700">{vacantUnits}</p>
-          <p className="mt-0.5 text-xs text-slate-400">{100 - occupancyPercentage}% sin habitar</p>
-        </Card>
+          <div>
+            <p className="text-xl sm:text-2xl font-bold tracking-tight text-slate-700 mt-1">{vacantUnits}</p>
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">{100 - occupancyPercentage}% sin habitar</p>
+          </div>
+        </div>
 
-        <Card className="rounded-2xl border-slate-200/80 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-slate-500">Al corriente</p>
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
-              <CheckCircle2 size={16} />
+        <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Al corriente</p>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <CheckCircle2 size={15} />
             </span>
           </div>
-          <p className="mt-2 text-2xl font-bold text-emerald-700">{solventUnits}</p>
-          <p className="mt-0.5 text-xs text-slate-400">
-            {occupiedUnits ? Math.round((solventUnits / occupiedUnits) * 100) : 0}% de solvencia
-          </p>
-        </Card>
+          <div>
+            <p className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-700 mt-1">{solventUnits}</p>
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">
+              {occupiedUnits ? Math.round((solventUnits / occupiedUnits) * 100) : 0}% de solvencia
+            </p>
+          </div>
+        </div>
 
-        <Card className="rounded-2xl border-slate-200/80 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-slate-500">Con adeudo</p>
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-rose-50 text-rose-600">
-              <AlertTriangle size={16} />
+        <div className="col-span-2 lg:col-span-1 p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Con adeudo</p>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <AlertTriangle size={15} />
             </span>
           </div>
-          <p className="mt-2 text-2xl font-bold text-rose-700">{delinquentUnits}</p>
-          <p className="mt-0.5 text-xs text-slate-400">
-            {totalDebt > 0 ? `$${totalDebt.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN` : 'Sin adeudos pendientes'}
-          </p>
-        </Card>
+          <div>
+            <p className="text-xl sm:text-2xl font-bold tracking-tight text-rose-700 mt-1">{delinquentUnits}</p>
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">
+              {totalDebt > 0 ? `$${totalDebt.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN` : 'Sin adeudos pendientes'}
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* SEARCH AND FILTERS */}

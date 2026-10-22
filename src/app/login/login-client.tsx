@@ -199,7 +199,7 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
               <p className="text-[11px] text-slate-500 mb-2 px-0.5">
                 Selecciona un perfil preconfigurado para ingresar sin ingresar contraseña manual:
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              <div className="grid grid-cols-2 gap-1.5">
                 {demos.map(([label, email, role]) => (
                   <form action={demoLoginAction} key={email} className="w-full">
                     <input type="hidden" name="demoEmail" value={email} />

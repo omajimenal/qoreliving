@@ -88,6 +88,10 @@ export default async function AdminAmenitiesPage() {
     console.warn('Advertencia al cargar amenidades en admin:', err);
   }
 
+  const cancelledCount = allBookings.filter(
+    (b) => b.status === 'CANCELLED' || b.status === 'REJECTED'
+  ).length;
+
   async function saveRules(formData: FormData) {
     'use server';
     const mode = String(formData.get('windowMode')) as AmenityRulesConfig['window_mode'];
@@ -153,6 +157,51 @@ export default async function AdminAmenitiesPage() {
           />
         </div>
       </header>
+
+      {/* CONTADORES: GRID 2x2 EN MÓVIL, 3 COLS EN DESKTOP */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 md:gap-4">
+        {/* RESERVAS ACTIVAS */}
+        <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Reservas activas</p>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <CheckCircle2 size={15} />
+            </span>
+          </div>
+          <div>
+            <p className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-700 mt-1">{confirmedBookings.length}</p>
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Confirmadas en agenda</p>
+          </div>
+        </div>
+
+        {/* PENDIENTES */}
+        <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Pendientes</p>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+              <Clock size={15} />
+            </span>
+          </div>
+          <div>
+            <p className="text-xl sm:text-2xl font-bold tracking-tight text-amber-700 mt-1">{pending.length}</p>
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Por autorizar o validar</p>
+          </div>
+        </div>
+
+        {/* CANCELADAS */}
+        <div className="col-span-2 sm:col-span-1 p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Canceladas</p>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <XCircle size={15} />
+            </span>
+          </div>
+          <div>
+            <p className="text-xl sm:text-2xl font-bold tracking-tight text-rose-700 mt-1">{cancelledCount}</p>
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Rechazadas o canceladas</p>
+          </div>
+        </div>
+      </div>
 
       {/* TABS CON CALENDARIO, HISTORIAL Y CONFIGURACIÓN */}
       <Tabs defaultValue="calendario" className="space-y-6">
