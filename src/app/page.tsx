@@ -1,5 +1,5 @@
-import Link from 'next/link';
+import { redirect } from 'next/navigation';
 
 export default function HomePage() {
-  return <main className="grid min-h-screen place-items-center bg-slate-950 p-6"><section className="w-full max-w-3xl rounded-3xl border border-slate-800 bg-slate-900 p-8 shadow-2xl"><p className="text-sm font-semibold uppercase tracking-[0.3em] text-sky-400">OJIAL Consulting</p><h1 className="mt-4 text-5xl font-bold">QoreLiving</h1><p className="mt-4 max-w-xl text-lg text-slate-300">Smart Residential &amp; Community Operating System para administrar condominios, finanzas y comunidad.</p><div className="mt-8 flex flex-wrap gap-3"><Link className="rounded-lg bg-sky-500 px-5 py-3 font-semibold text-slate-950 hover:bg-sky-400" href="/login">Iniciar sesión / Demo</Link><Link className="rounded-lg border border-slate-600 px-5 py-3 font-semibold hover:border-sky-400 hover:text-sky-300" href="/admin/finanzas">Finanzas administrativas</Link><Link className="rounded-lg border border-slate-600 px-5 py-3 font-semibold hover:border-sky-400 hover:text-sky-300" href="/residente/finanzas">Portal residente</Link></div></section></main>;
+  redirect('/login');
 }
