@@ -1,6 +1,7 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useRef, useState } from 'react';
+import { AlertCircle, CheckCircle2, ChevronRight, Image as ImageIcon, Send } from 'lucide-react';
 import { createSupportTicket, confirmTicketResolution } from './actions';
 
 const statusSteps = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const;
@@ -8,10 +9,17 @@ const statusLabels: Record<string, string> = { OPEN: 'Abierto', IN_PROGRESS: 'En
 type TicketView = { id: string; category: 'DEVELOPER_WARRANTY' | 'COMMUNITY_MAINTENANCE'; officialWarrantyFolio: string | null; title: string; description: string; priority: string; status: string; technicianNotes: string | null; updatedAt: string; photoUrl: string | null };
 
 export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId: string }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [category, setCategory] = useState<'DEVELOPER_WARRANTY' | 'COMMUNITY_MAINTENANCE'>('COMMUNITY_MAINTENANCE');
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [priority, setPriority] = useState<'LOW' | 'MEDIUM' | 'HIGH'>('MEDIUM');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [message, setMessage] = useState('');
+  const [folio, setFolio] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -32,12 +40,22 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
     setPreviewUrl(URL.createObjectURL(file));
   }
 
+  function resetForm() {
+    setTitle('');
+    setDescription('');
+    setPriority('MEDIUM');
+    setSelectedFile(null);
+    setPreviewUrl(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    formRef.current?.reset();
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError('');
     setMessage('');
-    const form = new FormData(event.currentTarget);
+    setFolio(null);
 
     try {
       let finalPhotoUrl = '';
@@ -66,22 +84,31 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
         unitId,
         createdBy: userId,
         category,
-        title: String(form.get('title')),
-        description: String(form.get('description')),
-        priority: String(form.get('priority')) as 'LOW' | 'MEDIUM' | 'HIGH',
+        title: title.trim(),
+        description: description.trim(),
+        priority,
         photoUrl: finalPhotoUrl || undefined,
       });
 
       if (!result.ok) {
+        setMessage('');
+        setFolio(null);
         setError(result.message);
       } else {
+        // Éxito: limpiar errores previos, resetear formulario y desplegar banner de éxito
+        setError('');
         setMessage(result.message);
-        event.currentTarget.reset();
-        setSelectedFile(null);
-        setPreviewUrl(null);
-        window.setTimeout(() => window.location.reload(), 700);
+        if (result.folio) setFolio(result.folio);
+        resetForm();
+
+        // Recarga o refresco defensivo tras 2 segundos para actualizar el padrón de reportes
+        window.setTimeout(() => {
+          window.location.reload();
+        }, 2000);
       }
     } catch (nextError) {
+      setMessage('');
+      setFolio(null);
       setError(nextError instanceof Error ? nextError.message : 'No fue posible crear el reporte.');
     } finally {
       setBusy(false);
@@ -89,54 +116,190 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
   }
 
   return (
-    <form id="new" onSubmit={submit} className="space-y-5 rounded-2xl border border-sky-500/30 bg-slate-900 p-6">
-      <h2 className="text-xl font-semibold">Levantar reporte o servicio</h2>
+    <form
+      ref={formRef}
+      id="new"
+      onSubmit={submit}
+      className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm text-slate-900"
+    >
+      <div>
+        <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+          Levantar reporte o servicio
+        </h2>
+        <p className="mt-0.5 text-xs text-slate-500">
+          Genera una solicitud oficial para atención de garantía de vivienda o mantenimiento.
+        </p>
+      </div>
+
+      {/* Banner de éxito */}
+      {message && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/90 p-4 text-emerald-900 animate-in fade-in">
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <p className="text-sm font-bold text-emerald-800">{message}</p>
+              {folio && (
+                <p className="mt-1 text-xs text-emerald-700 font-mono font-semibold">
+                  Folio asignado: <span className="bg-emerald-100 px-2 py-0.5 rounded-md">{folio}</span>
+                </p>
+              )}
+              <p className="mt-1 text-[11px] text-emerald-600">
+                Tu reporte ha sido registrado en el sistema. Actualizando la lista en un momento…
+              </p>
+              <div className="mt-3">
+                <a
+                  href="/residente/incidencias"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 transition"
+                >
+                  <span>Ver en mis reportes</span>
+                  <ChevronRight size={14} />
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Banner de error defensivo */}
+      {error && !message && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-800 flex items-start gap-3 animate-in fade-in">
+          <AlertCircle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
+          <div>
+            <p className="text-sm font-semibold">{error}</p>
+          </div>
+        </div>
+      )}
+
       <fieldset>
-        <legend className="text-sm font-medium text-slate-300">Tipo de reporte</legend>
-        <div className="mt-3 grid gap-3 md:grid-cols-2">
-          <label className={`cursor-pointer rounded-xl border p-4 ${category === 'DEVELOPER_WARRANTY' ? 'border-amber-400 bg-amber-400/10' : 'border-slate-700'}`}>
-            <input className="mr-2" type="radio" checked={category === 'DEVELOPER_WARRANTY'} onChange={() => setCategory('DEVELOPER_WARRANTY')} />
-            Garantía de Vivienda SADASI
-            <p className="mt-1 text-xs text-slate-400">Vicios ocultos, filtraciones, cuarteaduras o fallas eléctricas de origen.</p>
+        <legend className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
+          Tipo de reporte
+        </legend>
+        <div className="grid gap-3 md:grid-cols-2">
+          <label
+            className={`cursor-pointer rounded-xl border p-4 transition-all ${
+              category === 'DEVELOPER_WARRANTY'
+                ? 'border-amber-500 bg-amber-50/70 shadow-xs'
+                : 'border-slate-200 bg-white hover:bg-slate-50'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="category_radio"
+                checked={category === 'DEVELOPER_WARRANTY'}
+                onChange={() => setCategory('DEVELOPER_WARRANTY')}
+                className="text-amber-600 focus:ring-amber-500"
+              />
+              <span className="text-sm font-bold text-slate-900">Garantía de Vivienda SADASI</span>
+            </div>
+            <p className="mt-1.5 text-xs text-slate-500 pl-5">
+              Vicios ocultos, filtraciones, cuarteaduras o fallas eléctricas de origen.
+            </p>
           </label>
-          <label className={`cursor-pointer rounded-xl border p-4 ${category === 'COMMUNITY_MAINTENANCE' ? 'border-sky-400 bg-sky-400/10' : 'border-slate-700'}`}>
-            <input className="mr-2" type="radio" checked={category === 'COMMUNITY_MAINTENANCE'} onChange={() => setCategory('COMMUNITY_MAINTENANCE')} />
-            Mantenimiento de Privada
-            <p className="mt-1 text-xs text-slate-400">Áreas comunes, coladeras, alumbrado, portón o áreas verdes.</p>
+          <label
+            className={`cursor-pointer rounded-xl border p-4 transition-all ${
+              category === 'COMMUNITY_MAINTENANCE'
+                ? 'border-blue-500 bg-blue-50/70 shadow-xs'
+                : 'border-slate-200 bg-white hover:bg-slate-50'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="category_radio"
+                checked={category === 'COMMUNITY_MAINTENANCE'}
+                onChange={() => setCategory('COMMUNITY_MAINTENANCE')}
+                className="text-blue-600 focus:ring-blue-500"
+              />
+              <span className="text-sm font-bold text-slate-900">Mantenimiento de Privada</span>
+            </div>
+            <p className="mt-1.5 text-xs text-slate-500 pl-5">
+              Áreas comunes, coladeras, alumbrado, portón o áreas verdes.
+            </p>
           </label>
         </div>
       </fieldset>
-      <label className="block text-sm text-slate-300">
-        Título
-        <input required name="title" maxLength={200} className="mt-1 w-full rounded-lg bg-slate-800 p-3" placeholder="Describe brevemente el problema" />
-      </label>
-      <label className="block text-sm text-slate-300">
-        Descripción detallada
-        <textarea required name="description" minLength={10} maxLength={10000} className="mt-1 min-h-32 w-full rounded-lg bg-slate-800 p-3" placeholder="Indica ubicación, fecha y detalles relevantes." />
-      </label>
-      <label className="block text-sm text-slate-300">
-        Prioridad
-        <select name="priority" defaultValue="MEDIUM" className="mt-1 w-full rounded-lg bg-slate-800 p-3">
-          <option value="LOW">Baja</option>
-          <option value="MEDIUM">Media</option>
-          <option value="HIGH">Alta</option>
-        </select>
-      </label>
-      <label className="block text-sm text-slate-300">
-        Fotografía del desperfecto
-        <input accept="image/*" onChange={handlePhoto} className="mt-1 block w-full rounded-lg bg-slate-800 p-3 text-sm" type="file" />
-      </label>
+
+      <div>
+        <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+          Título del problema *
+        </label>
+        <input
+          required
+          name="title"
+          maxLength={200}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-[44px]"
+          placeholder="Describe brevemente el problema (ej. Filtración en recámara principal)"
+        />
+      </div>
+
+      <div>
+        <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+          Descripción detallada *
+        </label>
+        <textarea
+          required
+          name="description"
+          minLength={10}
+          maxLength={10000}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-32"
+          placeholder="Indica ubicación exacta, cuándo comenzó a ocurrir y cualquier detalle relevante para la cuadrilla técnica."
+        />
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+            Prioridad
+          </label>
+          <select
+            name="priority"
+            value={priority}
+            onChange={(e) => setPriority(e.target.value as 'LOW' | 'MEDIUM' | 'HIGH')}
+            className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm font-medium text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-[44px]"
+          >
+            <option value="LOW">Baja · No urgente</option>
+            <option value="MEDIUM">Media · Estándar</option>
+            <option value="HIGH">Alta · Requiere atención prioritaria</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+            Fotografía del desperfecto
+          </label>
+          <input
+            ref={fileInputRef}
+            accept="image/*"
+            onChange={handlePhoto}
+            className="w-full rounded-xl border border-slate-200 bg-white p-2 text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 min-h-[44px]"
+            type="file"
+          />
+        </div>
+      </div>
+
       {previewUrl && (
-        <div className="mt-2 rounded-xl border border-slate-700 bg-slate-800/60 p-3">
-          <p className="mb-2 text-xs text-slate-400">Vista previa seleccionada (se subirá a almacenamiento seguro):</p>
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <p className="mb-2 text-xs font-medium text-slate-500 flex items-center gap-1.5">
+            <ImageIcon size={14} className="text-blue-600" />
+            Vista previa seleccionada (se subirá a almacenamiento seguro):
+          </p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={previewUrl} alt="Vista previa del desperfecto" className="max-h-48 rounded-lg object-contain" />
+          <img src={previewUrl} alt="Vista previa del desperfecto" className="max-h-48 rounded-lg object-contain border border-slate-200 bg-white" />
         </div>
       )}
-      {message && <p className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-300">{message}</p>}
-      {error && <p className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">{error}</p>}
-      <button disabled={busy} className="w-full rounded-lg bg-sky-500 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50">
-        {busy ? 'Subiendo asset y creando reporte…' : 'Crear reporte'}
+
+      <button
+        type="submit"
+        disabled={busy}
+        className="w-full min-h-[48px] rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm"
+      >
+        <Send size={16} />
+        <span>{busy ? 'Subiendo evidencia y creando reporte…' : 'Crear reporte'}</span>
       </button>
     </form>
   );
