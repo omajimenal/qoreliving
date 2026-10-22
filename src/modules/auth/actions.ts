@@ -30,6 +30,14 @@ const fallbackDemoProfiles: Record<
     lastName: string;
   }
 > = {
+  'admin@qoreliving.com': {
+    id: 'aa03546f-0dc2-4da4-ab4d-66ec57a44e82',
+    role: 'SUPERUSER',
+    tenantId: '10000000-0000-4000-8000-000000000001',
+    clusterId: '10000000-0000-4000-8000-000000000003',
+    firstName: 'Superadmin',
+    lastName: 'QoreLiving',
+  },
   'superadmin@qoreliving.com': {
     id: '10000000-0000-4000-8000-000000000027',
     role: 'SUPERUSER',
@@ -38,13 +46,13 @@ const fallbackDemoProfiles: Record<
     firstName: 'Platform',
     lastName: 'Owner',
   },
-  'admin@senderos18.com': {
-    id: '10000000-0000-4000-8000-000000000022',
-    role: 'LOCAL_ADMIN',
+  'contacto@sadasi.com': {
+    id: '43f7df44-f911-47a8-9935-78d4af426239',
+    role: 'TENANT_ADMIN',
     tenantId: '10000000-0000-4000-8000-000000000001',
     clusterId: '10000000-0000-4000-8000-000000000003',
-    firstName: 'Admin',
-    lastName: 'Local',
+    firstName: 'Dirección Operaciones',
+    lastName: 'SADASI',
   },
   'admin@sadasi.com': {
     id: '10000000-0000-4000-8000-000000000021',
@@ -54,6 +62,23 @@ const fallbackDemoProfiles: Record<
     firstName: 'Tenant',
     lastName: 'Admin',
   },
+  'admin.senderos@qoreliving.com': {
+    id: 'ed6f3c26-419e-4cd2-aa06-74b66f484b46',
+    role: 'LOCAL_ADMIN',
+    tenantId: '10000000-0000-4000-8000-000000000001',
+    clusterId: '10000000-0000-4000-8000-000000000003',
+    firstName: 'Administración',
+    lastName: 'Senderos Mz 18',
+  },
+  'admin@senderos18.com': {
+    id: '10000000-0000-4000-8000-000000000022',
+    role: 'LOCAL_ADMIN',
+    tenantId: '10000000-0000-4000-8000-000000000001',
+    clusterId: '10000000-0000-4000-8000-000000000003',
+    firstName: 'Admin',
+    lastName: 'Local',
+  },
+
   'residente1@senderos18.com': {
     id: '10000000-0000-4000-8000-000000000023',
     role: 'RESIDENT_OWNER',
