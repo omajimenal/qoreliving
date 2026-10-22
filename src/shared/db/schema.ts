@@ -29,7 +29,59 @@ export const userAssignments = pgTable('user_assignments', { id: uuid('id').defa
 export const maintenanceInvoices = pgTable('maintenance_invoices', { id: uuid('id').defaultRandom().primaryKey(), unitId: uuid('unit_id').notNull().references(() => units.id, { onDelete: 'cascade' }), concept: text('concept').notNull(), amount: numeric('amount', { precision: 12, scale: 2 }).notNull(), dueDate: date('due_date').notNull(), status: invoiceStatus('status').notNull().default('PENDING') }, (t) => [uniqueIndex('invoices_unit_concept_idx').on(t.unitId, t.concept), index('invoices_unit_idx').on(t.unitId), index('invoices_status_due_idx').on(t.status, t.dueDate)]);
 /** Legacy records retained for historical reference; new finance flows do not write to this table. */
 export const paymentProofs = pgTable('payment_proofs', { id: uuid('id').defaultRandom().primaryKey(), invoiceId: uuid('invoice_id').notNull().references(() => maintenanceInvoices.id, { onDelete: 'cascade' }), uploadedBy: uuid('uploaded_by').notNull().references(() => users.id), amountReported: numeric('amount_reported', { precision: 12, scale: 2 }).notNull(), referenceFolio: text('reference_folio'), proofFileUrl: text('proof_file_url').notNull(), status: proofStatus('status').notNull().default('PENDING_REVIEW'), adminNotes: text('admin_notes') }, (t) => [index('proofs_invoice_idx').on(t.invoiceId)]);
-export const paymentReceipts = pgTable('payment_receipts', { id: uuid('id').defaultRandom().primaryKey(), invoiceId: uuid('invoice_id').notNull().references(() => maintenanceInvoices.id), issuedByAdmin: uuid('issued_by_admin').notNull().references(() => users.id), receiptFolio: text('receipt_folio').notNull(), amountPaid: numeric('amount_paid', { precision: 12, scale: 2 }).notNull(), pdfUrl: text('pdf_url'), verificationHash: text('verification_hash').notNull() }, (t) => [uniqueIndex('receipts_folio_idx').on(t.receiptFolio), uniqueIndex('receipts_invoice_idx').on(t.invoiceId)]);
+export type IssuerSnapshot = {
+  issuerName: string;
+  managerName?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  receiptPrefix?: string;
+};
+
+export const clusterBillingProfiles = pgTable(
+  'cluster_billing_profiles',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    clusterId: uuid('cluster_id')
+      .notNull()
+      .references(() => clusters.id, { onDelete: 'cascade' }),
+    issuerName: text('issuer_name').notNull(),
+    managerName: text('manager_name'),
+    email: text('email'),
+    phone: text('phone'),
+    address: text('address'),
+    receiptPrefix: text('receipt_prefix').notNull().default('REC-S18-'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('cluster_billing_cluster_idx').on(t.clusterId)]
+);
+
+export const paymentReceipts = pgTable(
+  'payment_receipts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    invoiceId: uuid('invoice_id').notNull().references(() => maintenanceInvoices.id),
+    issuedByAdmin: uuid('issued_by_admin').notNull().references(() => users.id),
+    receiptFolio: text('receipt_folio').notNull(),
+    amountPaid: numeric('amount_paid', { precision: 12, scale: 2 }).notNull(),
+    pdfUrl: text('pdf_url'),
+    verificationHash: text('verification_hash').notNull(),
+    clusterId: uuid('cluster_id').references(() => clusters.id, { onDelete: 'cascade' }),
+    unitId: uuid('unit_id').references(() => units.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').references(() => users.id),
+    paymentMethod: text('payment_method').default('TRANSFERENCIA'),
+    concept: text('concept'),
+    issuerSnapshot: jsonb('issuer_snapshot').$type<IssuerSnapshot>(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('receipts_folio_idx').on(t.receiptFolio),
+    uniqueIndex('receipts_invoice_idx').on(t.invoiceId),
+    index('receipts_unit_idx').on(t.unitId),
+    index('receipts_cluster_idx').on(t.clusterId),
+  ]
+);
 export const financialAuditLogs = pgTable('financial_audit_logs', { id: uuid('id').defaultRandom().primaryKey(), clusterId: uuid('cluster_id').notNull().references(() => clusters.id, { onDelete: 'restrict' }), unitId: uuid('unit_id').notNull().references(() => units.id, { onDelete: 'restrict' }), invoiceId: uuid('invoice_id').references(() => maintenanceInvoices.id, { onDelete: 'restrict' }), performedByAdminId: uuid('performed_by_admin_id').notNull().references(() => users.id, { onDelete: 'restrict' }), actionType: financialActionType('action_type').notNull(), previousStatus: text('previous_status').notNull(), newStatus: text('new_status').notNull(), amount: numeric('amount', { precision: 10, scale: 2 }).notNull(), paymentMethod: financialPaymentMethod('payment_method').notNull(), referenceFolio: text('reference_folio'), reason: text('reason').notNull(), receiptFolio: text('receipt_folio').notNull(), createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow() }, (t) => [index('financial_audit_cluster_created_idx').on(t.clusterId, t.createdAt), index('financial_audit_unit_created_idx').on(t.unitId, t.createdAt), uniqueIndex('financial_audit_receipt_folio_idx').on(t.receiptFolio)]);
 export const amenities = pgTable('amenities', { id: uuid('id').defaultRandom().primaryKey(), clusterId: uuid('cluster_id').notNull().references(() => clusters.id, { onDelete: 'cascade' }), name: text('name').notNull(), category: text('category').notNull(), description: text('description'), capacity: numeric('capacity', { precision: 8, scale: 0 }).notNull(), requiresApproval: boolean('requires_approval').notNull().default(false), isActive: boolean('is_active').notNull().default(true), rulesConfig: jsonb('rules_config').$type<AmenityRulesConfig>().notNull() }, (t) => [index('amenities_cluster_idx').on(t.clusterId), index('amenities_active_idx').on(t.clusterId, t.isActive)]);
 export const amenityBookings = pgTable('amenity_bookings', { id: uuid('id').defaultRandom().primaryKey(), amenityId: uuid('amenity_id').notNull().references(() => amenities.id, { onDelete: 'cascade' }), unitId: uuid('unit_id').notNull().references(() => units.id), reservedBy: uuid('reserved_by').notNull().references(() => users.id), bookingDate: date('booking_date').notNull(), startTime: time('start_time').notNull(), endTime: time('end_time').notNull(), guestsCount: numeric('guests_count', { precision: 8, scale: 0 }).notNull(), notes: text('notes'), depositStatus: bookingDepositStatus('deposit_status').notNull().default('NOT_REQUIRED'), status: bookingStatus('status').notNull().default('PENDING') }, (t) => [index('bookings_amenity_date_idx').on(t.amenityId, t.bookingDate), index('bookings_unit_idx').on(t.unitId)]);
@@ -39,6 +91,13 @@ export const supportTickets = pgTable('support_tickets', { id: uuid('id').defaul
 
 export const tenantRelations = relations(tenants, ({ many }) => ({ developments: many(developments), assignments: many(userAssignments) }));
 export const developmentRelations = relations(developments, ({ one, many }) => ({ tenant: one(tenants, { fields: [developments.tenantId], references: [tenants.id] }), clusters: many(clusters) }));
-export const clusterRelations = relations(clusters, ({ one, many }) => ({ development: one(developments, { fields: [clusters.developmentId], references: [developments.id] }), units: many(units), amenities: many(amenities), visitorPasses: many(visitorPasses), assignments: many(userAssignments) }));
+export const clusterRelations = relations(clusters, ({ one, many }) => ({
+  development: one(developments, { fields: [clusters.developmentId], references: [developments.id] }),
+  billingProfile: one(clusterBillingProfiles, { fields: [clusters.id], references: [clusterBillingProfiles.clusterId] }),
+  units: many(units),
+  amenities: many(amenities),
+  visitorPasses: many(visitorPasses),
+  assignments: many(userAssignments),
+}));
 export const unitRelations = relations(units, ({ one, many }) => ({ cluster: one(clusters, { fields: [units.clusterId], references: [clusters.id] }), invoices: many(maintenanceInvoices), bookings: many(amenityBookings), parcels: many(parcels), visitorPasses: many(visitorPasses), tickets: many(supportTickets), assignments: many(userAssignments) }));
 export const userRelations = relations(users, ({ many }) => ({ assignments: many(userAssignments), receipts: many(paymentReceipts), auditLogs: many(financialAuditLogs), bookings: many(amenityBookings), parcels: many(parcels), visitorPasses: many(visitorPasses), tickets: many(supportTickets) }));

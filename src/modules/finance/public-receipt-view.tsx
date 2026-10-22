@@ -34,6 +34,10 @@ export type ReceiptData = {
   tenantTaxId: string;
   adminName: string;
   residentName: string;
+  issuerName?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  issuerAddress?: string;
 };
 
 export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
@@ -124,12 +128,23 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
             </div>
 
             <div className="mt-4 text-xs text-slate-600 space-y-0.5">
-              <p className="font-bold text-slate-900">{receipt.tenantLegalName}</p>
-              <p>RFC: <span className="font-mono font-semibold">{receipt.tenantTaxId}</span></p>
+              <p className="font-bold text-slate-900 text-sm">
+                {receipt.issuerName || receipt.tenantLegalName}
+              </p>
+              {receipt.adminName && (
+                <p>
+                  Responsable: <span className="font-medium text-slate-700">{receipt.adminName}</span>
+                </p>
+              )}
               <p>
                 {receipt.developmentName} · {receipt.clusterName}
               </p>
-              <p>{receipt.locationCity}, {receipt.locationState}</p>
+              <p>{receipt.issuerAddress || `${receipt.locationCity}, ${receipt.locationState}`}</p>
+              {(receipt.contactEmail || receipt.contactPhone) && (
+                <p className="text-slate-500 pt-0.5">
+                  Contacto: {receipt.contactEmail} {receipt.contactPhone ? `· Tel: ${receipt.contactPhone}` : ''}
+                </p>
+              )}
             </div>
           </div>
 
@@ -244,8 +259,13 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
         </div>
 
         {/* Pie de Recibo */}
-        <div className="mt-6 border-t border-slate-100 pt-4 text-center text-[10px] text-slate-400">
-          QoreLiving Platform · Comprobante Electrónico Condominal Inmutable · Folio {receipt.receiptFolio}
+        <div className="mt-6 border-t border-slate-100 pt-4 flex flex-col items-center justify-center text-center gap-1.5 text-slate-400">
+          <p className="font-semibold uppercase tracking-wider text-[11px] text-slate-500">
+            Documento informativo sin validez fiscal
+          </p>
+          <p className="text-[10px]">
+            QoreLiving Platform · Comprobante Electrónico Condominal Inmutable · Folio {receipt.receiptFolio}
+          </p>
         </div>
       </div>
     </div>

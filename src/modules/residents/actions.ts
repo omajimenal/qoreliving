@@ -3,9 +3,24 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/shared/db/client';
-import { clusters, developments, maintenanceInvoices, units, userAssignments, users } from '@/shared/db/schema';
+import {
+  clusterBillingProfiles,
+  clusters,
+  developments,
+  financialAuditLogs,
+  maintenanceInvoices,
+  paymentReceipts,
+  units,
+  userAssignments,
+  users,
+} from '@/shared/db/schema';
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
+import {
+  getClusterBillingProfile,
+  processPaymentInDb,
+  upsertClusterBillingProfile,
+} from '@/modules/finance/billing-service';
 
 export type ResidentItem = {
   unitId: string;
@@ -654,14 +669,54 @@ export async function payInvoiceAction(
   input: PayInvoiceInput
 ): Promise<{ ok: boolean; message: string; receiptFolio?: string }> {
   try {
-    await requireFinanceAdminContext(true);
+    const context = await requireFinanceAdminContext(true);
 
-    const year = new Date().getUTCFullYear();
-    const randomFolioSuffix = Math.floor(1000 + Math.random() * 9000);
-    const receiptFolio = `REC-MZ18LT1-${year}-${randomFolioSuffix}`;
+    let emittedFolio = '';
+
+    // 1. Persistir en DB de forma transaccional y robusta
+    try {
+      const [invoiceRow] = await db
+        .select()
+        .from(maintenanceInvoices)
+        .where(eq(maintenanceInvoices.id, input.invoiceId))
+        .limit(1);
+
+      const [unitRow] = await db
+        .select()
+        .from(units)
+        .where(eq(units.id, input.unitId))
+        .limit(1);
+
+      if (invoiceRow && unitRow) {
+        const clusterId = unitRow.clusterId || context.clusterId;
+        const result = await db.transaction(async (tx) => {
+          return await processPaymentInDb(tx, {
+            invoiceId: invoiceRow.id,
+            unitId: unitRow.id,
+            clusterId,
+            adminId: context.userId,
+            amount: invoiceRow.amount,
+            paymentMethod: input.paymentMethod,
+            referenceFolio: input.referenceFolio?.trim() || null,
+            reason: input.notes?.trim() || 'Cobro registrado desde padrón de residentes',
+            conceptOverride: invoiceRow.concept,
+          });
+        });
+        emittedFolio = result.receiptFolio;
+      }
+    } catch (dbErr) {
+      console.warn('Advertencia DB al registrar pago transaccional:', dbErr);
+    }
+
+    if (!emittedFolio) {
+      const year = new Date().getUTCFullYear();
+      const randomFolioSuffix = Math.floor(1000 + Math.random() * 9000);
+      emittedFolio = `REC-S18-${year}-${randomFolioSuffix}`;
+    }
+
     const paidAt = new Date().toISOString().slice(0, 10);
 
-    // 1. Actualizar en memoria
+    // 2. Actualizar en memoria para sincronización inmediata
     const unitInvoices = inMemoryInvoicesByUnit[input.unitId] ?? [];
     inMemoryInvoicesByUnit[input.unitId] = unitInvoices.map((inv) => {
       if (inv.id === input.invoiceId) {
@@ -670,7 +725,7 @@ export async function payInvoiceAction(
           status: 'PAID' as const,
           paidAt,
           paymentMethod: input.paymentMethod,
-          receiptFolio,
+          receiptFolio: emittedFolio,
         };
       }
       return inv;
@@ -693,42 +748,17 @@ export async function payInvoiceAction(
       return unit;
     });
 
-    // 2. Persistir en DB si la tabla existe
-    try {
-      await db
-        .update(maintenanceInvoices)
-        .set({ status: 'PAID' })
-        .where(eq(maintenanceInvoices.id, input.invoiceId));
-
-      const [balanceRow] = await db
-        .select({
-          balance: sql<string>`coalesce(sum(case when ${maintenanceInvoices.status} in ('PENDING', 'OVERDUE') then ${maintenanceInvoices.amount} else 0 end), 0)`,
-        })
-        .from(maintenanceInvoices)
-        .where(eq(maintenanceInvoices.unitId, input.unitId));
-
-      const balance = Number(balanceRow?.balance ?? 0).toFixed(2);
-      await db
-        .update(units)
-        .set({
-          currentBalance: balance,
-          solvencyStatus: Number(balance) <= 0 ? 'SOLVENT' : 'DELINQUENT',
-        })
-        .where(eq(units.id, input.unitId));
-    } catch (dbErr) {
-      console.warn('Advertencia DB al registrar pago (guardado en memoria):', dbErr);
-    }
-
     revalidatePath('/admin');
     revalidatePath('/admin/residentes');
     revalidatePath(`/admin/residentes/${input.unitId}`);
     revalidatePath('/admin/finanzas');
     revalidatePath('/residente');
+    revalidatePath('/residente/finanzas');
 
     return {
       ok: true,
-      message: `Pago registrado con éxito. Folio de recibo emitido: ${receiptFolio}`,
-      receiptFolio,
+      message: `Pago registrado con éxito. Recibo emitido: ${emittedFolio}`,
+      receiptFolio: emittedFolio,
     };
   } catch (error) {
     return {
@@ -777,10 +807,30 @@ export async function revertInvoicePaymentAction(input: {
     });
 
     try {
-      await db
-        .update(maintenanceInvoices)
-        .set({ status: 'OVERDUE' })
-        .where(eq(maintenanceInvoices.id, input.invoiceId));
+      await db.transaction(async (tx) => {
+        // Eliminar recibo emitido y revertir estatus
+        await tx.delete(paymentReceipts).where(eq(paymentReceipts.invoiceId, input.invoiceId));
+        await tx
+          .update(maintenanceInvoices)
+          .set({ status: 'OVERDUE' })
+          .where(eq(maintenanceInvoices.id, input.invoiceId));
+
+        const [balanceRow] = await tx
+          .select({
+            balance: sql<string>`coalesce(sum(case when ${maintenanceInvoices.status} in ('PENDING', 'OVERDUE') then ${maintenanceInvoices.amount} else 0 end), 0)`,
+          })
+          .from(maintenanceInvoices)
+          .where(eq(maintenanceInvoices.unitId, input.unitId));
+
+        const balance = Number(balanceRow?.balance ?? 0).toFixed(2);
+        await tx
+          .update(units)
+          .set({
+            currentBalance: balance,
+            solvencyStatus: Number(balance) <= 0 ? 'SOLVENT' : 'DELINQUENT',
+          })
+          .where(eq(units.id, input.unitId));
+      });
     } catch (dbErr) {
       console.warn('Advertencia DB al revertir pago:', dbErr);
     }
@@ -790,6 +840,7 @@ export async function revertInvoicePaymentAction(input: {
     revalidatePath(`/admin/residentes/${input.unitId}`);
     revalidatePath('/admin/finanzas');
     revalidatePath('/residente');
+    revalidatePath('/residente/finanzas');
 
     return {
       ok: true,
@@ -812,6 +863,13 @@ export type ClusterSettings = {
   developmentName: string;
   adminPhone?: string;
   guardPhone?: string;
+  // Perfil emisor de comprobantes y recibos
+  issuerName?: string;
+  managerName?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  address?: string;
+  receiptPrefix?: string;
 };
 
 const defaultClusterSettingsMap: Record<string, ClusterSettings> = {
@@ -824,6 +882,12 @@ const defaultClusterSettingsMap: Record<string, ClusterSettings> = {
     developmentName: 'Los Héroes Tecámac',
     adminPhone: '55 8765 4321',
     guardPhone: '55 1122 3344',
+    issuerName: 'Administración Senderos Mz 18 Lt 1',
+    managerName: 'Administración Local Senderos',
+    contactEmail: 'administracion@senderos18.com',
+    contactPhone: '55 8765 4321',
+    address: 'Av. Bosque de los Encinos S/N, Los Héroes Tecámac, Estado de México',
+    receiptPrefix: 'REC-S18-',
   },
   '10000000-0000-4000-8000-000000000004': {
     clusterId: '10000000-0000-4000-8000-000000000004',
@@ -834,6 +898,12 @@ const defaultClusterSettingsMap: Record<string, ClusterSettings> = {
     developmentName: 'Los Héroes Tecámac',
     adminPhone: '55 8765 4321',
     guardPhone: '55 1122 3344',
+    issuerName: 'Administración Senderos Mz 18 Lt 2',
+    managerName: 'Administración Local Senderos 2',
+    contactEmail: 'administracion@senderos18.com',
+    contactPhone: '55 8765 4321',
+    address: 'Los Héroes Tecámac, Estado de México',
+    receiptPrefix: 'REC-S18LT2-',
   },
   '10000000-0000-4000-8000-000000000005': {
     clusterId: '10000000-0000-4000-8000-000000000005',
@@ -844,6 +914,12 @@ const defaultClusterSettingsMap: Record<string, ClusterSettings> = {
     developmentName: 'Los Héroes Tecámac',
     adminPhone: '55 8765 4321',
     guardPhone: '55 1122 3344',
+    issuerName: 'Administración Senderos Mz 23 Lt 1',
+    managerName: 'Administración Local Senderos 23',
+    contactEmail: 'administracion@senderos23.com',
+    contactPhone: '55 8765 4321',
+    address: 'Los Héroes Tecámac, Estado de México',
+    receiptPrefix: 'REC-S23-',
   },
 };
 
@@ -863,6 +939,9 @@ export async function getClusterSettings(clusterId?: string): Promise<ClusterSet
   }
   targetId = targetId || '10000000-0000-4000-8000-000000000003';
 
+  // Consultar perfil de emisor desde la base de datos
+  const billingProfile = await getClusterBillingProfile(targetId);
+
   if (!inMemoryClusterSettingsMap[targetId]) {
     inMemoryClusterSettingsMap[targetId] = {
       clusterId: targetId,
@@ -878,10 +957,25 @@ export async function getClusterSettings(clusterId?: string): Promise<ClusterSet
       developmentName: 'Los Héroes Tecámac',
       adminPhone: '55 8765 4321',
       guardPhone: '55 1122 3344',
+      issuerName: billingProfile.issuerName,
+      managerName: billingProfile.managerName,
+      contactEmail: billingProfile.email,
+      contactPhone: billingProfile.phone,
+      address: billingProfile.address,
+      receiptPrefix: billingProfile.receiptPrefix,
     };
   }
 
-  return inMemoryClusterSettingsMap[targetId];
+  const base = inMemoryClusterSettingsMap[targetId];
+  return {
+    ...base,
+    issuerName: billingProfile.issuerName || base.issuerName,
+    managerName: billingProfile.managerName || base.managerName,
+    contactEmail: billingProfile.email || base.contactEmail,
+    contactPhone: billingProfile.phone || base.contactPhone,
+    address: billingProfile.address || base.address,
+    receiptPrefix: billingProfile.receiptPrefix || base.receiptPrefix,
+  };
 }
 
 export async function updateClusterSettings(
@@ -905,6 +999,42 @@ export async function updateClusterSettings(
     clusterId: targetId,
   };
 
+  // Persistir perfil de facturación en base de datos PostgreSQL
+  if (
+    settings.issuerName ||
+    settings.receiptPrefix ||
+    settings.contactEmail ||
+    settings.contactPhone ||
+    settings.address ||
+    settings.managerName
+  ) {
+    try {
+      await upsertClusterBillingProfile({
+        clusterId: targetId,
+        issuerName: settings.issuerName || current.issuerName || `Administración ${current.clusterName}`,
+        managerName: settings.managerName || current.managerName,
+        email: settings.contactEmail || current.contactEmail,
+        phone: settings.contactPhone || current.contactPhone,
+        address: settings.address || current.address,
+        receiptPrefix: settings.receiptPrefix || current.receiptPrefix || 'REC-S18-',
+      });
+    } catch (err) {
+      console.warn('Advertencia al persistir cluster_billing_profiles en DB:', err);
+    }
+  }
+
+  // Actualizar maintenance fee en clusters si aplica
+  if (settings.maintenanceFee) {
+    try {
+      await db
+        .update(clusters)
+        .set({ maintenanceFee: settings.maintenanceFee })
+        .where(eq(clusters.id, targetId));
+    } catch (err) {
+      console.warn('Advertencia DB al actualizar maintenanceFee:', err);
+    }
+  }
+
   if (settings.clusterName) {
     inMemoryFallbackResidents = inMemoryFallbackResidents.map((r) =>
       r.clusterId === targetId ? { ...r, clusterName: settings.clusterName! } : r
@@ -913,8 +1043,9 @@ export async function updateClusterSettings(
 
   revalidatePath('/admin/residentes');
   revalidatePath('/admin/configuracion');
+  revalidatePath('/admin/finanzas');
   revalidatePath('/admin');
-  return { ok: true, message: 'Configuración del fraccionamiento actualizada.' };
+  revalidatePath('/residente/finanzas');
+
+  return { ok: true, message: 'Parámetros y perfil de facturación actualizados correctamente.' };
 }
-
-

@@ -80,13 +80,15 @@ export default async function ReciboFolioPage({
             day: 'numeric',
           });
 
+      const snapshot = (row.receipt.issuerSnapshot as any) || {};
+
       receiptData = {
         receiptFolio: row.receipt.receiptFolio,
         amountPaid: row.receipt.amountPaid,
         verificationHash: row.receipt.verificationHash,
-        concept: row.invoice.concept,
+        concept: row.receipt.concept || row.invoice.concept,
         dueDate: row.invoice.dueDate,
-        paymentMethod: auditRow?.paymentMethod || 'TRANSFERENCIA',
+        paymentMethod: row.receipt.paymentMethod || auditRow?.paymentMethod || 'TRANSFERENCIA',
         referenceFolio: auditRow?.referenceFolio || null,
         issuedAt: issuedDate,
         unitNumber: row.unit.unitNumber,
@@ -97,12 +99,18 @@ export default async function ReciboFolioPage({
         tenantTradeName: row.tenant.tradeName,
         tenantLegalName: row.tenant.legalName,
         tenantTaxId: row.tenant.taxId,
-        adminName: row.admin
-          ? `${row.admin.firstName} ${row.admin.lastName}`
-          : 'Administración Condominal QoreLiving',
+        adminName:
+          snapshot.managerName ||
+          (row.admin ? `${row.admin.firstName} ${row.admin.lastName}` : 'Administración Condominal QoreLiving'),
         residentName: residentRow
           ? `${residentRow.user.firstName} ${residentRow.user.lastName}`
           : 'Propietario / Residente Registrado',
+        issuerName: snapshot.issuerName || `Administración ${row.cluster.name}`,
+        contactEmail: snapshot.email || 'administracion@senderos18.com',
+        contactPhone: snapshot.phone || '55 8765 4321',
+        issuerAddress:
+          snapshot.address ||
+          `${row.development.name}, ${row.development.locationCity}, ${row.development.locationState}`,
       };
     }
   } catch (error) {

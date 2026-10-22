@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { Building, Lock, Mail, Phone, Save, Settings, Shield, User } from 'lucide-react';
+import { Building, Lock, Mail, Phone, Receipt, Save, Settings, Shield, User } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,6 +27,12 @@ export default async function AdminConfiguracionPage() {
     const adminPhone = String(formData.get('adminPhone') || '');
     const guardPhone = String(formData.get('guardPhone') || '');
     const clusterId = String(formData.get('clusterId') || context.clusterId);
+    const issuerName = String(formData.get('issuerName') || settings.issuerName || '');
+    const managerName = String(formData.get('managerName') || settings.managerName || '');
+    const contactEmail = String(formData.get('contactEmail') || settings.contactEmail || '');
+    const contactPhone = String(formData.get('contactPhone') || settings.contactPhone || '');
+    const address = String(formData.get('address') || settings.address || '');
+    const receiptPrefix = String(formData.get('receiptPrefix') || settings.receiptPrefix || 'REC-S18-');
 
     await updateClusterSettings({
       clusterId,
@@ -37,11 +43,19 @@ export default async function AdminConfiguracionPage() {
       developmentName,
       adminPhone,
       guardPhone,
+      issuerName,
+      managerName,
+      contactEmail,
+      contactPhone,
+      address,
+      receiptPrefix,
     });
 
     revalidatePath('/admin/configuracion');
     revalidatePath('/admin/residentes');
+    revalidatePath('/admin/finanzas');
     revalidatePath('/admin');
+    revalidatePath('/residente/finanzas');
   }
 
   return (
@@ -183,7 +197,96 @@ export default async function AdminConfiguracionPage() {
           </CardContent>
         </Card>
 
-        {/* SECCIÓN 3: PERFIL DE ADMINISTRADOR */}
+        {/* SECCIÓN 3: DATOS DEL EMISOR DE RECIBOS Y COMPROBANTES */}
+        <Card className="rounded-3xl border-slate-200/80 bg-white shadow-sm">
+          <CardHeader>
+            <div className="flex items-center gap-3">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-amber-700">
+                <Receipt size={20} />
+              </span>
+              <div>
+                <CardTitle>Datos del Emisor de Recibos y Comprobantes</CardTitle>
+                <CardDescription>
+                  Identidad fiscal, responsable, serie correlativa y datos de contacto impresos en cada recibo oficial de residentes.
+                </CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-xs font-medium text-slate-600 sm:col-span-2">
+              Razón Social / Asociación o Administración Emisora *
+              <input
+                required
+                name="issuerName"
+                defaultValue={settings.issuerName || `Administración ${settings.clusterName}`}
+                placeholder="Ej. Administración Condominal Senderos Mz 18 Lt 1"
+                className="mt-1 flex min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
+              <span className="mt-1 block text-[11px] text-slate-400">
+                Aparecerá en el encabezado formal de cada recibo de pago emitido.
+              </span>
+            </label>
+
+            <label className="block text-xs font-medium text-slate-600">
+              Administrador / Responsable de Emisión
+              <input
+                name="managerName"
+                defaultValue={settings.managerName || 'Administración Local'}
+                placeholder="Ej. Lic. Roberto González"
+                className="mt-1 flex min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
+            </label>
+
+            <label className="block text-xs font-medium text-slate-600">
+              Prefijo / Serie del Recibo *
+              <input
+                required
+                name="receiptPrefix"
+                defaultValue={settings.receiptPrefix || 'REC-S18-'}
+                placeholder="Ej. REC-S18-"
+                className="mt-1 flex min-h-[44px] w-full rounded-xl border border-blue-200 bg-blue-50/40 px-3.5 text-sm font-mono font-bold text-blue-900 outline-none focus:border-blue-500"
+              />
+              <span className="mt-1 block text-[11px] text-slate-400">
+                Formato resultante: {'{Prefijo}'}{new Date().getUTCFullYear()}-000001
+              </span>
+            </label>
+
+            <label className="block text-xs font-medium text-slate-600">
+              Correo Electrónico Oficial de Cobranza
+              <input
+                type="email"
+                name="contactEmail"
+                defaultValue={settings.contactEmail || 'administracion@senderos18.com'}
+                placeholder="correo@ejemplo.com"
+                className="mt-1 flex min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
+            </label>
+
+            <label className="block text-xs font-medium text-slate-600">
+              Teléfono Oficial de Cobranza
+              <input
+                type="tel"
+                name="contactPhone"
+                defaultValue={settings.contactPhone || '55 8765 4321'}
+                placeholder="55 0000 0000"
+                className="mt-1 flex min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
+            </label>
+
+            <label className="block text-xs font-medium text-slate-600 sm:col-span-2">
+              Dirección / Ubicación del Fraccionamiento
+              <input
+                name="address"
+                defaultValue={settings.address || `${settings.developmentName}, Estado de México`}
+                placeholder="Calle, Número, Colonia, Municipio, Estado"
+                className="mt-1 flex min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
+            </label>
+          </CardContent>
+        </Card>
+
+        {/* SECCIÓN 4: PERFIL DE ADMINISTRADOR */}
         <Card className="rounded-3xl border-slate-200/80 bg-white shadow-sm">
           <CardHeader>
             <div className="flex items-center gap-3">

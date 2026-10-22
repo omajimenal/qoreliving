@@ -1,5 +1,5 @@
-import { desc, eq } from 'drizzle-orm';
-import { AlertTriangle, CheckCircle2, CircleDollarSign, FileText, Receipt, Wallet } from 'lucide-react';
+import { desc, eq, or } from 'drizzle-orm';
+import { AlertTriangle, CheckCircle2, CircleDollarSign, ExternalLink, FileText, Receipt, Wallet } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { db } from '@/shared/db/client';
@@ -15,18 +15,42 @@ export default async function ResidentFinancePage() {
     { unitNumber: 'Casa 01', currentBalance: '0.00', solvencyStatus: 'SOLVENT' },
   ];
   let invoices: Array<{ id: string; concept: string; dueDate: string; amount: string; status: 'PAID' | 'OVERDUE' | 'PENDING' }> = [];
-  let receipts: Array<{ receipt: { id: string; receiptFolio: string; amountPaid: string; verificationHash: string; pdfUrl?: string | null }; invoice: { concept: string } }> = [];
+  let receipts: Array<{
+    receipt: {
+      id: string;
+      receiptFolio: string;
+      amountPaid: string;
+      verificationHash: string;
+      paymentMethod?: string | null;
+      concept?: string | null;
+      createdAt?: Date | null;
+      pdfUrl?: string | null;
+    };
+    invoice: { concept: string } | null;
+  }> = [];
 
   try {
     const results = await Promise.all([
       db.select().from(units).where(eq(units.id, context.unitId)).limit(1),
-      db.select().from(maintenanceInvoices).where(eq(maintenanceInvoices.unitId, context.unitId)).orderBy(desc(maintenanceInvoices.dueDate)),
       db
-        .select({ receipt: paymentReceipts, invoice: maintenanceInvoices })
-        .from(paymentReceipts)
-        .innerJoin(maintenanceInvoices, eq(paymentReceipts.invoiceId, maintenanceInvoices.id))
+        .select()
+        .from(maintenanceInvoices)
         .where(eq(maintenanceInvoices.unitId, context.unitId))
-        .orderBy(desc(paymentReceipts.id)),
+        .orderBy(desc(maintenanceInvoices.dueDate)),
+      db
+        .select({
+          receipt: paymentReceipts,
+          invoice: maintenanceInvoices,
+        })
+        .from(paymentReceipts)
+        .leftJoin(maintenanceInvoices, eq(paymentReceipts.invoiceId, maintenanceInvoices.id))
+        .where(
+          or(
+            eq(paymentReceipts.unitId, context.unitId),
+            eq(maintenanceInvoices.unitId, context.unitId)
+          )
+        )
+        .orderBy(desc(paymentReceipts.createdAt), desc(paymentReceipts.id)),
     ]);
     if (results[0].length > 0) unit = results[0];
     invoices = results[1] as typeof invoices;
@@ -188,31 +212,79 @@ export default async function ResidentFinancePage() {
           </CardHeader>
           <CardContent className="p-5 pt-0">
             <div className="space-y-3">
-              {receipts.map(({ receipt, invoice }) => (
-                <details className="rounded-xl border border-slate-200/70 bg-slate-50/70 p-3.5 transition" key={receipt.id}>
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold text-slate-900 text-sm">
-                    <span className="font-mono text-xs text-blue-700">{receipt.receiptFolio}</span>
-                    <span className="text-emerald-700">${receipt.amountPaid} MXN</span>
-                  </summary>
-                  <div className="mt-3 space-y-1.5 border-t border-slate-200/80 pt-3 text-xs text-slate-500">
-                    <p>Concepto: <span className="font-medium text-slate-700">{invoice.concept}</span></p>
-                    <p>Hash: <span className="font-mono text-[11px] text-slate-600">{receipt.verificationHash}</span></p>
-                    <div className="pt-2">
+              {receipts.map(({ receipt, invoice }) => {
+                const concept = receipt.concept || invoice?.concept || 'Cuota de Mantenimiento Residencial';
+                const formattedDate = receipt.createdAt
+                  ? new Date(receipt.createdAt).toLocaleDateString('es-MX', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })
+                  : 'Reciente';
+
+                return (
+                  <div
+                    key={receipt.id}
+                    className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:border-blue-200 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-lg bg-blue-50 px-2.5 py-1 font-mono text-xs font-bold text-blue-700">
+                          {receipt.receiptFolio}
+                        </span>
+                        <span className="text-xs text-slate-400">·</span>
+                        <span className="text-xs text-slate-500 font-medium">{formattedDate}</span>
+                        <Badge
+                          variant="outline"
+                          className="border-emerald-200 bg-emerald-50 text-[10px] font-semibold text-emerald-700"
+                        >
+                          Acreditado
+                        </Badge>
+                      </div>
+
+                      <p className="text-sm font-bold text-slate-900 pt-0.5">{concept}</p>
+
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                        <span>
+                          Método: <strong className="text-slate-700">{receipt.paymentMethod || 'TRANSFERENCIA'}</strong>
+                        </span>
+                        <span>·</span>
+                        <span className="truncate max-w-[200px] sm:max-w-xs font-mono text-[11px] text-slate-400">
+                          Hash: {receipt.verificationHash.slice(0, 16)}...
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between sm:flex-col sm:items-end gap-2 border-t border-slate-100 pt-2 sm:border-0 sm:pt-0 shrink-0">
+                      <p className="text-base sm:text-lg font-mono font-bold text-emerald-700">
+                        ${Number(receipt.amountPaid).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+                      </p>
+
                       <a
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-700"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-700 active:scale-95 transition"
                         href={`/recibos/${receipt.receiptFolio}`}
                         target="_blank"
                         rel="noreferrer"
                       >
-                        <CheckCircle2 size={14} />
-                        Ver / Imprimir Recibo Oficial
+                        <ExternalLink size={14} />
+                        Ver Recibo
                       </a>
                     </div>
                   </div>
-                </details>
-              ))}
+                );
+              })}
             </div>
-            {receipts.length === 0 && <p className="mt-4 text-xs text-slate-400">Aún no hay recibos emitidos.</p>}
+            {receipts.length === 0 && (
+              <div className="flex flex-col items-center justify-center py-8 text-center">
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-400 mb-2">
+                  <Receipt size={24} />
+                </span>
+                <p className="text-sm font-semibold text-slate-700">Aún no hay recibos emitidos</p>
+                <p className="text-xs text-slate-400 mt-1 max-w-sm">
+                  Al registrarse los pagos de tus cuotas ordinarias o extraordinarias, podrás consultar y descargar tus comprobantes oficiales aquí.
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
