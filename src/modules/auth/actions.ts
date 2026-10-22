@@ -1,13 +1,13 @@
 'use server';
 
 import bcrypt from 'bcryptjs';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { SignJWT } from 'jose';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { isRedirectError } from 'next/dist/client/components/redirect';
 import { db } from '@/shared/db/client';
-import { clusters, developments, userAssignments, users } from '@/shared/db/schema';
+import { clusters, clusterMemberships, developments, userAssignments, users } from '@/shared/db/schema';
 import { getSessionSecretForAuth, type SessionRole } from '@/shared/lib/cluster-context';
 
 const demoDestinations: Partial<Record<SessionRole, string>> = {
@@ -29,15 +29,17 @@ const fallbackDemoProfiles: Record<
     unitId?: string;
     firstName: string;
     lastName: string;
+    mustChangePassword?: boolean;
   }
 > = {
-  'admin@qoreliving.com': {
-    id: 'aa03546f-0dc2-4da4-ab4d-66ec57a44e82',
+  'master@qoreliving.com': {
+    id: '10000000-0000-4000-8000-000000000099',
     role: 'SUPERUSER',
     tenantId: '10000000-0000-4000-8000-000000000001',
     clusterId: '10000000-0000-4000-8000-000000000003',
-    firstName: 'Superadmin',
+    firstName: 'Master',
     lastName: 'QoreLiving',
+    mustChangePassword: false,
   },
   'superadmin@qoreliving.com': {
     id: '10000000-0000-4000-8000-000000000027',
@@ -46,6 +48,25 @@ const fallbackDemoProfiles: Record<
     clusterId: '10000000-0000-4000-8000-000000000003',
     firstName: 'Platform',
     lastName: 'Owner',
+    mustChangePassword: false,
+  },
+  'admin@qoreliving.com': {
+    id: 'aa03546f-0dc2-4da4-ab4d-66ec57a44e82',
+    role: 'SUPERUSER',
+    tenantId: '10000000-0000-4000-8000-000000000001',
+    clusterId: '10000000-0000-4000-8000-000000000003',
+    firstName: 'Superadmin',
+    lastName: 'QoreLiving',
+    mustChangePassword: false,
+  },
+  'sadasi@qoreliving.com': {
+    id: '10000000-0000-4000-8000-000000000098',
+    role: 'TENANT_ADMIN',
+    tenantId: '10000000-0000-4000-8000-000000000001',
+    clusterId: '10000000-0000-4000-8000-000000000003',
+    firstName: 'Tenant',
+    lastName: 'SADASI',
+    mustChangePassword: false,
   },
   'contacto@sadasi.com': {
     id: '43f7df44-f911-47a8-9935-78d4af426239',
@@ -54,6 +75,7 @@ const fallbackDemoProfiles: Record<
     clusterId: '10000000-0000-4000-8000-000000000003',
     firstName: 'Dirección Operaciones',
     lastName: 'SADASI',
+    mustChangePassword: false,
   },
   'admin@sadasi.com': {
     id: '10000000-0000-4000-8000-000000000021',
@@ -62,14 +84,16 @@ const fallbackDemoProfiles: Record<
     clusterId: '10000000-0000-4000-8000-000000000003',
     firstName: 'Tenant',
     lastName: 'Admin',
+    mustChangePassword: false,
   },
   'admin.senderos@qoreliving.com': {
-    id: 'ed6f3c26-419e-4cd2-aa06-74b66f484b46',
+    id: '94927c3c-0258-4eb2-babf-7d4161e9deaf',
     role: 'LOCAL_ADMIN',
     tenantId: '10000000-0000-4000-8000-000000000001',
     clusterId: '10000000-0000-4000-8000-000000000003',
     firstName: 'Administración',
     lastName: 'Senderos Mz 18',
+    mustChangePassword: false,
   },
   'admin@senderos18.com': {
     id: '10000000-0000-4000-8000-000000000022',
@@ -78,8 +102,55 @@ const fallbackDemoProfiles: Record<
     clusterId: '10000000-0000-4000-8000-000000000003',
     firstName: 'Admin',
     lastName: 'Local',
+    mustChangePassword: false,
   },
-
+  'staff@senderos18.com': {
+    id: '10000000-0000-4000-8000-000000000026',
+    role: 'CLUBHOUSE_STAFF',
+    tenantId: '10000000-0000-4000-8000-000000000001',
+    clusterId: '10000000-0000-4000-8000-000000000003',
+    firstName: 'Staff',
+    lastName: 'Casa Club',
+    mustChangePassword: false,
+  },
+  'vigilancia@senderos18.com': {
+    id: '10000000-0000-4000-8000-000000000097',
+    role: 'SECURITY_GUARD',
+    tenantId: '10000000-0000-4000-8000-000000000001',
+    clusterId: '10000000-0000-4000-8000-000000000003',
+    firstName: 'Vigilancia',
+    lastName: 'Caseta',
+    mustChangePassword: false,
+  },
+  'guardia@senderos18.com': {
+    id: '10000000-0000-4000-8000-000000000025',
+    role: 'SECURITY_GUARD',
+    tenantId: '10000000-0000-4000-8000-000000000001',
+    clusterId: '10000000-0000-4000-8000-000000000003',
+    firstName: 'Guardia',
+    lastName: 'Caseta',
+    mustChangePassword: false,
+  },
+  'residente@senderos18.com': {
+    id: '10000000-0000-4000-8000-000000000096',
+    role: 'RESIDENT_OWNER',
+    tenantId: '10000000-0000-4000-8000-000000000001',
+    clusterId: '10000000-0000-4000-8000-000000000003',
+    unitId: '10000000-0000-4000-8000-000000000011',
+    firstName: 'Residente',
+    lastName: 'Casa 01',
+    mustChangePassword: false,
+  },
+  'nuevo.residente@senderos18.com': {
+    id: '10000000-0000-4000-8000-000000000095',
+    role: 'RESIDENT_OWNER',
+    tenantId: '10000000-0000-4000-8000-000000000001',
+    clusterId: '10000000-0000-4000-8000-000000000003',
+    unitId: '10000000-0000-4000-8000-000000000012',
+    firstName: 'Nuevo',
+    lastName: 'Residente Casa 02',
+    mustChangePassword: true,
+  },
   'residente1@senderos18.com': {
     id: '10000000-0000-4000-8000-000000000023',
     role: 'RESIDENT_OWNER',
@@ -88,6 +159,7 @@ const fallbackDemoProfiles: Record<
     unitId: '10000000-0000-4000-8000-000000000011',
     firstName: 'Residente',
     lastName: 'Casa 01',
+    mustChangePassword: false,
   },
   'residente2@senderos18.com': {
     id: '10000000-0000-4000-8000-000000000024',
@@ -97,22 +169,7 @@ const fallbackDemoProfiles: Record<
     unitId: '10000000-0000-4000-8000-000000000012',
     firstName: 'Residente',
     lastName: 'Casa 02',
-  },
-  'guardia@senderos18.com': {
-    id: '10000000-0000-4000-8000-000000000025',
-    role: 'SECURITY_GUARD',
-    tenantId: '10000000-0000-4000-8000-000000000001',
-    clusterId: '10000000-0000-4000-8000-000000000003',
-    firstName: 'Guardia',
-    lastName: 'Caseta',
-  },
-  'staff@senderos18.com': {
-    id: '10000000-0000-4000-8000-000000000026',
-    role: 'CLUBHOUSE_STAFF',
-    tenantId: '10000000-0000-4000-8000-000000000001',
-    clusterId: '10000000-0000-4000-8000-000000000003',
-    firstName: 'Staff',
-    lastName: 'Casa Club',
+    mustChangePassword: true,
   },
 };
 
@@ -135,6 +192,7 @@ function assertDemoEnabled() {
 }
 
 async function issueSession(email: string, expectedRole?: SessionRole) {
+  const normalizedEmail = email.trim().toLowerCase();
   let records: Array<{
     user: typeof users.$inferSelect;
     assignment: typeof userAssignments.$inferSelect;
@@ -151,7 +209,7 @@ async function issueSession(email: string, expectedRole?: SessionRole) {
       .from(users)
       .innerJoin(userAssignments, eq(userAssignments.userId, users.id))
       .leftJoin(clusters, eq(clusters.id, userAssignments.clusterId))
-      .where(eq(users.email, email.toLowerCase()))
+      .where(sql`LOWER(TRIM(${users.email})) = ${normalizedEmail}`)
       .limit(20);
   } catch (dbErr) {
     console.warn('Advertencia DB al consultar usuario (se intentará perfil demo si aplica):', dbErr);
@@ -163,16 +221,17 @@ async function issueSession(email: string, expectedRole?: SessionRole) {
     records[0];
 
   // Si no se encuentra en DB o falló la conexión, usamos el perfil demo de respaldo si está habilitado
-  if (!record && allowFallback && fallbackDemoProfiles[email.toLowerCase()]) {
-    const demo = fallbackDemoProfiles[email.toLowerCase()];
+  if (!record && allowFallback && fallbackDemoProfiles[normalizedEmail]) {
+    const demo = fallbackDemoProfiles[normalizedEmail];
     const token = await new SignJWT({
       tenant_id: demo.tenantId,
       cluster_id: demo.clusterId,
       unit_id: demo.unitId,
       role: demo.role,
-      email: email.toLowerCase(),
+      email: normalizedEmail,
       display_name: `${demo.firstName} ${demo.lastName}`,
       feature_flags: defaultFlags,
+      must_change_password: Boolean(demo.mustChangePassword),
     })
       .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
       .setSubject(demo.id)
@@ -203,11 +262,28 @@ async function issueSession(email: string, expectedRole?: SessionRole) {
       maxAge: 60 * 60 * 8,
     });
 
+    if (demo.mustChangePassword) {
+      redirect('/primer-ingreso');
+    }
+
     redirect(demoDestinations[demo.role] ?? '/');
   }
 
   if (!record || !record.user.isActive) throw new Error('La cuenta no está disponible.');
   let cluster = record.cluster;
+
+  // 1. Si no tiene clúster en user_assignments, buscar en cluster_memberships
+  if (!cluster) {
+    const [memCluster] = await db
+      .select({ cluster: clusters })
+      .from(clusters)
+      .innerJoin(clusterMemberships, eq(clusterMemberships.clusterId, clusters.id))
+      .where(eq(clusterMemberships.userId, record.user.id))
+      .limit(1);
+    if (memCluster) cluster = memCluster.cluster;
+  }
+
+  // 2. Si no tiene cluster directo, buscar por el tenant de su desarrollo
   if (!cluster && record.assignment.tenantId) {
     const [tenantCluster] = await db
       .select({ cluster: clusters })
@@ -217,6 +293,13 @@ async function issueSession(email: string, expectedRole?: SessionRole) {
       .limit(1);
     cluster = tenantCluster?.cluster;
   }
+
+  // 3. Fallback a primer clúster registrado en la base de datos
+  if (!cluster) {
+    const [firstCluster] = await db.select().from(clusters).limit(1);
+    cluster = firstCluster;
+  }
+
   if (!cluster) throw new Error('La cuenta no tiene un clúster configurado. Ejecuta el seed.');
   if (expectedRole && record.assignment.role !== expectedRole)
     throw new Error('La cuenta no tiene el rol esperado.');
@@ -275,30 +358,56 @@ export async function loginWithCredentials(
     const password = String(formData.get('password') ?? '');
 
     if (!email || !password) {
+      console.warn('[AUTH] Intento de login rechazado: campos incompletos');
       return { success: false, error: 'Credenciales inválidas o incompletas' };
     }
 
+    console.log(`[AUTH] Intento de inicio de sesión para: "${email}"`);
+
     let user;
     try {
-      const rows = await db.select().from(users).where(eq(users.email, email)).limit(1);
+      const rows = await db
+        .select()
+        .from(users)
+        .where(sql`LOWER(TRIM(${users.email})) = ${email}`)
+        .limit(1);
       user = rows[0];
     } catch (dbErr) {
-      console.warn('Advertencia DB al consultar usuario en loginWithCredentials:', dbErr);
+      console.warn('[AUTH] Advertencia DB al consultar usuario en loginWithCredentials:', dbErr);
       const allowFallback =
         process.env.NODE_ENV !== 'production' &&
         (process.env.FALLBACK_DEV_AUTH === 'true' || process.env.NODE_ENV === 'development');
       if (allowFallback && fallbackDemoProfiles[email]) {
+        console.log(`[AUTH] Utilizando perfil fallback en memoria para: "${email}"`);
         await issueSession(email);
         return { success: true };
       }
       return { success: false, error: 'Credenciales inválidas o servicio no disponible' };
     }
 
-    if (!user || !user.isActive) {
+    if (!user) {
+      console.warn(`[AUTH] Usuario no encontrado en PostgreSQL: "${email}"`);
+      const allowFallback =
+        process.env.NODE_ENV !== 'production' &&
+        (process.env.FALLBACK_DEV_AUTH === 'true' || process.env.NODE_ENV === 'development');
+      if (allowFallback && fallbackDemoProfiles[email]) {
+        console.log(`[AUTH] Fallback demo activo para usuario no registrado: "${email}"`);
+        await issueSession(email);
+        return { success: true };
+      }
+      return { success: false, error: 'Credenciales inválidas o servicio no disponible' };
+    }
+
+    if (!user.isActive) {
+      console.warn(`[AUTH] Cuenta desactivada para: "${email}"`);
       return { success: false, error: 'Credenciales inválidas o servicio no disponible' };
     }
 
     const isValid = await bcrypt.compare(password, user.passwordHash);
+    console.log(
+      `[AUTH] Validación bcrypt para "${email}": ${isValid ? 'EXITOSA (contraseña correcta)' : 'FALLIDA (contraseña incorrecta)'}`
+    );
+
     if (!isValid) {
       return { success: false, error: 'Credenciales inválidas o servicio no disponible' };
     }
@@ -309,7 +418,7 @@ export async function loginWithCredentials(
     if (isRedirectError(error)) {
       throw error;
     }
-    console.error('Error durante autenticación:', error);
+    console.error('[AUTH] Excepción durante autenticación:', error);
     return { success: false, error: 'Credenciales inválidas o servicio no disponible' };
   }
 }

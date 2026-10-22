@@ -3,13 +3,13 @@ import { LoginClient } from './login-client';
 export const dynamic = 'force-dynamic';
 
 const demos = [
-  ['Platform Owner · QoreLiving', 'superadmin@qoreliving.com', 'SUPERUSER'],
-  ['Admin Local · Mz 18 Lt 1', 'admin@senderos18.com', 'LOCAL_ADMIN'],
-  ['Tenant Admin · SADASI Postventa', 'admin@sadasi.com', 'TENANT_ADMIN'],
-  ['Residente Solvente · Casa 01', 'residente1@senderos18.com', 'RESIDENT_OWNER'],
-  ['Residente Moroso · Casa 02', 'residente2@senderos18.com', 'RESIDENT_OWNER'],
-  ['Guardia de Caseta', 'guardia@senderos18.com', 'SECURITY_GUARD'],
-  ['Asistente Casa Club', 'staff@senderos18.com', 'CLUBHOUSE_STAFF'],
+  ['Platform Owner · Master', 'master@qoreliving.com', 'SUPERUSER'],
+  ['Admin Local · Senderos Multiclúster', 'admin.senderos@qoreliving.com', 'LOCAL_ADMIN'],
+  ['Tenant Admin · SADASI', 'sadasi@qoreliving.com', 'TENANT_ADMIN'],
+  ['Residente · Casa 01', 'residente@senderos18.com', 'RESIDENT_OWNER'],
+  ['Nuevo Residente (Primer Ingreso)', 'nuevo.residente@senderos18.com', 'RESIDENT_OWNER'],
+  ['Vigilancia · Caseta Principal', 'vigilancia@senderos18.com', 'SECURITY_GUARD'],
+  ['Staff · Casa Club', 'staff@senderos18.com', 'CLUBHOUSE_STAFF'],
 ] as const;
 
 export default function LoginPage({ searchParams }: { searchParams?: { error?: string } }) {
