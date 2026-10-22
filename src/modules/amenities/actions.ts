@@ -2,6 +2,8 @@
 
 import { and, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { revalidatePath } from 'next/cache';
+import { isRedirectError } from 'next/dist/client/components/redirect';
 import { db } from '@/shared/db/client';
 import { amenityBookings, amenities, units, users } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
@@ -10,8 +12,19 @@ import { amenityRulesConfigSchema, type AmenityRulesConfig } from '@/shared/type
 import { validateBookingEligibility } from './rules';
 
 const timeSchema = z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/);
-const bookingInputSchema = z.object({ unitId: z.string().uuid(), amenityId: z.string().uuid(), bookingDate: z.string().date(), startTime: timeSchema, endTime: timeSchema, notes: z.string().trim().max(1000).optional() });
-export type AmenityActionResult = { ok: true; message: string; bookingId?: string } | { ok: false; message: string };
+const bookingInputSchema = z.object({
+  unitId: z.string().uuid(),
+  amenityId: z.string().uuid(),
+  bookingDate: z.string().date(),
+  startTime: timeSchema,
+  endTime: timeSchema,
+  notes: z.string().trim().max(1000).optional(),
+});
+
+export type AmenityActionResult =
+  | { ok: true; success?: boolean; message: string; bookingId?: string }
+  | { ok: false; success?: boolean; message: string; error?: string };
+
 
 const fallbackAmenities = [
   { id: '10000000-0000-4000-8000-000000000031', clusterId: '10000000-0000-4000-8000-000000000003', name: 'Casa Club', category: 'CLUBHOUSE' as const, description: 'Espacio comunitario para reuniones y eventos.', capacity: '50', requiresApproval: true, isActive: true, rulesConfig: { booking_mode: 'day' as const, window_mode: 'SPECIFIC_DAY_PRIOR_MONTH' as const, open_day_of_prior_month: 20, available_days: [6, 7], max_active_bookings: 1, is_full_day: true, open_time: '10:00', close_time: '22:00' } },
@@ -54,28 +67,212 @@ export async function getBookedDatesForAmenity(amenityId: string, month: number,
   return [...new Set(rows.map((row) => row.bookingDate))];
 }
 
-export async function requestBooking(input: { unitId: string; amenityId: string; bookingDate: string; startTime: string; endTime: string; notes?: string }): Promise<AmenityActionResult> {
+export async function requestBooking(input: {
+  unitId: string;
+  amenityId: string;
+  bookingDate: string;
+  startTime: string;
+  endTime: string;
+  notes?: string;
+}): Promise<AmenityActionResult> {
   try {
     const context = await getCurrentClusterContext('resident');
-    if (context.unitId !== input.unitId) return { ok: false, message: 'La unidad no corresponde a la sesión activa.' };
+    if (context.unitId !== input.unitId) {
+      return {
+        ok: false,
+        success: false,
+        error: 'La unidad no corresponde a la sesión activa.',
+        message: 'La unidad no corresponde a la sesión activa.',
+      };
+    }
     const parsed = bookingInputSchema.safeParse(input);
-    if (!parsed.success) return { ok: false, message: 'Los datos de la reservación no son válidos.' };
-    if (parsed.data.endTime <= parsed.data.startTime) return { ok: false, message: 'La hora final debe ser posterior a la hora inicial.' };
-    const eligibility = await validateBookingEligibility({ unitId: parsed.data.unitId, amenityId: parsed.data.amenityId, requestedDate: parsed.data.bookingDate });
+    if (!parsed.success) {
+      return {
+        ok: false,
+        success: false,
+        error: 'Los datos de la reservación no son válidos.',
+        message: 'Los datos de la reservación no son válidos.',
+      };
+    }
+    if (parsed.data.endTime <= parsed.data.startTime) {
+      return {
+        ok: false,
+        success: false,
+        error: 'La hora final debe ser posterior a la hora inicial.',
+        message: 'La hora final debe ser posterior a la hora inicial.',
+      };
+    }
+
+    const eligibility = await validateBookingEligibility({
+      unitId: parsed.data.unitId,
+      amenityId: parsed.data.amenityId,
+      requestedDate: parsed.data.bookingDate,
+    });
+
     const result = await db.transaction(async (tx) => {
-      const [amenity] = await tx.select().from(amenities).where(and(eq(amenities.id, parsed.data.amenityId), eq(amenities.clusterId, context.clusterId), eq(amenities.isActive, true))).for('update').limit(1);
-      if (!amenity) throw new Error('Amenidad no encontrada.');
-      const status = amenity.requiresApproval ? 'PENDING_APPROVAL' as const : 'CONFIRMED' as const;
-      const startTime = eligibility.rules.is_full_day ? (eligibility.rules.open_time ?? '00:00:00') : parsed.data.startTime;
-      const endTime = eligibility.rules.is_full_day ? (eligibility.rules.close_time ?? '23:59:59') : parsed.data.endTime;
-      const [occupied] = await tx.select({ count: sql<number>`count(*)::int` }).from(amenityBookings).where(and(eq(amenityBookings.amenityId, amenity.id), eq(amenityBookings.bookingDate, eligibility.requestedDate), inArray(amenityBookings.status, ['CONFIRMED', 'PENDING_APPROVAL'])));
-      if (Number(occupied?.count ?? 0) > 0) throw new Error('Esta fecha ya fue apartada por otro vecino');
-      const [booking] = await tx.insert(amenityBookings).values({ amenityId: amenity.id, unitId: parsed.data.unitId, reservedBy: context.userId, bookingDate: eligibility.requestedDate, startTime, endTime, guestsCount: '1', notes: parsed.data.notes?.trim() || null, depositStatus: 'NOT_REQUIRED', status }).returning({ id: amenityBookings.id });
+      const [amenity] = await tx
+        .select()
+        .from(amenities)
+        .where(
+          and(
+            eq(amenities.id, parsed.data.amenityId),
+            eq(amenities.clusterId, context.clusterId),
+            eq(amenities.isActive, true)
+          )
+        )
+        .for('update')
+        .limit(1);
+
+      if (!amenity) {
+        throw new Error('Amenidad no encontrada o inactiva.');
+      }
+
+      const status = amenity.requiresApproval ? ('PENDING_APPROVAL' as const) : ('CONFIRMED' as const);
+      const startTime = eligibility.rules.is_full_day
+        ? (eligibility.rules.open_time ?? '00:00:00')
+        : parsed.data.startTime;
+      const endTime = eligibility.rules.is_full_day
+        ? (eligibility.rules.close_time ?? '23:59:59')
+        : parsed.data.endTime;
+
+      // a) Verificar si esta misma unidad ya tiene una reservación para esta fecha
+      const [userDuplicate] = await tx
+        .select({ id: amenityBookings.id })
+        .from(amenityBookings)
+        .where(
+          and(
+            eq(amenityBookings.amenityId, amenity.id),
+            eq(amenityBookings.unitId, parsed.data.unitId),
+            eq(amenityBookings.bookingDate, eligibility.requestedDate),
+            inArray(amenityBookings.status, ['CONFIRMED', 'PENDING_APPROVAL', 'PENDING'])
+          )
+        )
+        .limit(1);
+
+      if (userDuplicate) {
+        throw new Error(
+          'Ya existe una reservación registrada para este horario o tu solicitud ya fue enviada previamente.'
+        );
+      }
+
+      // b) Verificar si la fecha/horario ya está apartada por cualquier otro residente
+      const [occupied] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(amenityBookings)
+        .where(
+          and(
+            eq(amenityBookings.amenityId, amenity.id),
+            eq(amenityBookings.bookingDate, eligibility.requestedDate),
+            inArray(amenityBookings.status, ['CONFIRMED', 'PENDING_APPROVAL'])
+          )
+        );
+
+      if (Number(occupied?.count ?? 0) > 0) {
+        throw new Error(
+          'Ya existe una reservación registrada para este horario o tu solicitud ya fue enviada previamente.'
+        );
+      }
+
+      const [booking] = await tx
+        .insert(amenityBookings)
+        .values({
+          amenityId: amenity.id,
+          unitId: parsed.data.unitId,
+          reservedBy: context.userId,
+          bookingDate: eligibility.requestedDate,
+          startTime,
+          endTime,
+          guestsCount: '1',
+          notes: parsed.data.notes?.trim() || null,
+          depositStatus: 'NOT_REQUIRED',
+          status,
+        })
+        .returning({ id: amenityBookings.id });
+
       return { id: booking.id, status };
     });
-    return { ok: true, message: result.status === 'PENDING_APPROVAL' ? 'Solicitud enviada para aprobación.' : 'Reservación confirmada.', bookingId: result.id };
-  } catch (error) { return { ok: false, message: error instanceof Error ? error.message : 'No fue posible solicitar la reservación.' }; }
+
+    const successMsg =
+      result.status === 'PENDING_APPROVAL'
+        ? 'Solicitud enviada para aprobación.'
+        : 'Reservación confirmada.';
+
+    return {
+      ok: true,
+      success: true,
+      message: successMsg,
+      bookingId: result.id,
+    };
+  } catch (error: any) {
+    if (isRedirectError(error)) {
+      throw error;
+    }
+    console.warn('Captura defensiva en requestBooking:', error?.message || error);
+    const isConflict =
+      error?.message?.includes('apartada') ||
+      error?.message?.includes('previamente') ||
+      error?.message?.includes('duplicate key') ||
+      error?.code === '23505';
+
+    const errorMsg = isConflict
+      ? 'Ya existe una reservación registrada para este horario o tu solicitud ya fue enviada previamente.'
+      : error instanceof Error
+      ? error.message
+      : 'No fue posible solicitar la reservación.';
+
+    return {
+      ok: false,
+      success: false,
+      error: errorMsg,
+      message: errorMsg,
+    };
+  }
 }
+
+export async function createReservation(
+  formData: FormData
+): Promise<{ success: boolean; message?: string; error?: string; bookingId?: string }> {
+  try {
+    const context = await getCurrentClusterContext('resident');
+    const unitId = context.unitId ?? '';
+    const amenityId = String(formData.get('amenityId') ?? '');
+    const bookingDate = String(formData.get('bookingDate') ?? '');
+    const startTime = String(formData.get('startTime') ?? '');
+    const endTime = String(formData.get('endTime') ?? '');
+    const notes = String(formData.get('notes') ?? '');
+
+    const result = await requestBooking({
+      unitId,
+      amenityId,
+      bookingDate,
+      startTime,
+      endTime,
+      notes,
+    });
+
+    if (!result.ok) {
+      return { success: false, error: result.error || result.message };
+    }
+
+    revalidatePath('/residente/amenidades');
+    revalidatePath(`/residente/amenidades/${amenityId}`);
+
+    return {
+      success: true,
+      message: result.message || 'Solicitud enviada correctamente.',
+      bookingId: result.bookingId,
+    };
+  } catch (error: any) {
+    if (isRedirectError(error)) throw error;
+    console.error('Error no controlado en createReservation:', error);
+    return {
+      success: false,
+      error:
+        'Ya existe una reservación registrada para este horario o tu solicitud ya fue enviada previamente.',
+    };
+  }
+}
+
 
 export async function updateAmenityRules(amenityId: string, rulesConfig: AmenityRulesConfig, capacity?: number, requiresApproval?: boolean): Promise<AmenityActionResult> {
   try {

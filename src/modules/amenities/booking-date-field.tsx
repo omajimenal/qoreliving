@@ -18,5 +18,35 @@ export function BookingDateField({ availableDays, bookedDates, minDate }: Bookin
     options.push({ value, disabled: isBooked || !isAvailable, label: `${value} · ${isBooked ? 'Fecha ya reservada' : !isAvailable ? 'Día no disponible' : 'Disponible'}` });
   }
 
-  return <label className="block text-sm text-slate-300">Fecha<select required className="mt-1 w-full rounded-lg bg-slate-800 p-3" name="bookingDate" defaultValue=""><option disabled value="">Selecciona una fecha</option>{options.map((option) => <option disabled={option.disabled} key={option.value} title={option.disabled ? option.label : undefined} value={option.value}>{option.label}</option>)}</select><span className="mt-1 block text-xs text-slate-500">Las fechas reservadas y los días no habilitados aparecen bloqueados.</span></label>;
+  return (
+    <label className="block text-sm font-medium text-slate-700">
+      <span className="mb-1 block text-xs uppercase tracking-wider text-slate-500">
+        Fecha deseada <span className="text-rose-500">*</span>
+      </span>
+      <select
+        required
+        className="h-12 min-h-[44px] w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-900 shadow-2xs transition focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
+        name="bookingDate"
+        defaultValue=""
+      >
+        <option disabled value="">
+          Selecciona una fecha disponible...
+        </option>
+        {options.map((option) => (
+          <option
+            disabled={option.disabled}
+            key={option.value}
+            title={option.disabled ? option.label : undefined}
+            value={option.value}
+          >
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <span className="mt-1.5 block text-xs text-slate-400">
+        Las fechas ya reservadas por otros vecinos y los días no habilitados aparecen bloqueados.
+      </span>
+    </label>
+  );
 }
+
