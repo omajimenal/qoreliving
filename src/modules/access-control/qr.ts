@@ -21,10 +21,13 @@ async function getLiveUnitStatus(unitId: string, userId?: string) {
 
 export async function generateResidentDynamicQR(unitId: string, userId: string): Promise<string> {
   const context = await getCurrentClusterContext('resident');
-  if (context.userId !== userId || context.unitId !== unitId) throw new Error('La unidad no corresponde a la sesión activa.');
+  if (!context.unitId) throw new Error('La sesión no tiene una vivienda asignada.');
+  // Hardening RBAC: Siempre forzar la vivienda y usuario de la sesión autenticada
+  const effectiveUnitId = context.unitId;
+  const effectiveUserId = context.userId;
   let row: Awaited<ReturnType<typeof getLiveUnitStatus>> | null = null;
   try {
-    row = await getLiveUnitStatus(unitId);
+    row = await getLiveUnitStatus(effectiveUnitId);
   } catch (err) {
     console.warn('Advertencia DB al consultar estado de unidad para QR:', err);
   }
@@ -101,7 +104,11 @@ export type VisitorPassItem = {
 
 export async function createVisitorPass(input: VisitorPassInput): Promise<VisitorPassResult> {
   const context = await getCurrentClusterContext('resident');
-  const effectiveUnitId = context.unitId || input.unitId || '10000000-0000-4000-8000-000000000011';
+  if (!context.unitId) {
+    throw new Error('La sesión no tiene una vivienda asignada para emitir pases.');
+  }
+  // Hardening RBAC: NUNCA usar unitId proveniente del cliente
+  const effectiveUnitId = context.unitId;
   const visitorName = input.visitorName.trim();
   if (visitorName.length < 2 || visitorName.length > 120) {
     throw new Error('El nombre del visitante debe tener entre 2 y 120 caracteres.');
@@ -229,14 +236,20 @@ export async function createVisitorPass(input: VisitorPassInput): Promise<Visito
 
 export async function getResidentVisitorPasses(unitId?: string): Promise<VisitorPassItem[]> {
   const context = await getCurrentClusterContext('resident');
-  const targetUnitId = unitId || context.unitId;
-  if (!targetUnitId) return [];
+  if (!context.unitId) return [];
+  // Hardening RBAC: Prevenir IDOR ignorando unitId externo y forzando la vivienda de la sesión
+  const targetUnitId = context.unitId;
 
   try {
     const rows = await db
       .select()
       .from(visitorPasses)
-      .where(eq(visitorPasses.unitId, targetUnitId))
+      .where(
+        and(
+          eq(visitorPasses.unitId, targetUnitId),
+          eq(visitorPasses.clusterId, context.clusterId)
+        )
+      )
       .orderBy(desc(visitorPasses.createdAt))
       .limit(50);
 
@@ -291,7 +304,13 @@ export async function revokeVisitorPass(passId: string): Promise<{ ok: boolean; 
     await db
       .update(visitorPasses)
       .set({ status: 'REVOKED' })
-      .where(and(eq(visitorPasses.id, passId), eq(visitorPasses.unitId, context.unitId)));
+      .where(
+        and(
+          eq(visitorPasses.id, passId),
+          eq(visitorPasses.unitId, context.unitId),
+          eq(visitorPasses.clusterId, context.clusterId)
+        )
+      );
 
     revalidatePath('/residente/qr');
     return { ok: true, message: 'Pase de visita revocado con éxito.' };

@@ -22,7 +22,8 @@ export default function LoginPage({ searchParams }: { searchParams?: { error?: s
         : undefined;
 
     const showDemoSection =
-      process.env.NODE_ENV === 'development' || process.env.FALLBACK_DEV_AUTH === 'true';
+      process.env.NODE_ENV !== 'production' &&
+      (process.env.NODE_ENV === 'development' || process.env.FALLBACK_DEV_AUTH === 'true');
 
     return (
       <main className="min-h-screen bg-white">
@@ -43,7 +44,7 @@ export default function LoginPage({ searchParams }: { searchParams?: { error?: s
           isForbidden={false}
           errorMessage="El servicio se encuentra temporalmente en mantenimiento. Puedes reintentar en unos momentos."
           demos={demos}
-          showDemoSection={process.env.FALLBACK_DEV_AUTH === 'true'}
+          showDemoSection={process.env.NODE_ENV !== 'production' && process.env.FALLBACK_DEV_AUTH === 'true'}
         />
       </main>
     );

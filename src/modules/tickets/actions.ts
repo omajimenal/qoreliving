@@ -13,21 +13,24 @@ export type TicketActionResult = { ok: true; message: string; ticketId?: string;
 function clusterCode(name: string): string { const match = /mz\s*(\d+)\s*lt\s*(\d+)/i.exec(name); return match ? `MZ${match[1]}LT${match[2]}` : name.replace(/[^A-Z0-9]/gi, '').toUpperCase().slice(0, 20); }
 function allowedOperator(role: SessionRole, category: TicketCategory): boolean { return role === 'SUPERUSER' || (category === 'DEVELOPER_WARRANTY' ? role === 'TENANT_ADMIN' : role === 'LOCAL_ADMIN' || role === 'TENANT_ADMIN'); }
 
-export async function createSupportTicket(input: { unitId: string; createdBy: string; category: TicketCategory; title: string; description: string; photoUrl?: string; priority: TicketPriority }): Promise<TicketActionResult> {
+export async function createSupportTicket(input: { unitId?: string; createdBy?: string; category: TicketCategory; title: string; description: string; photoUrl?: string; priority: TicketPriority }): Promise<TicketActionResult> {
   try {
     const context = await getCurrentClusterContext('resident');
-    if (context.userId !== input.createdBy || context.unitId !== input.unitId) return { ok: false, message: 'La unidad no corresponde a la sesión activa.' };
+    if (!context.unitId) return { ok: false, message: 'La sesión no tiene una vivienda asignada.' };
+    // Hardening RBAC: Siempre forzar vivienda y creador desde la sesión del servidor
+    const effectiveUnitId = context.unitId;
+    const effectiveCreatedBy = context.userId;
     const title = input.title.trim(); const description = input.description.trim();
     if (title.length < 4 || title.length > 200 || description.length < 10 || description.length > 10000) return { ok: false, message: 'El título o la descripción no tienen una longitud válida.' };
     if (input.photoUrl && input.photoUrl.length > 3_000_000) return { ok: false, message: 'La fotografía supera el tamaño máximo permitido.' };
     const result = await db.transaction(async (tx) => {
-      const [unit] = await tx.select({ unit: units, cluster: clusters }).from(units).innerJoin(clusters, eq(clusters.id, units.clusterId)).where(and(eq(units.id, input.unitId), eq(units.clusterId, context.clusterId))).limit(1);
+      const [unit] = await tx.select({ unit: units, cluster: clusters }).from(units).innerJoin(clusters, eq(clusters.id, units.clusterId)).where(and(eq(units.id, effectiveUnitId), eq(units.clusterId, context.clusterId))).limit(1);
       if (!unit) throw new Error('La unidad no está disponible.');
       const year = new Date().getUTCFullYear();
       const prefix = input.category === 'DEVELOPER_WARRANTY' ? `SADASI-GAR-${year}-` : `MNT-${clusterCode(unit.cluster.name)}-${year}-`;
       const [counter] = await tx.select({ count: sql<number>`count(*)::int` }).from(supportTickets).where(sql`${supportTickets.officialWarrantyFolio} like ${`${prefix}%`}`);
       const folio = `${prefix}${String(Number(counter?.count ?? 0) + 1).padStart(4, '0')}`;
-      const [ticket] = await tx.insert(supportTickets).values({ unitId: unit.unit.id, createdBy: context.userId, category: input.category, officialWarrantyFolio: folio, title, description, photoUrl: input.photoUrl?.trim() || null, priority: input.priority, status: 'OPEN' }).returning({ id: supportTickets.id });
+      const [ticket] = await tx.insert(supportTickets).values({ unitId: unit.unit.id, createdBy: effectiveCreatedBy, category: input.category, officialWarrantyFolio: folio, title, description, photoUrl: input.photoUrl?.trim() || null, priority: input.priority, status: 'OPEN' }).returning({ id: supportTickets.id });
       return { id: ticket.id, folio };
     });
     return { ok: true, message: `Reporte creado con folio ${result.folio}.`, ticketId: result.id, folio: result.folio };
@@ -61,11 +64,24 @@ export async function confirmTicketResolution(input: { ticketId: string; residen
   } catch (error) { return { ok: false, message: error instanceof Error ? error.message : 'No fue posible confirmar la reparación.' }; }
 }
 
-export async function getResidentTickets(unitId: string) {
+export async function getResidentTickets(unitId?: string) {
   const context = await getCurrentClusterContext('resident');
-  if (context.unitId !== unitId) throw new Error('La unidad no corresponde a la sesión activa.');
+  if (!context.unitId) throw new Error('La sesión no tiene una vivienda asignada.');
+  // Hardening RBAC: Prevenir IDOR forzando la vivienda de la sesión autenticada
+  const effectiveUnitId = context.unitId;
   try {
-    return await db.select().from(supportTickets).where(eq(supportTickets.unitId, unitId)).orderBy(desc(supportTickets.updatedAt));
+    return await db
+      .select({ ticket: supportTickets })
+      .from(supportTickets)
+      .innerJoin(units, eq(units.id, supportTickets.unitId))
+      .where(
+        and(
+          eq(supportTickets.unitId, effectiveUnitId),
+          eq(units.clusterId, context.clusterId)
+        )
+      )
+      .orderBy(desc(supportTickets.updatedAt))
+      .then((rows) => rows.map((r) => r.ticket));
   } catch (error) {
     console.warn('Advertencia DB al consultar reportes de residente (usando lista vacía):', error);
     return [];

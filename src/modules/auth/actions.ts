@@ -128,10 +128,9 @@ const defaultFlags = {
 
 function assertDemoEnabled() {
   const isDev = process.env.NODE_ENV === 'development';
-  const isStagingDemo = process.env.FALLBACK_DEV_AUTH === 'true';
-  const isVercel = Boolean(process.env.VERCEL || process.env.NEXT_PUBLIC_VERCEL_ENV);
-  if (!isDev && !isStagingDemo && !isVercel) {
-    throw new Error('El acceso demo no está habilitado en este entorno.');
+  const isStagingDemo = process.env.NODE_ENV !== 'production' && process.env.FALLBACK_DEV_AUTH === 'true';
+  if (!isDev && !isStagingDemo) {
+    throw new Error('El acceso demo no está habilitado en este entorno de producción.');
   }
 }
 
@@ -143,9 +142,8 @@ async function issueSession(email: string, expectedRole?: SessionRole) {
   }> = [];
 
   const allowFallback =
-    process.env.FALLBACK_DEV_AUTH !== 'false' ||
-    process.env.NODE_ENV === 'development' ||
-    Boolean(process.env.VERCEL);
+    process.env.NODE_ENV !== 'production' &&
+    (process.env.FALLBACK_DEV_AUTH === 'true' || process.env.NODE_ENV === 'development');
 
   try {
     records = await db
@@ -273,9 +271,8 @@ export async function loginWithCredentials(
     } catch (dbErr) {
       console.warn('Advertencia DB al consultar usuario en loginWithCredentials:', dbErr);
       const allowFallback =
-        process.env.FALLBACK_DEV_AUTH !== 'false' ||
-        process.env.NODE_ENV === 'development' ||
-        Boolean(process.env.VERCEL);
+        process.env.NODE_ENV !== 'production' &&
+        (process.env.FALLBACK_DEV_AUTH === 'true' || process.env.NODE_ENV === 'development');
       if (allowFallback && fallbackDemoProfiles[email]) {
         await issueSession(email);
         return { success: true };

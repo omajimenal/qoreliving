@@ -33,8 +33,8 @@ export async function requireFinanceAdminContext(allowDevFallback = false) {
       console.warn('Advertencia DB al verificar permisos en userAssignments (usando rol de sesión):', dbErr);
     }
 
-    // En staging con FALLBACK_DEV_AUTH, Vercel o desarrollo, permitimos el acceso basado en el rol del JWT
-    if (process.env.FALLBACK_DEV_AUTH !== 'false' || process.env.NODE_ENV === 'development' || Boolean(process.env.VERCEL)) {
+    // En desarrollo o staging con FALLBACK_DEV_AUTH explícito, permitimos el acceso basado en el rol verificado del JWT
+    if (process.env.NODE_ENV !== 'production' && (process.env.FALLBACK_DEV_AUTH === 'true' || process.env.NODE_ENV === 'development')) {
       return context;
     }
   }

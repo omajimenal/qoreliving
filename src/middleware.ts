@@ -5,7 +5,7 @@ const developmentSecret = 'qoreliving-development-only-secret-change-me';
 function getSessionSecret(): string {
   const secret = process.env.SESSION_SECRET;
   if (secret) return secret;
-  if (process.env.NODE_ENV === 'development' || process.env.FALLBACK_DEV_AUTH === 'true') {
+  if (process.env.NODE_ENV !== 'production' && (process.env.NODE_ENV === 'development' || process.env.FALLBACK_DEV_AUTH === 'true')) {
     return developmentSecret;
   }
   return 'qoreliving-prod-session-fallback-secret-2026';

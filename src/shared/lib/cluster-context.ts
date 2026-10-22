@@ -23,11 +23,16 @@ export type ClusterContext = {
   mustChangePassword?: boolean;
 };
 
+export function isDevFallbackAllowed(): boolean {
+  if (process.env.NODE_ENV === 'production') return false;
+  return process.env.FALLBACK_DEV_AUTH === 'true' || process.env.NODE_ENV === 'development';
+}
+
 const developmentSecret = 'qoreliving-development-only-secret-change-me';
 function getSessionSecret(): string {
   const secret = process.env.SESSION_SECRET;
   if (secret) return secret;
-  if (process.env.NODE_ENV === 'development' || process.env.FALLBACK_DEV_AUTH === 'true') {
+  if (isDevFallbackAllowed()) {
     return developmentSecret;
   }
   return 'qoreliving-prod-session-fallback-secret-2026';
@@ -163,7 +168,7 @@ export async function getCurrentClusterContext(
   const activeClusterId = cookieStore.get(activeClusterCookie)?.value;
 
   if (!sessionToken) {
-    if (route === 'admin' && (process.env.NODE_ENV === 'development' || process.env.FALLBACK_DEV_AUTH === 'true')) {
+    if (route === 'admin' && isDevFallbackAllowed()) {
       const selectedId = activeClusterId || fallbackAdminContext.clusterId;
       const selectedCluster =
         fallbackAdminContext.assignedClusters.find((c) => c.id === selectedId) ||

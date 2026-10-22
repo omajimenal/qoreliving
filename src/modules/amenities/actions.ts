@@ -78,7 +78,7 @@ export async function getBookedDatesForAmenity(amenityId: string, month: number,
 }
 
 export async function requestBooking(input: {
-  unitId: string;
+  unitId?: string;
   amenityId: string;
   bookingDate: string;
   startTime: string;
@@ -87,15 +87,17 @@ export async function requestBooking(input: {
 }): Promise<AmenityActionResult> {
   try {
     const context = await getCurrentClusterContext('resident');
-    if (context.unitId !== input.unitId) {
+    if (!context.unitId) {
       return {
         ok: false,
         success: false,
-        error: 'La unidad no corresponde a la sesión activa.',
-        message: 'La unidad no corresponde a la sesión activa.',
+        error: 'La sesión no tiene una vivienda asignada para reservar.',
+        message: 'La sesión no tiene una vivienda asignada para reservar.',
       };
     }
-    const parsed = bookingInputSchema.safeParse(input);
+    // Hardening RBAC: Forzar la vivienda de la sesión autenticada
+    const safeInput = { ...input, unitId: context.unitId };
+    const parsed = bookingInputSchema.safeParse(safeInput);
     if (!parsed.success) {
       return {
         ok: false,
@@ -244,7 +246,10 @@ export async function createReservation(
 ): Promise<{ success: boolean; message?: string; error?: string; bookingId?: string }> {
   try {
     const context = await getCurrentClusterContext('resident');
-    const unitId = context.unitId ?? '';
+    if (!context.unitId) {
+      return { success: false, error: 'Tu usuario no tiene una vivienda asignada para reservar.' };
+    }
+    const unitId = context.unitId;
     const amenityId = String(formData.get('amenityId') ?? '');
     const bookingDate = String(formData.get('bookingDate') ?? '');
     const startTime = String(formData.get('startTime') ?? '');

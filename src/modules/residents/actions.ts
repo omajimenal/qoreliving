@@ -377,16 +377,9 @@ function generateClusterUnits(clusterId: string, totalHouses: number, clusterNam
 
 
 export async function getClusterUnitsWithResidents(clusterId?: string): Promise<ResidentItem[]> {
-  await requireFinanceAdminContext(true);
-  let targetClusterId = clusterId;
-  if (!targetClusterId) {
-    try {
-      const ctx = await getCurrentClusterContext('admin');
-      targetClusterId = ctx.clusterId;
-    } catch {
-      targetClusterId = '10000000-0000-4000-8000-000000000003';
-    }
-  }
+  const context = await requireFinanceAdminContext(true);
+  // Hardening RBAC: El administrador local sólo puede consultar su propio clúster
+  let targetClusterId = context.role === 'LOCAL_ADMIN' ? context.clusterId : (clusterId || context.clusterId);
   targetClusterId = targetClusterId || '10000000-0000-4000-8000-000000000003';
 
   const settings = await getClusterSettings(targetClusterId);
@@ -457,6 +450,11 @@ export async function getUnitDetail(unitId: string): Promise<UnitDetail> {
   let invoices: UnitInvoice[] = [];
 
   try {
+    const unitScope =
+      context.role === 'LOCAL_ADMIN'
+        ? and(eq(units.id, unitId), eq(units.clusterId, context.clusterId))
+        : eq(units.id, unitId);
+
     const [row] = await db
       .select({
         unit: units,
@@ -474,7 +472,7 @@ export async function getUnitDetail(unitId: string): Promise<UnitDetail> {
         )
       )
       .leftJoin(users, eq(users.id, userAssignments.userId))
-      .where(eq(units.id, unitId))
+      .where(unitScope)
       .limit(1);
 
     if (row) {
@@ -567,7 +565,13 @@ export async function updateResidentAndUnit(
   input: UpdateResidentInput
 ): Promise<{ ok: boolean; message: string }> {
   try {
-    await requireFinanceAdminContext(true);
+    const context = await requireFinanceAdminContext(true);
+    if (context.role === 'LOCAL_ADMIN') {
+      const [targetUnit] = await db.select({ clusterId: units.clusterId }).from(units).where(eq(units.id, input.unitId)).limit(1);
+      if (targetUnit && targetUnit.clusterId !== context.clusterId) {
+        return { ok: false, message: 'No estás autorizado para modificar viviendas de otro clúster.' };
+      }
+    }
 
     const firstName = input.firstName.trim();
     const lastName = input.lastName.trim();
@@ -686,6 +690,13 @@ export async function payInvoiceAction(
         .from(units)
         .where(eq(units.id, input.unitId))
         .limit(1);
+
+      if (unitRow && context.role === 'LOCAL_ADMIN' && unitRow.clusterId !== context.clusterId) {
+        return { ok: false, message: 'No estás autorizado para registrar pagos de otro clúster.' };
+      }
+      if (invoiceRow && unitRow && invoiceRow.unitId !== unitRow.id) {
+        return { ok: false, message: 'La factura no pertenece a la vivienda especificada.' };
+      }
 
       if (invoiceRow && unitRow) {
         const clusterId = unitRow.clusterId || context.clusterId;
@@ -981,16 +992,8 @@ export async function getClusterSettings(clusterId?: string): Promise<ClusterSet
 export async function updateClusterSettings(
   settings: Partial<ClusterSettings> & { clusterId?: string }
 ): Promise<{ ok: boolean; message: string }> {
-  let targetId = settings.clusterId;
-  if (!targetId) {
-    try {
-      const ctx = await getCurrentClusterContext('admin');
-      targetId = ctx.clusterId;
-    } catch {
-      targetId = '10000000-0000-4000-8000-000000000003';
-    }
-  }
-  targetId = targetId || '10000000-0000-4000-8000-000000000003';
+  const context = await requireFinanceAdminContext(true);
+  const targetId = context.role === 'LOCAL_ADMIN' ? context.clusterId : (settings.clusterId || context.clusterId);
 
   const current = await getClusterSettings(targetId);
   inMemoryClusterSettingsMap[targetId] = {

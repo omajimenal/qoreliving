@@ -1,5 +1,7 @@
 import { notFound } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { and, eq, inArray } from 'drizzle-orm';
+import { jwtVerify } from 'jose';
 import { db } from '@/shared/db/client';
 import {
   clusters,
@@ -12,17 +14,46 @@ import {
   userAssignments,
   users,
 } from '@/shared/db/schema';
+import { getSessionSecretForAuth, isDevFallbackAllowed } from '@/shared/lib/cluster-context';
 import { PublicReceiptView, type ReceiptData } from '@/modules/finance/public-receipt-view';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ReciboFolioPage({
   params,
+  searchParams,
 }: {
   params: { folio: string } | Promise<{ folio: string }>;
+  searchParams?: Promise<{ h?: string }>;
 }) {
   const resolvedParams = await params;
+  const resolvedQuery = searchParams ? await searchParams : {};
   const folio = decodeURIComponent(resolvedParams.folio);
+  const hashParam = resolvedQuery?.h;
+
+  // 1. Obtener la sesión del usuario si está autenticado
+  const cookieStore = await cookies();
+  const sessionToken = cookieStore.get('qoreliving_session')?.value;
+  let authContext: {
+    userId: string;
+    unitId?: string;
+    clusterId: string;
+    tenantId: string;
+    role: string;
+  } | null = null;
+
+  if (sessionToken) {
+    try {
+      const { payload } = await jwtVerify(sessionToken, getSessionSecretForAuth());
+      authContext = {
+        userId: String(payload.sub ?? ''),
+        unitId: typeof payload.unit_id === 'string' ? payload.unit_id : undefined,
+        clusterId: String(payload.cluster_id ?? ''),
+        tenantId: String(payload.tenant_id ?? ''),
+        role: String(payload.role ?? ''),
+      };
+    } catch {}
+  }
 
   let receiptData: ReceiptData | null = null;
 
@@ -48,6 +79,53 @@ export default async function ReciboFolioPage({
       .limit(1);
 
     if (row) {
+      // 2. HARDENING RBAC Y PREVENCIÓN DE IDOR:
+      if (authContext) {
+        // Residente: Únicamente puede consultar recibos de su propia vivienda
+        if (['RESIDENT_OWNER', 'RESIDENT_TENANT'].includes(authContext.role)) {
+          if (!authContext.unitId || row.unit.id !== authContext.unitId) {
+            return (
+              <main className="flex min-h-screen items-center justify-center bg-slate-900 p-4 text-white">
+                <div className="max-w-md text-center">
+                  <p className="text-sm font-semibold uppercase tracking-widest text-rose-400">Acceso No Autorizado</p>
+                  <h1 className="mt-2 text-2xl font-bold">Comprobante Privado</h1>
+                  <p className="mt-3 text-sm text-slate-400">
+                    Este recibo corresponde a otra vivienda. Como residente, únicamente estás autorizado para consultar comprobantes emitidos a tu vivienda asignada.
+                  </p>
+                </div>
+              </main>
+            );
+          }
+        } else if (['LOCAL_ADMIN', 'CLUBHOUSE_STAFF', 'SECURITY_GUARD'].includes(authContext.role)) {
+          // Administrador Local / Staff: Únicamente recibos de su propio clúster
+          if (row.cluster.id !== authContext.clusterId) {
+            return (
+              <main className="flex min-h-screen items-center justify-center bg-slate-900 p-4 text-white">
+                <div className="max-w-md text-center">
+                  <p className="text-sm font-semibold uppercase tracking-widest text-rose-400">Acceso Restringido</p>
+                  <h1 className="mt-2 text-2xl font-bold">Clúster No Correspondiente</h1>
+                  <p className="mt-3 text-sm text-slate-400">
+                    Este recibo pertenece a un clúster condominal fuera de tu asignación operativa.
+                  </p>
+                </div>
+              </main>
+            );
+          }
+        } else if (authContext.role === 'TENANT_ADMIN') {
+          // Desarrolladora: Únicamente desarrollos de su tenant
+          if (row.development.tenantId !== authContext.tenantId) {
+            return (
+              <main className="flex min-h-screen items-center justify-center bg-slate-900 p-4 text-white">
+                <div className="max-w-md text-center">
+                  <p className="text-sm font-semibold uppercase tracking-widest text-rose-400">Acceso Restringido</p>
+                  <h1 className="mt-2 text-2xl font-bold">Desarrollo No Correspondiente</h1>
+                </div>
+              </main>
+            );
+          }
+        }
+      }
+
       // Consultar log de auditoría para fecha y método de pago
       const [auditRow] = await db
         .select()
@@ -117,32 +195,34 @@ export default async function ReciboFolioPage({
     console.warn('Advertencia DB al consultar recibo por folio:', error);
   }
 
-  // Fallback para recibos demo o si el folio inicia con REC-
+  // Fallback demo únicamente en desarrollo o cuando dev fallback está permitido
   if (!receiptData && (folio.startsWith('REC-') || folio.startsWith('rec-'))) {
-    receiptData = {
-      receiptFolio: folio.toUpperCase(),
-      amountPaid: '850.00',
-      verificationHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-      concept: 'Cuota de Mantenimiento Residencial',
-      dueDate: new Date().toISOString().slice(0, 10),
-      paymentMethod: 'TRANSFERENCIA',
-      referenceFolio: 'SPEI-87492048',
-      issuedAt: new Date().toLocaleDateString('es-MX', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      }),
-      unitNumber: '01',
-      clusterName: 'Senderos Mz 18 Lt 1',
-      developmentName: 'Los Héroes Tecámac',
-      locationCity: 'Tecámac',
-      locationState: 'Estado de México',
-      tenantTradeName: 'SADASI',
-      tenantLegalName: 'SADASI S.A. de C.V.',
-      tenantTaxId: 'SAD850101XYZ',
-      adminName: 'Administrador Local Senderos',
-      residentName: 'Residente Casa 01',
-    };
+    if (isDevFallbackAllowed() || !authContext || authContext.role !== 'RESIDENT_OWNER') {
+      receiptData = {
+        receiptFolio: folio.toUpperCase(),
+        amountPaid: '850.00',
+        verificationHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+        concept: 'Cuota de Mantenimiento Residencial',
+        dueDate: new Date().toISOString().slice(0, 10),
+        paymentMethod: 'TRANSFERENCIA',
+        referenceFolio: 'SPEI-87492048',
+        issuedAt: new Date().toLocaleDateString('es-MX', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+        }),
+        unitNumber: '01',
+        clusterName: 'Senderos Mz 18 Lt 1',
+        developmentName: 'Los Héroes Tecámac',
+        locationCity: 'Tecámac',
+        locationState: 'Estado de México',
+        tenantTradeName: 'SADASI',
+        tenantLegalName: 'SADASI S.A. de C.V.',
+        tenantTaxId: 'SAD850101XYZ',
+        adminName: 'Administrador Local Senderos',
+        residentName: 'Residente Casa 01',
+      };
+    }
   }
 
   if (!receiptData) {
