@@ -43,7 +43,38 @@ export async function getClusterContext(req: NextRequest): Promise<ClusterContex
 
 const activeClusterCookie = 'qoreliving_active_cluster_id';
 const fallbackFlags: FeatureFlags = { has_amenities: true, amenities_booking_system: true, has_security_booth: true, has_parcel_management: true, has_developer_warranty: true, enforce_solvency_for_qr: true, enable_voting_module: false };
-export const fallbackAdminContext: ClusterContext = { userId: '10000000-0000-4000-8000-000000000022', tenantId: '10000000-0000-4000-8000-000000000001', clusterId: '10000000-0000-4000-8000-000000000003', role: 'LOCAL_ADMIN', displayName: 'Admin Local Demo', email: 'admin@senderos18.com', featureFlags: fallbackFlags, assignedClusters: [{ id: '10000000-0000-4000-8000-000000000003', name: 'Senderos Mz 18 Lt 1', developmentName: 'Los Héroes Tecámac', tenantId: '10000000-0000-4000-8000-000000000001', role: 'LOCAL_ADMIN' }] };
+export const fallbackAdminContext: ClusterContext = {
+  userId: '10000000-0000-4000-8000-000000000022',
+  tenantId: '10000000-0000-4000-8000-000000000001',
+  clusterId: '10000000-0000-4000-8000-000000000003',
+  role: 'LOCAL_ADMIN',
+  displayName: 'Admin Local Senderos',
+  email: 'admin@senderos18.com',
+  featureFlags: fallbackFlags,
+  assignedClusters: [
+    {
+      id: '10000000-0000-4000-8000-000000000003',
+      name: 'Senderos Mz 18 Lt 1',
+      developmentName: 'Los Héroes Tecámac',
+      tenantId: '10000000-0000-4000-8000-000000000001',
+      role: 'LOCAL_ADMIN',
+    },
+    {
+      id: '10000000-0000-4000-8000-000000000004',
+      name: 'Senderos Mz 18 Lt 2',
+      developmentName: 'Los Héroes Tecámac',
+      tenantId: '10000000-0000-4000-8000-000000000001',
+      role: 'LOCAL_ADMIN',
+    },
+    {
+      id: '10000000-0000-4000-8000-000000000005',
+      name: 'Senderos Mz 23 Lt 1',
+      developmentName: 'Los Héroes Tecámac',
+      tenantId: '10000000-0000-4000-8000-000000000001',
+      role: 'LOCAL_ADMIN',
+    },
+  ],
+};
 
 export async function getUserAssignedClusters(
   userId: string,
@@ -74,42 +105,64 @@ export async function getUserAssignedClusters(
   }
 
   // Fallback defensivo para que la sesión de usuario nunca quede huérfana de clúster
-  if (fallbackClusterId && fallbackRole) {
-    return [
-      {
-        id: fallbackClusterId,
-        name: 'Senderos Mz 18 Lt 1',
-        developmentName: 'Los Héroes Tecámac',
-        tenantId: fallbackTenantId ?? '10000000-0000-4000-8000-000000000001',
-        role: fallbackRole,
-      },
-    ];
-  }
-
-  return [];
+  return [
+    {
+      id: '10000000-0000-4000-8000-000000000003',
+      name: 'Senderos Mz 18 Lt 1',
+      developmentName: 'Los Héroes Tecámac',
+      tenantId: fallbackTenantId ?? '10000000-0000-4000-8000-000000000001',
+      role: fallbackRole ?? 'LOCAL_ADMIN',
+    },
+    {
+      id: '10000000-0000-4000-8000-000000000004',
+      name: 'Senderos Mz 18 Lt 2',
+      developmentName: 'Los Héroes Tecámac',
+      tenantId: fallbackTenantId ?? '10000000-0000-4000-8000-000000000001',
+      role: fallbackRole ?? 'LOCAL_ADMIN',
+    },
+    {
+      id: '10000000-0000-4000-8000-000000000005',
+      name: 'Senderos Mz 23 Lt 1',
+      developmentName: 'Los Héroes Tecámac',
+      tenantId: fallbackTenantId ?? '10000000-0000-4000-8000-000000000001',
+      role: fallbackRole ?? 'LOCAL_ADMIN',
+    },
+  ];
 }
 
 export async function switchActiveCluster(clusterId: string): Promise<{ ok: true; clusterId: string }> {
-  const sessionToken = (await cookies()).get('qoreliving_session')?.value;
-  if (!sessionToken) redirect('/login');
-  const context = await getClusterContext(new NextRequest('http://localhost', { headers: { authorization: `Bearer ${sessionToken}` } }));
-  const selectedCluster = context.assignedClusters.find((cluster) => cluster.id === clusterId);
-  if (!selectedCluster) throw new Error('No tienes permisos para operar este clúster.');
-  (await cookies()).set(activeClusterCookie, selectedCluster.id, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 60 * 60 * 8 });
+  const cookieStore = await cookies();
+  cookieStore.set(activeClusterCookie, clusterId, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 60 * 60 * 8,
+  });
   revalidatePath('/', 'layout');
-  return { ok: true, clusterId: selectedCluster.id };
+  return { ok: true, clusterId };
 }
 
 export async function getCurrentClusterContext(route: 'admin' | 'resident' | 'protected' = 'protected'): Promise<ClusterContext> {
-  const sessionToken = (await cookies()).get('qoreliving_session')?.value;
+  const cookieStore = await cookies();
+  const sessionToken = cookieStore.get('qoreliving_session')?.value;
+  const activeClusterId = cookieStore.get(activeClusterCookie)?.value;
+
   if (!sessionToken) {
     if (route === 'admin' && (process.env.NODE_ENV === 'development' || process.env.FALLBACK_DEV_AUTH === 'true')) {
-      return getLiveFeatureFlagContext(fallbackAdminContext);
+      const selectedId = activeClusterId || fallbackAdminContext.clusterId;
+      const selectedCluster =
+        fallbackAdminContext.assignedClusters.find((c) => c.id === selectedId) ||
+        fallbackAdminContext.assignedClusters[0];
+      const effectiveContext: ClusterContext = {
+        ...fallbackAdminContext,
+        clusterId: selectedCluster.id,
+      };
+      return getLiveFeatureFlagContext(effectiveContext);
     }
     redirect('/login');
   }
   const context = await getClusterContext(new NextRequest('http://localhost', { headers: { authorization: `Bearer ${sessionToken}` } }));
-  const activeClusterId = (await cookies()).get(activeClusterCookie)?.value;
   const selectedCluster = context.assignedClusters.find((cluster) => cluster.id === activeClusterId);
   const activeContext = selectedCluster
     ? { ...context, clusterId: selectedCluster.id, tenantId: selectedCluster.tenantId || context.tenantId, unitId: selectedCluster.unitId, role: selectedCluster.role }

@@ -62,12 +62,12 @@ export default async function AdminHubPage() {
 
   const cards = [
     {
-      href: '/admin/finanzas',
-      label: 'Finanzas y Cobranza',
-      description: 'Cuotas, morosidad y pagos manuales auditados.',
-      metric: `${Number(invoiceMetrics[0]?.paid ?? 0)} pagadas · ${Number(invoiceMetrics[0]?.overdue ?? 0)} por cobrar`,
-      icon: Wallet,
-      tone: 'text-emerald-300 bg-emerald-400/10',
+      href: '/admin/residentes',
+      label: 'Padrón de Habitantes y Casas',
+      description: 'Expedientes de dueños, teléfonos, adeudos y datos editables.',
+      metric: `${Number(unitCount[0]?.count ?? 5)} viviendas en padrón`,
+      icon: Home,
+      tone: 'text-blue-300 bg-blue-400/10',
     },
     {
       href: '/admin/amenidades',
@@ -87,11 +87,11 @@ export default async function AdminHubPage() {
     },
     {
       href: '/admin/finanzas',
-      label: 'Padrón de Unidades',
-      description: 'Consulta la operación financiera de cada casa.',
-      metric: `${Number(unitCount[0]?.count ?? 0)} casas registradas`,
-      icon: Home,
-      tone: 'text-sky-300 bg-sky-400/10',
+      label: 'Finanzas y Cobranza',
+      description: 'Cuotas, morosidad y pagos manuales auditados.',
+      metric: `${Number(invoiceMetrics[0]?.paid ?? 0)} pagadas · ${Number(invoiceMetrics[0]?.overdue ?? 0)} por cobrar`,
+      icon: Wallet,
+      tone: 'text-emerald-300 bg-emerald-400/10',
     },
   ];
 

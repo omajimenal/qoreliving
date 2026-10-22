@@ -1,17 +1,766 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
-import { QRCodeSVG } from 'qrcode.react';
-import { createVisitorPass } from './qr';
+import {
+  Car,
+  Check,
+  Clock,
+  Copy,
+  Download,
+  ExternalLink,
+  Home,
+  Info,
+  QrCode,
+  RotateCcw,
+  Share2,
+  ShieldCheck,
+  User,
+  UserCheck,
+} from 'lucide-react';
+import { QRCodeCanvas } from 'qrcode.react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { createVisitorPass, type VisitorPassResult } from './qr';
 
-export function VisitorPassForm({ unitId }: { unitId: string }) {
-  const [pass, setPass] = useState<{ token: string; visitorName: string; validUntil: string } | null>(null);
+function getLocalNowString(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const year = d.getFullYear();
+  const month = pad(d.getMonth() + 1);
+  const day = pad(d.getDate());
+  const hours = pad(d.getHours());
+  const minutes = pad(d.getMinutes());
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
+function formatDisplayDate(dateIso: string): string {
+  try {
+    const d = new Date(dateIso);
+    return d.toLocaleString('es-MX', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+  } catch {
+    return dateIso;
+  }
+}
+
+interface VisitorPassFormProps {
+  unitId: string;
+  defaultUnitNumber?: string;
+  defaultClusterName?: string;
+  defaultDevelopmentName?: string;
+  defaultHostName?: string;
+}
+
+export function VisitorPassForm({
+  unitId,
+  defaultUnitNumber = 'Casa 01',
+  defaultClusterName = 'Senderos Mz 18 Lt 1',
+  defaultDevelopmentName = 'Los Héroes Tecámac',
+  defaultHostName = 'Omar Jiménez',
+}: VisitorPassFormProps) {
+  const [visitorName, setVisitorName] = useState('');
+  const [accessType, setAccessType] = useState<'PEDESTRIAN' | 'VEHICLE'>('PEDESTRIAN');
+  const [vehiclePlates, setVehiclePlates] = useState('');
+  const [validFrom, setValidFrom] = useState(getLocalNowString());
+  const [validUntil, setValidUntil] = useState('');
+
+  const [pass, setPass] = useState<VisitorPassResult | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError('');
-    const form = new FormData(event.currentTarget);
-    try { const result = await createVisitorPass({ unitId, visitorName: String(form.get('visitorName')), vehiclePlates: String(form.get('vehiclePlates') ?? ''), accessType: String(form.get('accessType')) as 'PEDESTRIAN' | 'VEHICLE', validFrom: String(form.get('validFrom')), validUntil: String(form.get('validUntil')) }); setPass(result); } catch (nextError) { setError(nextError instanceof Error ? nextError.message : 'No fue posible generar el pase.'); } finally { setBusy(false); }
+  const [copied, setCopied] = useState(false);
+  const [imageNotice, setImageNotice] = useState(false);
+
+  function renderPassCanvas(currentPass: VisitorPassResult): HTMLCanvasElement | null {
+    const qrCanvas = document.getElementById('visitor-pass-qr-canvas') as HTMLCanvasElement | null;
+    if (!qrCanvas) return null;
+
+    const canvas = document.createElement('canvas');
+    const width = 800;
+    const height = 1120;
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    // Card background
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, width, height);
+
+    // Border
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(20, 20, width - 40, height - 40);
+
+    // Header gradient banner
+    const grad = ctx.createLinearGradient(20, 20, width - 20, 160);
+    grad.addColorStop(0, '#0F172A');
+    grad.addColorStop(1, '#1E293B');
+    ctx.fillStyle = grad;
+    ctx.fillRect(20, 20, width - 40, 150);
+
+    // Brand tag
+    ctx.fillStyle = '#38BDF8';
+    ctx.font = 'bold 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('QORELIVING · CONTROL DE ACCESOS', 50, 65);
+
+    // Pass title
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('PASE DIGITAL DE VISITANTE', 50, 105);
+
+    // Fraccionamiento subtitle
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = '16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText(`${currentPass.developmentName} · ${currentPass.clusterName}`, 50, 138);
+
+    // Authorization badge
+    ctx.fillStyle = '#ECFDF5';
+    ctx.beginPath();
+    ctx.roundRect(width - 235, 55, 185, 42, 21);
+    ctx.fill();
+    ctx.strokeStyle = '#10B981';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#065F46';
+    ctx.font = 'bold 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('✓ AUTORIZADO', width - 142, 81);
+    ctx.textAlign = 'left';
+
+    // Visitor Label & Name
+    ctx.fillStyle = '#64748B';
+    ctx.font = 'bold 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('NOMBRE DEL VISITANTE', 50, 220);
+
+    ctx.fillStyle = '#0F172A';
+    ctx.font = 'bold 32px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText(currentPass.visitorName.toUpperCase(), 50, 260);
+
+    // Divider line
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(50, 285);
+    ctx.lineTo(width - 50, 285);
+    ctx.stroke();
+
+    // Key details: Unit and Host
+    ctx.fillStyle = '#64748B';
+    ctx.font = 'bold 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('DIRECCIÓN QUE VISITA', 50, 325);
+    ctx.fillText('A QUIEN VISITA (ANFITRIÓN)', 430, 325);
+
+    ctx.fillStyle = '#0F172A';
+    ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText(currentPass.unitNumber, 50, 355);
+    ctx.fillText(currentPass.hostName, 430, 355);
+
+    // Access Type & Vehicle Plates
+    ctx.fillStyle = '#64748B';
+    ctx.font = 'bold 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('TIPO DE ACCESO', 50, 410);
+    if (currentPass.accessType === 'VEHICLE') {
+      ctx.fillText('PLACAS REGISTRADAS', 430, 410);
+    }
+
+    ctx.fillStyle = '#0F172A';
+    ctx.font = 'bold 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText(currentPass.accessType === 'VEHICLE' ? '🚗 Vehicular' : '🚶 Peatonal', 50, 440);
+    if (currentPass.accessType === 'VEHICLE') {
+      ctx.fillText(currentPass.vehiclePlates || 'N/A', 430, 440);
+    }
+
+    // Validity range
+    ctx.fillStyle = '#64748B';
+    ctx.font = 'bold 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('PERIODO DE VIGENCIA', 50, 495);
+
+    ctx.fillStyle = '#0F172A';
+    ctx.font = '16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText(
+      `Desde: ${formatDisplayDate(currentPass.validFrom)}   |   Hasta: ${formatDisplayDate(currentPass.validUntil)}`,
+      50,
+      525
+    );
+
+    // QR Box background
+    const boxSize = 340;
+    const boxX = (width - boxSize) / 2;
+    const boxY = 560;
+    ctx.fillStyle = '#F8FAFC';
+    ctx.beginPath();
+    ctx.roundRect(boxX, boxY, boxSize, boxSize, 24);
+    ctx.fill();
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // QR Image
+    const qrSize = 290;
+    const qrX = (width - qrSize) / 2;
+    const qrY = boxY + (boxSize - qrSize) / 2;
+    ctx.drawImage(qrCanvas, qrX, qrY, qrSize, qrSize);
+
+    // Instructions
+    ctx.fillStyle = '#0F172A';
+    ctx.font = 'bold 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Muestra este código QR al personal de seguridad en caseta', width / 2, 940);
+
+    ctx.fillStyle = '#64748B';
+    ctx.font = '15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('Válido para un único registro de entrada a la privada', width / 2, 970);
+
+    // Footer notice
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = '13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillText(`QoreLiving Residencial  ·  Pase #${currentPass.passId}`, width / 2, 1040);
+
+    return canvas;
   }
-  return <div className="grid gap-6 md:grid-cols-2"><form onSubmit={submit} className="space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-6"><label className="block text-sm text-slate-300">Nombre del visitante<input required name="visitorName" className="mt-1 w-full rounded-lg bg-slate-800 p-3" maxLength={120} /></label><label className="block text-sm text-slate-300">Tipo de acceso<select name="accessType" className="mt-1 w-full rounded-lg bg-slate-800 p-3"><option value="PEDESTRIAN">Peatonal</option><option value="VEHICLE">Vehicular</option></select></label><label className="block text-sm text-slate-300">Placas<input name="vehiclePlates" className="mt-1 w-full rounded-lg bg-slate-800 p-3 uppercase" maxLength={15} /></label><div className="grid gap-3 sm:grid-cols-2"><label className="text-sm text-slate-300">Desde<input required name="validFrom" type="datetime-local" className="mt-1 w-full rounded-lg bg-slate-800 p-3" /></label><label className="text-sm text-slate-300">Hasta<input required name="validUntil" type="datetime-local" className="mt-1 w-full rounded-lg bg-slate-800 p-3" /></label></div>{error && <p className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">{error}</p>}<button disabled={busy} className="w-full rounded-lg bg-sky-500 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50">{busy ? 'Generando…' : 'Generar pase de invitado'}</button></form>{pass && <section className="rounded-2xl border border-emerald-500/30 bg-slate-900 p-6 text-center"><h2 className="text-xl font-semibold text-emerald-300">Pase listo para compartir</h2><p className="mt-2 text-slate-300">{pass.visitorName}</p><div className="mx-auto mt-5 w-fit rounded-xl bg-white p-4"><QRCodeSVG value={pass.token} size={210} includeMargin /></div><p className="mt-4 text-xs text-slate-400">Válido hasta {new Date(pass.validUntil).toLocaleString('es-MX')}</p><button type="button" onClick={() => navigator.clipboard.writeText(pass.token)} className="mt-4 rounded-lg border border-slate-600 px-4 py-2 text-sm hover:border-sky-400">Copiar token</button></section>}</div>;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    setImageNotice(false);
+
+    try {
+      const result = await createVisitorPass({
+        unitId,
+        visitorName,
+        vehiclePlates: accessType === 'VEHICLE' ? vehiclePlates : undefined,
+        accessType,
+        validFrom,
+        validUntil: validUntil.trim() ? validUntil : undefined,
+      });
+      setPass(result);
+    } catch (nextError) {
+      setError(
+        nextError instanceof Error
+          ? nextError.message
+          : 'No fue posible generar el pase de visita.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function downloadPassImage() {
+    if (!pass) return;
+    const canvas = renderPassCanvas(pass);
+    if (!canvas) return;
+
+    const link = document.createElement('a');
+    link.download = `Pase-Acceso-${pass.visitorName.trim().replace(/\s+/g, '_')}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+
+  async function shareWhatsApp() {
+    if (!pass) return;
+
+    const canvas = renderPassCanvas(pass);
+    const platesText =
+      pass.accessType === 'VEHICLE' && pass.vehiclePlates
+        ? `\n🚘 *Placas:* ${pass.vehiclePlates}`
+        : '';
+
+    // Enlace público al pase digital (con token para visualización instantánea)
+    const passUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/pases/${pass.passId}?t=${encodeURIComponent(pass.token)}`
+        : '';
+
+    const text =
+      `*Pase de Acceso - QoreLiving*\n` +
+      `¡Hola ${pass.visitorName}! Te comparto tu pase digital para ingresar a *${pass.clusterName}* (${pass.developmentName}):\n\n` +
+      `📍 *Destino:* ${pass.unitNumber}\n` +
+      `👤 *Anfitrión:* ${pass.hostName}\n` +
+      `🚶 *Tipo de acceso:* ${pass.accessType === 'VEHICLE' ? 'Vehicular' : 'Peatonal'}${platesText}\n` +
+      `⏰ *Válido hasta:* ${formatDisplayDate(pass.validUntil)}\n\n` +
+      `📲 *Abre tu pase digital y código QR aquí:*\n${passUrl}\n\n` +
+      `_Muestra la imagen descargada o el enlace al personal de seguridad en caseta._`;
+
+    if (canvas) {
+      try {
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, 'image/png')
+        );
+
+        if (blob) {
+          const file = new File(
+            [blob],
+            `Pase-Acceso-${pass.visitorName.trim().replace(/\s+/g, '_')}.png`,
+            { type: 'image/png' }
+          );
+
+          // 1. En móviles (iOS / Android) que soportan compartir archivos:
+          // Abre directamente la hoja del sistema compartiendo la imagen adjunta + texto
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: 'Pase de Acceso - QoreLiving',
+              text,
+              files: [file],
+            });
+            return;
+          }
+
+          // 2. En escritorio / WhatsApp Web (donde el navegador no permite inyectar archivos vía URL):
+          // Copiamos la imagen al portapapeles para que baste con pulsar Ctrl+V / Cmd+V
+          if (navigator.clipboard && window.ClipboardItem) {
+            try {
+              await navigator.clipboard.write([
+                new ClipboardItem({ 'image/png': blob }),
+              ]);
+            } catch {}
+          }
+
+          // Descargamos la imagen automáticamente
+          downloadPassImage();
+          setImageNotice(true);
+        }
+      } catch (err) {
+        console.warn('Share error:', err);
+      }
+    }
+
+    // Abre WhatsApp con el texto y el enlace directo al pase QR
+    const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank');
+  }
+
+  function copyToken() {
+    if (!pass) return;
+    navigator.clipboard.writeText(pass.token);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  }
+
+  function resetForm() {
+    setPass(null);
+    setVisitorName('');
+    setVehiclePlates('');
+    setAccessType('PEDESTRIAN');
+    setValidFrom(getLocalNowString());
+    setValidUntil('');
+    setError('');
+    setImageNotice(false);
+  }
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-12">
+      {/* Columna Izquierda: Formulario Dinámico */}
+      <section className="lg:col-span-6 xl:col-span-5">
+        <Card className="rounded-3xl border border-slate-200/80 bg-white shadow-sm">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-xl font-bold tracking-tight text-slate-900">
+              Datos de la visita
+            </CardTitle>
+            <p className="text-sm text-slate-500">
+              Genera la autorización para tu invitado en{' '}
+              <span className="font-semibold text-slate-700">{defaultUnitNumber}</span>.
+            </p>
+          </CardHeader>
+
+          <CardContent>
+            <form onSubmit={submit} className="space-y-5">
+              {/* Nombre del visitante */}
+              <div>
+                <label
+                  htmlFor="visitorName"
+                  className="block text-sm font-semibold text-slate-800"
+                >
+                  Nombre del visitante <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative mt-1.5">
+                  <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                    <User size={18} />
+                  </div>
+                  <input
+                    id="visitorName"
+                    name="visitorName"
+                    required
+                    value={visitorName}
+                    onChange={(e) => setVisitorName(e.target.value)}
+                    placeholder="Ej. Maria Mirel Mendez"
+                    maxLength={120}
+                    className="h-11 w-full rounded-2xl border border-slate-200/90 bg-white pl-10 pr-4 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20"
+                  />
+                </div>
+              </div>
+
+              {/* Tipo de acceso dinámico */}
+              <div>
+                <label
+                  htmlFor="accessType"
+                  className="block text-sm font-semibold text-slate-800"
+                >
+                  Tipo de acceso <span className="text-rose-500">*</span>
+                </label>
+                <div className="mt-1.5 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAccessType('PEDESTRIAN')}
+                    className={`flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border p-2.5 text-sm font-medium transition ${
+                      accessType === 'PEDESTRIAN'
+                        ? 'border-[#0284C7] bg-sky-50/70 text-[#0284C7] shadow-sm'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <UserCheck size={18} />
+                    <span>Peatonal</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setAccessType('VEHICLE')}
+                    className={`flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border p-2.5 text-sm font-medium transition ${
+                      accessType === 'VEHICLE'
+                        ? 'border-[#0284C7] bg-sky-50/70 text-[#0284C7] shadow-sm'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Car size={18} />
+                    <span>Vehicular</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Placas: Dinámico - Sólo si es Vehicular */}
+              {accessType === 'VEHICLE' && (
+                <div className="rounded-2xl border border-sky-100 bg-sky-50/40 p-3.5 transition">
+                  <label
+                    htmlFor="vehiclePlates"
+                    className="block text-sm font-semibold text-slate-800"
+                  >
+                    Placas del vehículo <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative mt-1.5">
+                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                      <Car size={18} />
+                    </div>
+                    <input
+                      id="vehiclePlates"
+                      name="vehiclePlates"
+                      required={accessType === 'VEHICLE'}
+                      value={vehiclePlates}
+                      onChange={(e) => setVehiclePlates(e.target.value.toUpperCase())}
+                      placeholder="Ej. PBS-6921"
+                      maxLength={15}
+                      className="h-11 w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-4 text-sm uppercase text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20"
+                    />
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Obligatorio para vehículos para agilizar el acceso en caseta.
+                  </p>
+                </div>
+              )}
+
+              {/* Rango de Tiempo: Desde (obligatorio) y Hasta (opcional / removible) */}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="validFrom"
+                    className="block text-sm font-semibold text-slate-800"
+                  >
+                    Desde <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    id="validFrom"
+                    name="validFrom"
+                    type="datetime-local"
+                    required
+                    value={validFrom}
+                    onChange={(e) => setValidFrom(e.target.value)}
+                    className="mt-1.5 h-11 w-full rounded-2xl border border-slate-200 bg-white px-3 text-sm text-slate-900 shadow-sm transition focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20"
+                  />
+                  <p className="mt-1 text-[11px] text-slate-400">Inicio de vigencia.</p>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="validUntil"
+                      className="block text-sm font-semibold text-slate-800"
+                    >
+                      Hasta <span className="text-xs font-normal text-slate-400">(Opcional)</span>
+                    </label>
+                    {validUntil && (
+                      <button
+                        type="button"
+                        onClick={() => setValidUntil('')}
+                        className="text-xs font-medium text-rose-500 hover:underline"
+                      >
+                        Remover
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    id="validUntil"
+                    name="validUntil"
+                    type="datetime-local"
+                    value={validUntil}
+                    onChange={(e) => setValidUntil(e.target.value)}
+                    className="mt-1.5 h-11 w-full rounded-2xl border border-slate-200 bg-white px-3 text-sm text-slate-900 shadow-sm transition focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20"
+                  />
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    {validUntil ? 'Expiración fijada.' : 'Por defecto 24 horas.'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Error feedback */}
+              {error && (
+                <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-sm font-medium text-rose-700">
+                  {error}
+                </div>
+              )}
+
+              {/* Submit CTA */}
+              <Button
+                type="submit"
+                disabled={busy}
+                className="h-12 w-full rounded-2xl bg-[#0284C7] text-base font-semibold text-white shadow-md shadow-sky-500/20 transition hover:bg-[#0369A1] active:scale-[0.99] disabled:opacity-50"
+              >
+                {busy ? (
+                  <span className="flex items-center gap-2">
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    Generando pase...
+                  </span>
+                ) : (
+                  'Generar pase de invitado'
+                )}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </section>
+
+      {/* Columna Derecha: Pase Personalizado y Descargable */}
+      <section className="lg:col-span-6 xl:col-span-7">
+        {pass ? (
+          <div className="space-y-4">
+            {/* Aviso especial cuando se comparte por WhatsApp en escritorio */}
+            {imageNotice && (
+              <div className="rounded-3xl border border-emerald-200 bg-emerald-50/95 p-4 text-emerald-950 shadow-sm animate-in fade-in">
+                <div className="flex items-start gap-3">
+                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-emerald-600 text-white shadow-sm">
+                    <Check size={20} />
+                  </div>
+                  <div className="text-sm">
+                    <p className="font-bold text-emerald-950">
+                      ¡Imagen copiada al portapapeles y descargada!
+                    </p>
+                    <p className="mt-0.5 text-xs text-emerald-800 leading-relaxed">
+                      Por políticas de seguridad web, WhatsApp no permite que los sitios web adjunten imágenes automáticamente.
+                      <strong> Para enviar la imagen a tu invitado:</strong>
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                      <span className="inline-flex items-center gap-1 rounded-xl bg-white px-2.5 py-1 font-semibold text-emerald-900 border border-emerald-300 shadow-xs">
+                        1. En el chat de WhatsApp presiona <kbd className="font-mono">Ctrl + V</kbd> (o <kbd className="font-mono">Cmd + V</kbd>)
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-xl bg-white px-2.5 py-1 font-semibold text-emerald-900 border border-emerald-300 shadow-xs">
+                        2. O arrastra la imagen descargada
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Tarjeta del Pase Personalizado */}
+            <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-lg transition-all">
+              {/* Header con gradiente elegante */}
+              <div className="relative bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-6 text-white">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-sky-400">
+                      QoreLiving · Control de Acceso
+                    </span>
+                    <h2 className="mt-1 text-xl font-bold tracking-tight text-white md:text-2xl">
+                      Pase Digital de Visitante
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-300">
+                      {pass.developmentName} · {pass.clusterName}
+                    </p>
+                  </div>
+                  <Badge className="border-emerald-400/40 bg-emerald-500/20 text-emerald-300 backdrop-blur-sm">
+                    <ShieldCheck size={14} className="mr-1" />
+                    Autorizado
+                  </Badge>
+                </div>
+              </div>
+
+              {/* Cuerpo del Pase con información personalizada */}
+              <div className="p-6">
+                {/* Visitante */}
+                <div className="mb-5 pb-4 border-b border-slate-100">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    Visitante Autorizado
+                  </p>
+                  <p className="mt-1 text-2xl font-bold text-slate-900">
+                    {pass.visitorName}
+                  </p>
+                </div>
+
+                {/* Grid con Dirección, Anfitrión y Acceso */}
+                <div className="grid grid-cols-2 gap-4 pb-5 border-b border-slate-100 text-sm">
+                  <div>
+                    <span className="flex items-center gap-1.5 text-xs font-medium text-slate-400">
+                      <Home size={14} /> Dirección que visita
+                    </span>
+                    <p className="mt-1 font-semibold text-slate-900">{pass.unitNumber}</p>
+                  </div>
+
+                  <div>
+                    <span className="flex items-center gap-1.5 text-xs font-medium text-slate-400">
+                      <User size={14} /> Anfitrión que autoriza
+                    </span>
+                    <p className="mt-1 font-semibold text-slate-900">{pass.hostName}</p>
+                  </div>
+
+                  <div>
+                    <span className="flex items-center gap-1.5 text-xs font-medium text-slate-400">
+                      {pass.accessType === 'VEHICLE' ? <Car size={14} /> : <UserCheck size={14} />}
+                      Tipo de acceso
+                    </span>
+                    <p className="mt-1 font-semibold text-slate-900">
+                      {pass.accessType === 'VEHICLE' ? 'Vehicular' : 'Peatonal'}
+                      {pass.accessType === 'VEHICLE' && pass.vehiclePlates && (
+                        <span className="ml-1 text-xs text-sky-600 font-mono">
+                          ({pass.vehiclePlates})
+                        </span>
+                      )}
+                    </p>
+                  </div>
+
+                  <div>
+                    <span className="flex items-center gap-1.5 text-xs font-medium text-slate-400">
+                      <Clock size={14} /> Válido hasta
+                    </span>
+                    <p className="mt-1 font-semibold text-slate-900">
+                      {formatDisplayDate(pass.validUntil)}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Contenedor del Código QR */}
+                <div className="my-6 flex flex-col items-center justify-center text-center">
+                  <div className="rounded-3xl border-2 border-slate-100 bg-white p-4 shadow-sm">
+                    <QRCodeCanvas
+                      id="visitor-pass-qr-canvas"
+                      value={pass.token}
+                      size={220}
+                      level="M"
+                      includeMargin
+                    />
+                  </div>
+
+                  <p className="mt-4 text-xs font-medium text-slate-600">
+                    Muestra este código al personal de seguridad en caseta
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-400">
+                    Vigencia: {formatDisplayDate(pass.validFrom)} – {formatDisplayDate(pass.validUntil)}
+                  </p>
+                </div>
+
+                {/* Acciones para Compartir y Descargar */}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Button
+                    type="button"
+                    onClick={downloadPassImage}
+                    className="h-12 w-full rounded-2xl bg-emerald-600 text-white font-semibold shadow-sm hover:bg-emerald-700 active:scale-[0.99]"
+                  >
+                    <Download size={18} className="mr-2" />
+                    Descargar Pase (PNG)
+                  </Button>
+
+                  <Button
+                    type="button"
+                    onClick={shareWhatsApp}
+                    variant="outline"
+                    className="h-12 w-full rounded-2xl border-slate-200 text-slate-700 font-semibold hover:border-emerald-400 hover:bg-emerald-50/50 hover:text-emerald-800"
+                  >
+                    <Share2 size={18} className="mr-2 text-emerald-600" />
+                    Compartir por WhatsApp
+                  </Button>
+                </div>
+
+                {/* Enlace directo para abrir el pase digital en el navegador */}
+                <div className="mt-4 text-center">
+                  <a
+                    href={`/pases/${pass.passId}?t=${encodeURIComponent(pass.token)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs text-[#0284C7] hover:underline font-medium"
+                  >
+                    <ExternalLink size={13} />
+                    Ver pase digital en pestaña nueva (enlace para el invitado)
+                  </a>
+                </div>
+
+                <div className="mt-3 flex items-center justify-between pt-3 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={copyToken}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 transition"
+                  >
+                    {copied ? (
+                      <>
+                        <Check size={14} className="text-emerald-600" />
+                        <span className="text-emerald-600">¡Token copiado!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={14} />
+                        <span>Copiar token de acceso</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={resetForm}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-sky-600 transition"
+                  >
+                    <RotateCcw size={14} />
+                    <span>Crear otro pase</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* Placeholder de preview mientras el residente llena el formulario */
+          <div className="flex h-full min-h-[420px] flex-col items-center justify-center rounded-3xl border-2 border-dashed border-slate-200/90 bg-white/60 p-8 text-center">
+            <div className="grid h-16 w-16 place-items-center rounded-3xl bg-sky-50 text-[#0284C7] shadow-sm">
+              <QrCode size={32} />
+            </div>
+            <h3 className="mt-4 text-base font-bold text-slate-800">
+              Pase digital listo para generar
+            </h3>
+            <p className="mt-2 max-w-sm text-sm text-slate-500">
+              Completa los datos del visitante a la izquierda. Se generará un pase personalizado con código QR que podrás descargar o enviar por WhatsApp a tu invitado para mostrar a seguridad.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-400">
+              <span className="rounded-full bg-slate-100 px-3 py-1">
+                📍 {defaultDevelopmentName}
+              </span>
+              <span className="rounded-full bg-slate-100 px-3 py-1">
+                🏠 {defaultUnitNumber}
+              </span>
+              <span className="rounded-full bg-slate-100 px-3 py-1">
+                👤 {defaultHostName}
+              </span>
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  );
 }

@@ -1,0 +1,475 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Calendar as CalendarIcon,
+  Clock,
+  Home,
+  User,
+  CheckCircle2,
+  XCircle,
+  AlertTriangle,
+  Info,
+  Sparkles,
+} from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { reviewBooking, type BookingWithDetails } from './actions';
+
+const MONTH_NAMES = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+];
+
+const DAY_NAMES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
+function getAmenityColor(category: string, name: string) {
+  const lower = name.toLowerCase();
+  if (category === 'CLUBHOUSE' || lower.includes('club')) {
+    return {
+      bg: 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100',
+      dot: 'bg-rose-500',
+      badge: 'border-rose-200 bg-rose-50 text-rose-700',
+      border: 'border-rose-500',
+      label: 'Casa Club',
+    };
+  }
+  if (category === 'GRILL' || lower.includes('asador')) {
+    return {
+      bg: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100',
+      dot: 'bg-emerald-500',
+      badge: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+      border: 'border-emerald-500',
+      label: 'Asadores',
+    };
+  }
+  if (category === 'POOL' || lower.includes('alberca')) {
+    return {
+      bg: 'bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100',
+      dot: 'bg-sky-500',
+      badge: 'border-sky-200 bg-sky-50 text-sky-700',
+      border: 'border-sky-500',
+      label: 'Alberca',
+    };
+  }
+  return {
+    bg: 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100',
+    dot: 'bg-amber-500',
+    badge: 'border-amber-200 bg-amber-50 text-amber-700',
+    border: 'border-amber-500',
+    label: name,
+  };
+}
+
+export function AmenitiesCalendar({
+  bookings,
+}: {
+  bookings: BookingWithDetails[];
+}) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
+  // Fecha visible (default: Octubre 2026)
+  const [currentYear, setCurrentYear] = useState(2026);
+  const [currentMonth, setCurrentMonth] = useState(9); // 0-indexed: 9 = Octubre
+  const [selectedBooking, setSelectedBooking] = useState<BookingWithDetails | null>(null);
+  const [selectedDateBookings, setSelectedDateBookings] = useState<{
+    dateStr: string;
+    items: BookingWithDetails[];
+  } | null>(null);
+
+  // Navegar meses
+  const handlePrevMonth = () => {
+    if (currentMonth === 0) {
+      setCurrentMonth(11);
+      setCurrentYear((y) => y - 1);
+    } else {
+      setCurrentMonth((m) => m - 1);
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (currentMonth === 11) {
+      setCurrentMonth(0);
+      setCurrentYear((y) => y + 1);
+    } else {
+      setCurrentMonth((m) => m + 1);
+    }
+  };
+
+  const handleToday = () => {
+    setCurrentMonth(9); // Octubre 2026 en entorno de pruebas
+    setCurrentYear(2026);
+  };
+
+  // Cálculos de días en el mes
+  const firstDayOfMonth = new Date(currentYear, currentMonth, 1);
+  // Ajuste a Lunes = 0, Domingo = 6
+  let startingDayOfWeek = firstDayOfMonth.getDay() - 1;
+  if (startingDayOfWeek === -1) startingDayOfWeek = 6;
+
+  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+  // Mapear reservaciones por fecha en formato YYYY-MM-DD
+  const bookingsByDate: Record<string, BookingWithDetails[]> = {};
+  for (const b of bookings) {
+    if (!bookingsByDate[b.bookingDate]) {
+      bookingsByDate[b.bookingDate] = [];
+    }
+    bookingsByDate[b.bookingDate].push(b);
+  }
+
+  const handleDecision = (bookingId: string, decision: 'APPROVE' | 'REJECT') => {
+    startTransition(async () => {
+      await reviewBooking(bookingId, decision);
+      setSelectedBooking(null);
+      router.refresh();
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* HEADER DE CONTROL Y LEYENDA */}
+      <div className="flex flex-col gap-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={handlePrevMonth}
+            className="min-h-[44px] min-w-[44px] rounded-xl border-slate-200"
+            aria-label="Mes anterior"
+          >
+            <ChevronLeft size={18} />
+          </Button>
+
+          <h2 className="text-xl font-extrabold text-slate-900 sm:text-2xl min-w-[190px] text-center">
+            {MONTH_NAMES[currentMonth]} {currentYear}
+          </h2>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={handleNextMonth}
+            className="min-h-[44px] min-w-[44px] rounded-xl border-slate-200"
+            aria-label="Mes siguiente"
+          >
+            <ChevronRight size={18} />
+          </Button>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={handleToday}
+            className="min-h-[44px] rounded-xl text-xs font-semibold text-blue-700 hover:bg-blue-50"
+          >
+            Mes actual
+          </Button>
+        </div>
+
+        {/* LEYENDA VISUAL */}
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-semibold text-slate-500 mr-1">Activos:</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 font-semibold text-rose-700">
+            <span className="h-2 w-2 rounded-full bg-rose-500" /> Casa Club
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-semibold text-emerald-700">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" /> Asadores
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 font-semibold text-sky-700">
+            <span className="h-2 w-2 rounded-full bg-sky-500" /> Alberca
+          </span>
+        </div>
+      </div>
+
+      {/* CUADRÍCULA DEL CALENDARIO */}
+      <Card className="rounded-3xl border-slate-200/80 bg-white p-4 shadow-sm overflow-hidden">
+        {/* ENCABEZADOS DE DÍA */}
+        <div className="grid grid-cols-7 gap-1 border-b border-slate-100 pb-3 text-center">
+          {DAY_NAMES.map((day) => (
+            <div key={day} className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              {day}
+            </div>
+          ))}
+        </div>
+
+        {/* DÍAS DEL MES */}
+        <div className="grid grid-cols-7 gap-1.5 pt-3">
+          {/* Celdas vacías previas */}
+          {Array.from({ length: startingDayOfWeek }).map((_, i) => (
+            <div
+              key={`empty-${i}`}
+              className="min-h-[90px] rounded-2xl bg-slate-50/40 p-2 sm:min-h-[110px]"
+            />
+          ))}
+
+          {/* Días activos */}
+          {Array.from({ length: daysInMonth }).map((_, i) => {
+            const dayNum = i + 1;
+            const monthStr = String(currentMonth + 1).padStart(2, '0');
+            const dayStr = String(dayNum).padStart(2, '0');
+            const dateStr = `${currentYear}-${monthStr}-${dayStr}`;
+            const dayBookings = bookingsByDate[dateStr] || [];
+
+            const isToday =
+              currentYear === 2026 && currentMonth === 9 && dayNum === 21;
+
+            return (
+              <div
+                key={dateStr}
+                onClick={() => {
+                  if (dayBookings.length > 0) {
+                    if (dayBookings.length === 1) {
+                      setSelectedBooking(dayBookings[0]);
+                    } else {
+                      setSelectedDateBookings({ dateStr, items: dayBookings });
+                    }
+                  }
+                }}
+                className={`group flex min-h-[90px] flex-col rounded-2xl border p-2 transition sm:min-h-[115px] ${
+                  dayBookings.length > 0
+                    ? 'border-slate-200/90 bg-white hover:border-blue-300 hover:shadow-xs cursor-pointer'
+                    : 'border-slate-100 bg-white/70'
+                } ${isToday ? 'ring-2 ring-blue-500/30' : ''}`}
+              >
+                <div className="flex items-center justify-between">
+                  <span
+                    className={`inline-grid h-6 w-6 place-items-center rounded-full text-xs font-bold ${
+                      isToday
+                        ? 'bg-blue-600 text-white'
+                        : dayBookings.length > 0
+                        ? 'text-slate-900 font-extrabold'
+                        : 'text-slate-400'
+                    }`}
+                  >
+                    {dayNum}
+                  </span>
+
+                  {dayBookings.length > 0 && (
+                    <span className="hidden text-[10px] font-semibold text-slate-400 sm:inline">
+                      {dayBookings.length} {dayBookings.length === 1 ? 'evento' : 'eventos'}
+                    </span>
+                  )}
+                </div>
+
+                {/* EVENTOS PINTADOS EN VIVO */}
+                <div className="mt-1.5 flex flex-col gap-1 overflow-y-auto">
+                  {dayBookings.map((b) => {
+                    const color = getAmenityColor(b.amenityCategory, b.amenityName);
+                    const isPendingApproval = b.status === 'PENDING_APPROVAL';
+
+                    return (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedBooking(b);
+                        }}
+                        className={`flex items-center gap-1.5 rounded-xl border px-2 py-1 text-left text-[11px] font-semibold transition ${color.bg} ${
+                          isPendingApproval ? 'border-dashed' : ''
+                        }`}
+                        title={`${b.amenityName} · ${b.unitNumber} (${b.startTime}-${b.endTime})`}
+                      >
+                        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${color.dot}`} />
+                        <span className="truncate">
+                          {color.label} · {b.unitNumber}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      {/* MODAL DE DETALLE DE RESERVACIÓN */}
+      {selectedBooking && (
+        <Dialog open={!!selectedBooking} onOpenChange={() => setSelectedBooking(null)}>
+          <DialogContent className="max-w-md rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xl">
+            {(() => {
+              const color = getAmenityColor(
+                selectedBooking.amenityCategory,
+                selectedBooking.amenityName
+              );
+              const isPendingApproval = selectedBooking.status === 'PENDING_APPROVAL';
+
+              return (
+                <>
+                  <DialogHeader className="text-left">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`grid h-12 w-12 place-items-center rounded-2xl text-white ${color.dot}`}
+                      >
+                        <Sparkles size={22} />
+                      </span>
+                      <div>
+                        <DialogTitle className="text-lg font-bold text-slate-900">
+                          {selectedBooking.amenityName}
+                        </DialogTitle>
+                        <DialogDescription className="text-xs text-slate-500">
+                          Reservada por {selectedBooking.unitNumber} · {selectedBooking.residentName}
+                        </DialogDescription>
+                      </div>
+                    </div>
+                  </DialogHeader>
+
+                  <div className="space-y-4 py-2">
+                    <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-slate-400">Estado de la reserva</span>
+                        <Badge
+                          variant="outline"
+                          className={
+                            isPendingApproval
+                              ? 'border-amber-200 bg-amber-50 text-amber-700 font-semibold text-xs'
+                              : 'border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold text-xs'
+                          }
+                        >
+                          {isPendingApproval ? 'Pendiente de aprobación' : 'Confirmada'}
+                        </Badge>
+                      </div>
+
+                      <div className="flex items-center gap-2 text-xs text-slate-700">
+                        <CalendarIcon size={14} className="text-slate-400 shrink-0" />
+                        <span className="font-semibold">{selectedBooking.bookingDate}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2 text-xs text-slate-700">
+                        <Clock size={14} className="text-slate-400 shrink-0" />
+                        <span>
+                          Horario: {selectedBooking.startTime} a {selectedBooking.endTime} hrs
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 text-xs text-slate-700">
+                        <Home size={14} className="text-slate-400 shrink-0" />
+                        <span>Vivienda: <strong className="text-slate-900">{selectedBooking.unitNumber}</strong></span>
+                      </div>
+
+                      <div className="flex items-center gap-2 text-xs text-slate-700">
+                        <User size={14} className="text-slate-400 shrink-0" />
+                        <span>Solicitante: <strong className="text-slate-900">{selectedBooking.residentName}</strong></span>
+                      </div>
+
+                      {selectedBooking.notes && (
+                        <div className="pt-2 border-t border-slate-200/60 text-xs text-slate-600">
+                          <p className="font-semibold text-slate-500">Motivo / Notas:</p>
+                          <p className="mt-0.5 italic">{selectedBooking.notes}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <DialogFooter className="mt-3 flex items-center justify-between gap-2">
+                    {isPendingApproval ? (
+                      <div className="flex w-full items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => handleDecision(selectedBooking.id, 'REJECT')}
+                          disabled={isPending}
+                          className="min-h-[44px] flex-1 rounded-2xl border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                        >
+                          <XCircle className="mr-1.5 h-4 w-4" /> Rechazar
+                        </Button>
+
+                        <Button
+                          type="button"
+                          onClick={() => handleDecision(selectedBooking.id, 'APPROVE')}
+                          disabled={isPending}
+                          className="min-h-[44px] flex-1 rounded-2xl bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-700"
+                        >
+                          <CheckCircle2 className="mr-1.5 h-4 w-4" /> Aprobar
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setSelectedBooking(null)}
+                        className="min-h-[44px] w-full rounded-2xl border-slate-200 text-xs font-semibold"
+                      >
+                        Cerrar
+                      </Button>
+                    )}
+                  </DialogFooter>
+                </>
+              );
+            })()}
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* MODAL MÚLTIPLES RESERVACIONES POR DÍA */}
+      {selectedDateBookings && (
+        <Dialog open={!!selectedDateBookings} onOpenChange={() => setSelectedDateBookings(null)}>
+          <DialogContent className="max-w-md rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xl">
+            <DialogHeader className="text-left">
+              <DialogTitle className="text-lg font-bold text-slate-900">
+                Reservaciones del {selectedDateBookings.dateStr}
+              </DialogTitle>
+              <DialogDescription className="text-xs text-slate-500">
+                Hay {selectedDateBookings.items.length} activos reservados en esta fecha.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-2 py-3">
+              {selectedDateBookings.items.map((b) => {
+                const color = getAmenityColor(b.amenityCategory, b.amenityName);
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedDateBookings(null);
+                      setSelectedBooking(b);
+                    }}
+                    className={`flex min-h-[44px] w-full items-center justify-between rounded-2xl border p-3.5 text-left transition ${color.bg}`}
+                  >
+                    <div>
+                      <p className="font-bold text-slate-900">{b.amenityName} · {b.unitNumber}</p>
+                      <p className="text-xs text-slate-500">
+                        {b.startTime} - {b.endTime} · {b.residentName}
+                      </p>
+                    </div>
+                    <Badge variant="outline" className={`text-xs ${color.badge}`}>
+                      {b.status === 'PENDING_APPROVAL' ? 'Pendiente' : 'Confirmada'}
+                    </Badge>
+                  </button>
+                );
+              })}
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setSelectedDateBookings(null)}
+                className="min-h-[44px] w-full rounded-2xl border-slate-200 text-xs font-semibold"
+              >
+                Cerrar
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  );
+}
