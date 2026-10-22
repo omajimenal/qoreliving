@@ -91,6 +91,20 @@ export const fallbackAdminContext: ClusterContext = {
       tenantId: '10000000-0000-4000-8000-000000000001',
       role: 'LOCAL_ADMIN',
     },
+    {
+      id: '160bb261-9e92-4877-89c7-166a27d05bc2',
+      name: 'Senderos Mz 23 Lt 4',
+      developmentName: 'Los Héroes Tecámac',
+      tenantId: '10000000-0000-4000-8000-000000000001',
+      role: 'LOCAL_ADMIN',
+    },
+    {
+      id: '2f0a554a-3ba7-472e-9f13-22c355eec7c4',
+      name: 'Senderos Mz 24 Lt 1',
+      developmentName: 'Los Héroes Tecámac',
+      tenantId: '10000000-0000-4000-8000-000000000001',
+      role: 'LOCAL_ADMIN',
+    },
   ],
 };
 
@@ -182,6 +196,20 @@ export async function getUserAssignedClusters(
     {
       id: '10000000-0000-4000-8000-000000000005',
       name: 'Senderos Mz 23 Lt 1',
+      developmentName: 'Los Héroes Tecámac',
+      tenantId: fallbackTenantId ?? '10000000-0000-4000-8000-000000000001',
+      role: fallbackRole ?? 'LOCAL_ADMIN',
+    },
+    {
+      id: '160bb261-9e92-4877-89c7-166a27d05bc2',
+      name: 'Senderos Mz 23 Lt 4',
+      developmentName: 'Los Héroes Tecámac',
+      tenantId: fallbackTenantId ?? '10000000-0000-4000-8000-000000000001',
+      role: fallbackRole ?? 'LOCAL_ADMIN',
+    },
+    {
+      id: '2f0a554a-3ba7-472e-9f13-22c355eec7c4',
+      name: 'Senderos Mz 24 Lt 1',
       developmentName: 'Los Héroes Tecámac',
       tenantId: fallbackTenantId ?? '10000000-0000-4000-8000-000000000001',
       role: fallbackRole ?? 'LOCAL_ADMIN',
