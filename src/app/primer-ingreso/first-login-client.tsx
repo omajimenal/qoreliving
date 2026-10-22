@@ -125,7 +125,7 @@ export function FirstLoginClient({ userDisplayName, userEmail }: FirstLoginClien
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Escribe tu nueva contraseña"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-10 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-[44px]"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-10 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-[44px]"
                 />
                 <button
                   type="button"
@@ -149,7 +149,7 @@ export function FirstLoginClient({ userDisplayName, userEmail }: FirstLoginClien
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Repite tu nueva contraseña"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-10 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-[44px]"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-10 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-[44px]"
                 />
                 <button
                   type="button"

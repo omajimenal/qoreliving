@@ -121,7 +121,7 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
               required
               autoComplete="email"
               placeholder="residente@qoreliving.com"
-              className="w-full pl-11 pr-4 py-3 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all shadow-xs min-h-[44px]"
+              className="w-full pl-11 pr-4 py-3 text-base md:text-sm bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all shadow-xs min-h-[44px]"
             />
           </div>
         </div>
@@ -145,7 +145,7 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
               required
               autoComplete="current-password"
               placeholder="••••••••"
-              className="w-full pl-11 pr-11 py-3 text-sm bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all shadow-xs min-h-[44px]"
+              className="w-full pl-11 pr-11 py-3 text-base md:text-sm bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all shadow-xs min-h-[44px]"
             />
             <button
               type="button"
