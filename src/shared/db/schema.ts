@@ -84,7 +84,50 @@ export const paymentReceipts = pgTable(
 );
 export const financialAuditLogs = pgTable('financial_audit_logs', { id: uuid('id').defaultRandom().primaryKey(), clusterId: uuid('cluster_id').notNull().references(() => clusters.id, { onDelete: 'restrict' }), unitId: uuid('unit_id').notNull().references(() => units.id, { onDelete: 'restrict' }), invoiceId: uuid('invoice_id').references(() => maintenanceInvoices.id, { onDelete: 'restrict' }), performedByAdminId: uuid('performed_by_admin_id').notNull().references(() => users.id, { onDelete: 'restrict' }), actionType: financialActionType('action_type').notNull(), previousStatus: text('previous_status').notNull(), newStatus: text('new_status').notNull(), amount: numeric('amount', { precision: 10, scale: 2 }).notNull(), paymentMethod: financialPaymentMethod('payment_method').notNull(), referenceFolio: text('reference_folio'), reason: text('reason').notNull(), receiptFolio: text('receipt_folio').notNull(), createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow() }, (t) => [index('financial_audit_cluster_created_idx').on(t.clusterId, t.createdAt), index('financial_audit_unit_created_idx').on(t.unitId, t.createdAt), uniqueIndex('financial_audit_receipt_folio_idx').on(t.receiptFolio)]);
 export const amenities = pgTable('amenities', { id: uuid('id').defaultRandom().primaryKey(), clusterId: uuid('cluster_id').notNull().references(() => clusters.id, { onDelete: 'cascade' }), name: text('name').notNull(), category: text('category').notNull(), description: text('description'), capacity: numeric('capacity', { precision: 8, scale: 0 }).notNull(), requiresApproval: boolean('requires_approval').notNull().default(false), isActive: boolean('is_active').notNull().default(true), rulesConfig: jsonb('rules_config').$type<AmenityRulesConfig>().notNull() }, (t) => [index('amenities_cluster_idx').on(t.clusterId), index('amenities_active_idx').on(t.clusterId, t.isActive)]);
-export const amenityBookings = pgTable('amenity_bookings', { id: uuid('id').defaultRandom().primaryKey(), amenityId: uuid('amenity_id').notNull().references(() => amenities.id, { onDelete: 'cascade' }), unitId: uuid('unit_id').notNull().references(() => units.id), reservedBy: uuid('reserved_by').notNull().references(() => users.id), bookingDate: date('booking_date').notNull(), startTime: time('start_time').notNull(), endTime: time('end_time').notNull(), guestsCount: numeric('guests_count', { precision: 8, scale: 0 }).notNull(), notes: text('notes'), depositStatus: bookingDepositStatus('deposit_status').notNull().default('NOT_REQUIRED'), status: bookingStatus('status').notNull().default('PENDING') }, (t) => [index('bookings_amenity_date_idx').on(t.amenityId, t.bookingDate), index('bookings_unit_idx').on(t.unitId)]);
+export const amenityBookings = pgTable(
+  'amenity_bookings',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    amenityId: uuid('amenity_id').notNull().references(() => amenities.id, { onDelete: 'cascade' }),
+    unitId: uuid('unit_id').notNull().references(() => units.id),
+    reservedBy: uuid('reserved_by').notNull().references(() => users.id),
+    bookingDate: date('booking_date').notNull(),
+    startTime: time('start_time').notNull(),
+    endTime: time('end_time').notNull(),
+    guestsCount: numeric('guests_count', { precision: 8, scale: 0 }).notNull(),
+    notes: text('notes'),
+    depositStatus: bookingDepositStatus('deposit_status').notNull().default('NOT_REQUIRED'),
+    status: bookingStatus('status').notNull().default('PENDING'),
+    checkedInAt: timestamp('checked_in_at', { withTimezone: true }),
+  },
+  (t) => [index('bookings_amenity_date_idx').on(t.amenityId, t.bookingDate), index('bookings_unit_idx').on(t.unitId)]
+);
+
+export const amenityCheckIns = pgTable(
+  'amenity_check_ins',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    clusterId: uuid('cluster_id')
+      .notNull()
+      .references(() => clusters.id, { onDelete: 'cascade' }),
+    unitId: uuid('unit_id')
+      .notNull()
+      .references(() => units.id, { onDelete: 'cascade' }),
+    bookingId: uuid('booking_id').references(() => amenityBookings.id, { onDelete: 'set null' }),
+    amenityId: uuid('amenity_id').references(() => amenities.id, { onDelete: 'set null' }),
+    unitNumber: text('unit_number').notNull(),
+    residentName: text('resident_name').notNull(),
+    checkedInBy: uuid('checked_in_by')
+      .notNull()
+      .references(() => users.id),
+    checkedInAt: timestamp('checked_in_at', { withTimezone: true }).notNull().defaultNow(),
+    notes: text('notes'),
+  },
+  (t) => [
+    index('amenity_check_ins_cluster_date_idx').on(t.clusterId, t.checkedInAt),
+    index('amenity_check_ins_unit_idx').on(t.unitId),
+  ]
+);
 export const parcels = pgTable('parcels', { id: uuid('id').defaultRandom().primaryKey(), unitId: uuid('unit_id').notNull().references(() => units.id), receivedByGuard: uuid('received_by_guard').notNull().references(() => users.id), courierName: text('courier_name').notNull(), trackingCode: text('tracking_code'), photoUrl: text('photo_url'), pickupPin: text('pickup_pin').notNull(), status: parcelStatus('status').notNull().default('IN_GUARD_BOOTH'), deliveredAt: timestamp('delivered_at', { withTimezone: true }), createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow() }, (t) => [index('parcels_unit_idx').on(t.unitId), index('parcels_status_idx').on(t.status)]);
 export const visitorPasses = pgTable(
   'visitor_passes',

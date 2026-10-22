@@ -1,12 +1,22 @@
 'use server';
 
-import { and, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { isRedirectError } from 'next/dist/client/components/redirect';
+import { jwtVerify } from 'jose';
 import { db } from '@/shared/db/client';
-import { amenityBookings, amenities, units, users, userAssignments } from '@/shared/db/schema';
-import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
+import {
+  amenities,
+  amenityBookings,
+  amenityCheckIns,
+  maintenanceInvoices,
+  units,
+  userAssignments,
+  users,
+  visitorPasses,
+} from '@/shared/db/schema';
+import { getCurrentClusterContext, getSessionSecretForAuth } from '@/shared/lib/cluster-context';
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
 import { amenityRulesConfigSchema, type AmenityRulesConfig } from '@/shared/types/core';
 import { validateBookingEligibility } from './rules';
@@ -709,4 +719,354 @@ export async function createAdminBooking(formData: FormData): Promise<AmenityAct
     };
   }
 }
+
+export type AmenityAccessValidationResult = {
+  valid: boolean;
+  unitId: string;
+  unitNumber: string;
+  residentName: string;
+  isSolvent: boolean;
+  currentBalance: string;
+  hasReservation: boolean;
+  reservationDetails?: {
+    id: string;
+    amenityId: string;
+    amenityName: string;
+    start_time: string;
+    end_time: string;
+    guests?: number;
+    checkedInAt?: string | null;
+  };
+  message: string;
+};
+
+export type AmenityCheckInItem = {
+  id: string;
+  unitNumber: string;
+  residentName: string;
+  amenityName: string;
+  checkedInAt: string;
+  notes?: string | null;
+};
+
+export async function validateAmenityAccess(
+  rawInput: string
+): Promise<AmenityAccessValidationResult> {
+  const context = await getCurrentClusterContext('protected');
+  if (
+    !['LOCAL_ADMIN', 'TENANT_ADMIN', 'SUPERUSER', 'CLUBHOUSE_STAFF', 'STAFF'].includes(
+      context.role
+    )
+  ) {
+    throw new Error('No tienes permisos para validar accesos a amenidades.');
+  }
+
+  const input = rawInput.trim();
+  if (!input) {
+    return {
+      valid: false,
+      unitId: '',
+      unitNumber: '',
+      residentName: '',
+      isSolvent: false,
+      currentBalance: '0.00',
+      hasReservation: false,
+      message: 'Ingresa un código QR o número de vivienda.',
+    };
+  }
+
+  let targetUnitId: string | null = null;
+
+  // 1. Intentar validar como token JWT (Carnet dinámico o Pase de Visita)
+  try {
+    let cleanToken = input;
+    if (cleanToken.includes('t=')) {
+      try {
+        const parsed = new URL(cleanToken, 'https://dummy.com');
+        cleanToken = parsed.searchParams.get('t') || cleanToken;
+      } catch {}
+    }
+    const { payload } = await jwtVerify(cleanToken, getSessionSecretForAuth());
+    if (payload.type === 'RESIDENT_ACCESS' && typeof payload.unitId === 'string') {
+      targetUnitId = payload.unitId;
+    } else if (payload.type === 'VISITOR_PASS' && typeof payload.passId === 'string') {
+      const [vp] = await db
+        .select({ unitId: visitorPasses.unitId })
+        .from(visitorPasses)
+        .where(eq(visitorPasses.id, payload.passId))
+        .limit(1);
+      if (vp) targetUnitId = vp.unitId;
+    }
+  } catch {}
+
+  // 2. Si no es JWT, intentar buscar como número de unidad / texto manual
+  if (!targetUnitId) {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input);
+    if (isUuid) {
+      targetUnitId = input;
+    } else {
+      const digitsOnly = input.replace(/\D/g, '');
+      const [foundUnit] = await db
+        .select({ id: units.id })
+        .from(units)
+        .where(
+          and(
+            eq(units.clusterId, context.clusterId),
+            or(
+              ilike(units.unitNumber, `%${input}%`),
+              digitsOnly ? ilike(units.unitNumber, `%${digitsOnly}%`) : sql`false`
+            )
+          )
+        )
+        .limit(1);
+      if (foundUnit) {
+        targetUnitId = foundUnit.id;
+      }
+    }
+  }
+
+  if (!targetUnitId) {
+    return {
+      valid: false,
+      unitId: '',
+      unitNumber: input,
+      residentName: 'No identificada',
+      isSolvent: false,
+      currentBalance: '0.00',
+      hasReservation: false,
+      message: 'No se encontró ninguna vivienda con ese identificador en este clúster.',
+    };
+  }
+
+  // 3. Consultar datos de la vivienda, titular y saldo pendiente
+  const [unitData] = await db
+    .select({
+      unit: units,
+      resident: users,
+      balance: sql<string>`coalesce(sum(case when ${maintenanceInvoices.status} in ('PENDING', 'OVERDUE') then ${maintenanceInvoices.amount} else 0 end), 0)`,
+    })
+    .from(units)
+    .leftJoin(
+      userAssignments,
+      and(
+        eq(userAssignments.unitId, units.id),
+        inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT'])
+      )
+    )
+    .leftJoin(users, eq(users.id, userAssignments.userId))
+    .leftJoin(maintenanceInvoices, eq(maintenanceInvoices.unitId, units.id))
+    .where(and(eq(units.id, targetUnitId), eq(units.clusterId, context.clusterId)))
+    .groupBy(units.id, users.id)
+    .limit(1);
+
+  if (!unitData) {
+    return {
+      valid: false,
+      unitId: targetUnitId,
+      unitNumber: '',
+      residentName: '',
+      isSolvent: false,
+      currentBalance: '0.00',
+      hasReservation: false,
+      message: 'La vivienda no pertenece al clúster asignado a tu sesión.',
+    };
+  }
+
+  const currentBalance = Math.max(
+    Number(unitData.balance),
+    Number(unitData.unit.currentBalance)
+  ).toFixed(2);
+  const isSolvent = unitData.unit.solvencyStatus === 'SOLVENT' && Number(currentBalance) <= 0;
+  const residentName = unitData.resident
+    ? `${unitData.resident.firstName} ${unitData.resident.lastName}`.trim()
+    : 'Titular no asignado';
+  const unitNumber = unitData.unit.unitNumber;
+
+  // 4. Consultar reservación confirmada para hoy en horario actual/día
+  const todayStr = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Mexico_City',
+  }).format(new Date());
+
+  const bookings = await db
+    .select({
+      booking: amenityBookings,
+      amenity: amenities,
+    })
+    .from(amenityBookings)
+    .innerJoin(amenities, eq(amenities.id, amenityBookings.amenityId))
+    .where(
+      and(
+        eq(amenityBookings.unitId, targetUnitId),
+        eq(amenities.clusterId, context.clusterId),
+        eq(amenityBookings.bookingDate, todayStr),
+        inArray(amenityBookings.status, ['CONFIRMED', 'COMPLETED'])
+      )
+    )
+    .orderBy(amenityBookings.startTime)
+    .limit(1);
+
+  let hasReservation = false;
+  let reservationDetails: AmenityAccessValidationResult['reservationDetails'];
+
+  if (bookings.length > 0) {
+    const b = bookings[0];
+    hasReservation = true;
+    reservationDetails = {
+      id: b.booking.id,
+      amenityId: b.amenity.id,
+      amenityName: b.amenity.name,
+      start_time: b.booking.startTime.slice(0, 5),
+      end_time: b.booking.endTime.slice(0, 5),
+      guests: Number(b.booking.guestsCount || 0),
+      checkedInAt: b.booking.checkedInAt ? b.booking.checkedInAt.toISOString() : null,
+    };
+  }
+
+  // 5. Determinar validación global y mensaje
+  let valid = false;
+  let message = '';
+
+  if (!isSolvent) {
+    valid = false;
+    message = `Vivienda con adeudo pendiente de $${Number(currentBalance).toFixed(2)} MXN.`;
+  } else if (hasReservation && reservationDetails) {
+    valid = true;
+    message = `Acceso Autorizado · Reservación Confirmada para ${reservationDetails.amenityName} (${reservationDetails.start_time} - ${reservationDetails.end_time} hrs).`;
+  } else {
+    valid = false;
+    message = `Sin reservación activa para Casa Club hoy (${todayStr}). Vivienda al corriente.`;
+  }
+
+  return {
+    valid,
+    unitId: targetUnitId,
+    unitNumber,
+    residentName,
+    isSolvent,
+    currentBalance,
+    hasReservation,
+    reservationDetails,
+    message,
+  };
+}
+
+export async function recordAmenityCheckIn(input: {
+  unitId: string;
+  bookingId?: string;
+  amenityId?: string;
+  notes?: string;
+}): Promise<{ ok: boolean; message: string; checkInId?: string }> {
+  try {
+    const context = await getCurrentClusterContext('protected');
+    if (
+      !['LOCAL_ADMIN', 'TENANT_ADMIN', 'SUPERUSER', 'CLUBHOUSE_STAFF', 'STAFF'].includes(
+        context.role
+      )
+    ) {
+      return { ok: false, message: 'No tienes autorización para registrar check-in.' };
+    }
+
+    const [unitRow] = await db
+      .select({
+        unit: units,
+        resident: users,
+      })
+      .from(units)
+      .leftJoin(
+        userAssignments,
+        and(
+          eq(userAssignments.unitId, units.id),
+          inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT'])
+        )
+      )
+      .leftJoin(users, eq(users.id, userAssignments.userId))
+      .where(and(eq(units.id, input.unitId), eq(units.clusterId, context.clusterId)))
+      .limit(1);
+
+    if (!unitRow) {
+      return { ok: false, message: 'Vivienda no encontrada en este clúster.' };
+    }
+
+    const residentName = unitRow.resident
+      ? `${unitRow.resident.firstName} ${unitRow.resident.lastName}`.trim()
+      : 'Titular Residente';
+
+    // Insertar en la bitácora de check-ins
+    const [inserted] = await db
+      .insert(amenityCheckIns)
+      .values({
+        clusterId: context.clusterId,
+        unitId: unitRow.unit.id,
+        bookingId: input.bookingId || null,
+        amenityId: input.amenityId || null,
+        unitNumber: unitRow.unit.unitNumber,
+        residentName,
+        checkedInBy: context.userId,
+        checkedInAt: new Date(),
+        notes: input.notes?.trim() || null,
+      })
+      .returning({ id: amenityCheckIns.id });
+
+    // Si está ligado a una reservación, actualizar checkedInAt en amenityBookings
+    if (input.bookingId) {
+      await db
+        .update(amenityBookings)
+        .set({ checkedInAt: new Date() })
+        .where(eq(amenityBookings.id, input.bookingId));
+    }
+
+    revalidatePath('/admin/amenidades/escaner');
+    revalidatePath('/admin/amenidades');
+    revalidatePath('/clubhouse/scanner');
+
+    return {
+      ok: true,
+      message: 'Ingreso registrado exitosamente en la bitácora de Casa Club.',
+      checkInId: inserted?.id,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message: err instanceof Error ? err.message : 'Error al registrar check-in.',
+    };
+  }
+}
+
+export async function getTodayAmenityCheckIns(): Promise<AmenityCheckInItem[]> {
+  try {
+    const context = await getCurrentClusterContext('protected');
+    const todayStr = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Mexico_City',
+    }).format(new Date());
+
+    const rows = await db
+      .select({
+        checkIn: amenityCheckIns,
+        amenity: amenities,
+      })
+      .from(amenityCheckIns)
+      .leftJoin(amenities, eq(amenities.id, amenityCheckIns.amenityId))
+      .where(
+        and(
+          eq(amenityCheckIns.clusterId, context.clusterId),
+          gte(amenityCheckIns.checkedInAt, new Date(`${todayStr}T00:00:00Z`))
+        )
+      )
+      .orderBy(desc(amenityCheckIns.checkedInAt))
+      .limit(30);
+
+    return rows.map((r) => ({
+      id: r.checkIn.id,
+      unitNumber: r.checkIn.unitNumber,
+      residentName: r.checkIn.residentName,
+      amenityName: r.amenity?.name ?? 'Casa Club',
+      checkedInAt: r.checkIn.checkedInAt.toISOString(),
+      notes: r.checkIn.notes,
+    }));
+  } catch (err) {
+    console.warn('Advertencia DB al consultar check-ins de amenidades:', err);
+    return [];
+  }
+}
+
 

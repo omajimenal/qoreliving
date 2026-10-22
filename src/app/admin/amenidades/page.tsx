@@ -1,5 +1,6 @@
 import { revalidatePath } from 'next/cache';
-import { Calendar, CheckCircle2, Clock, History, Home, Settings2, Sparkles, User, XCircle } from 'lucide-react';
+import Link from 'next/link';
+import { Calendar, CheckCircle2, Clock, History, Home, QrCode, Settings2, Sparkles, User, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -146,7 +147,15 @@ export default async function AdminAmenitiesPage() {
           </p>
         </div>
 
-        <div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/admin/amenidades/escaner"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs sm:text-sm font-semibold text-blue-700 shadow-xs hover:bg-blue-100 transition active:scale-[0.99]"
+          >
+            <QrCode size={16} />
+            <span>Escanear QR Casa Club</span>
+          </Link>
+
           <AdminBookingModal
             amenities={amenities}
             units={clusterUnits.map((u) => ({
