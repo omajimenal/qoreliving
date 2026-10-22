@@ -86,7 +86,36 @@ export const financialAuditLogs = pgTable('financial_audit_logs', { id: uuid('id
 export const amenities = pgTable('amenities', { id: uuid('id').defaultRandom().primaryKey(), clusterId: uuid('cluster_id').notNull().references(() => clusters.id, { onDelete: 'cascade' }), name: text('name').notNull(), category: text('category').notNull(), description: text('description'), capacity: numeric('capacity', { precision: 8, scale: 0 }).notNull(), requiresApproval: boolean('requires_approval').notNull().default(false), isActive: boolean('is_active').notNull().default(true), rulesConfig: jsonb('rules_config').$type<AmenityRulesConfig>().notNull() }, (t) => [index('amenities_cluster_idx').on(t.clusterId), index('amenities_active_idx').on(t.clusterId, t.isActive)]);
 export const amenityBookings = pgTable('amenity_bookings', { id: uuid('id').defaultRandom().primaryKey(), amenityId: uuid('amenity_id').notNull().references(() => amenities.id, { onDelete: 'cascade' }), unitId: uuid('unit_id').notNull().references(() => units.id), reservedBy: uuid('reserved_by').notNull().references(() => users.id), bookingDate: date('booking_date').notNull(), startTime: time('start_time').notNull(), endTime: time('end_time').notNull(), guestsCount: numeric('guests_count', { precision: 8, scale: 0 }).notNull(), notes: text('notes'), depositStatus: bookingDepositStatus('deposit_status').notNull().default('NOT_REQUIRED'), status: bookingStatus('status').notNull().default('PENDING') }, (t) => [index('bookings_amenity_date_idx').on(t.amenityId, t.bookingDate), index('bookings_unit_idx').on(t.unitId)]);
 export const parcels = pgTable('parcels', { id: uuid('id').defaultRandom().primaryKey(), unitId: uuid('unit_id').notNull().references(() => units.id), receivedByGuard: uuid('received_by_guard').notNull().references(() => users.id), courierName: text('courier_name').notNull(), trackingCode: text('tracking_code'), photoUrl: text('photo_url'), pickupPin: text('pickup_pin').notNull(), status: parcelStatus('status').notNull().default('IN_GUARD_BOOTH'), deliveredAt: timestamp('delivered_at', { withTimezone: true }), createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow() }, (t) => [index('parcels_unit_idx').on(t.unitId), index('parcels_status_idx').on(t.status)]);
-export const visitorPasses = pgTable('visitor_passes', { id: uuid('id').defaultRandom().primaryKey(), clusterId: uuid('cluster_id').notNull().references(() => clusters.id, { onDelete: 'cascade' }), unitId: uuid('unit_id').notNull().references(() => units.id, { onDelete: 'cascade' }), createdBy: uuid('created_by').notNull().references(() => users.id), visitorName: text('visitor_name').notNull(), vehiclePlates: text('vehicle_plates'), accessType: visitorAccessType('access_type').notNull(), validFrom: timestamp('valid_from', { withTimezone: true }).notNull(), validUntil: timestamp('valid_until', { withTimezone: true }).notNull(), tokenHash: text('token_hash').notNull(), status: visitorPassStatus('status').notNull().default('ACTIVE'), createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow() }, (t) => [index('visitor_passes_unit_idx').on(t.unitId), index('visitor_passes_cluster_validity_idx').on(t.clusterId, t.validFrom, t.validUntil)]);
+export const visitorPasses = pgTable(
+  'visitor_passes',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    clusterId: uuid('cluster_id')
+      .notNull()
+      .references(() => clusters.id, { onDelete: 'cascade' }),
+    unitId: uuid('unit_id')
+      .notNull()
+      .references(() => units.id, { onDelete: 'cascade' }),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    visitorName: text('visitor_name').notNull(),
+    vehiclePlates: text('vehicle_plates'),
+    accessType: visitorAccessType('access_type').notNull(),
+    validFrom: timestamp('valid_from', { withTimezone: true }).notNull(),
+    validUntil: timestamp('valid_until', { withTimezone: true }).notNull(),
+    tokenHash: text('token_hash').notNull(),
+    qrToken: text('qr_token'),
+    visitorType: text('visitor_type').default('VISITA_SOCIAL'),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    status: visitorPassStatus('status').notNull().default('ACTIVE'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('visitor_passes_unit_idx').on(t.unitId),
+    index('visitor_passes_cluster_validity_idx').on(t.clusterId, t.validFrom, t.validUntil),
+  ]
+);
 export const supportTickets = pgTable('support_tickets', { id: uuid('id').defaultRandom().primaryKey(), unitId: uuid('unit_id').notNull().references(() => units.id), createdBy: uuid('created_by').notNull().references(() => users.id), category: ticketCategory('category').notNull(), officialWarrantyFolio: text('official_warranty_folio'), title: text('title').notNull(), description: text('description').notNull(), photoUrl: text('photo_url'), priority: ticketPriority('priority').notNull().default('MEDIUM'), status: ticketStatus('status').notNull().default('OPEN'), assignedTo: uuid('assigned_to').references(() => users.id), technicianNotes: text('technician_notes'), resolutionConfirmedBy: uuid('resolution_confirmed_by').references(() => users.id), resolutionRating: numeric('resolution_rating', { precision: 1, scale: 0 }), resolutionFeedback: text('resolution_feedback'), createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(), updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(), resolvedAt: timestamp('resolved_at', { withTimezone: true }) }, (t) => [index('tickets_unit_idx').on(t.unitId), index('tickets_status_idx').on(t.status), index('tickets_category_status_idx').on(t.category, t.status), index('tickets_updated_idx').on(t.updatedAt)]);
 
 export const tenantRelations = relations(tenants, ({ many }) => ({ developments: many(developments), assignments: many(userAssignments) }));

@@ -54,7 +54,7 @@ export default async function PublicPassPage({
     if (row) {
       passData = {
         passId: row.pass.id,
-        token: tokenParam ?? row.pass.tokenHash,
+        token: tokenParam ?? row.pass.qrToken ?? row.pass.tokenHash,
         unitNumber: row.unit.unitNumber,
         clusterName: row.cluster.name,
         developmentName: row.development.name,

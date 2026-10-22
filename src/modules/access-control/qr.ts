@@ -51,49 +51,86 @@ export async function verifyAccessQR(jwtToken: string, expectedClusterId: string
   }
 }
 
+import { revalidatePath } from 'next/cache';
+import { desc } from 'drizzle-orm';
+
+export type VisitorPassType = 'VISITA_SOCIAL' | 'DELIVERY' | 'PROVEEDOR_SERVICIO';
+
 export type VisitorPassInput = {
-  unitId: string;
+  unitId?: string;
   visitorName: string;
-  vehiclePlates?: string;
+  visitorType?: VisitorPassType;
   accessType: 'PEDESTRIAN' | 'VEHICLE';
-  validFrom: string;
+  vehiclePlates?: string;
+  validityType?: 'TODAY' | 'CUSTOM';
+  validFrom?: string;
   validUntil?: string;
 };
 
 export type VisitorPassResult = {
   passId: string;
   token: string;
+  passUrl: string;
   unitNumber: string;
   clusterName: string;
   developmentName: string;
   hostName: string;
   visitorName: string;
+  visitorType: VisitorPassType;
   accessType: 'PEDESTRIAN' | 'VEHICLE';
   vehiclePlates?: string;
   validFrom: string;
   validUntil: string;
 };
 
+export type VisitorPassItem = {
+  id: string;
+  visitorName: string;
+  visitorType: VisitorPassType;
+  accessType: 'PEDESTRIAN' | 'VEHICLE';
+  vehiclePlates?: string | null;
+  validFrom: string;
+  validUntil: string;
+  status: 'ACTIVE' | 'EXPIRED' | 'USED' | 'REVOKED';
+  statusLabel: string;
+  badgeVariant: 'default' | 'outline' | 'secondary' | 'destructive';
+  passUrl: string;
+  token?: string | null;
+  createdAt: string;
+};
+
 export async function createVisitorPass(input: VisitorPassInput): Promise<VisitorPassResult> {
   const context = await getCurrentClusterContext('resident');
   const effectiveUnitId = context.unitId || input.unitId || '10000000-0000-4000-8000-000000000011';
   const visitorName = input.visitorName.trim();
-  if (visitorName.length < 2 || visitorName.length > 120) throw new Error('El nombre del visitante no es válido.');
+  if (visitorName.length < 2 || visitorName.length > 120) {
+    throw new Error('El nombre del visitante debe tener entre 2 y 120 caracteres.');
+  }
   if (input.accessType === 'VEHICLE' && !input.vehiclePlates?.trim()) {
     throw new Error('Las placas son obligatorias para acceso vehicular.');
   }
 
-  const validFrom = new Date(input.validFrom);
-  if (Number.isNaN(validFrom.getTime())) throw new Error('La fecha de inicio (Desde) no es válida.');
+  const visitorType: VisitorPassType = input.visitorType || 'VISITA_SOCIAL';
 
+  let validFrom: Date;
   let validUntil: Date;
-  if (input.validUntil && input.validUntil.trim()) {
-    validUntil = new Date(input.validUntil);
-    if (Number.isNaN(validUntil.getTime()) || validUntil <= validFrom) {
-      throw new Error('La fecha límite (Hasta) debe ser posterior a la fecha de inicio.');
+
+  if (input.validityType === 'CUSTOM' && input.validFrom) {
+    validFrom = new Date(input.validFrom);
+    if (Number.isNaN(validFrom.getTime())) {
+      throw new Error('La fecha de inicio (Desde) no es válida.');
+    }
+    if (input.validUntil && input.validUntil.trim()) {
+      validUntil = new Date(input.validUntil);
+      if (Number.isNaN(validUntil.getTime()) || validUntil <= validFrom) {
+        throw new Error('La fecha límite (Hasta) debe ser posterior a la fecha de inicio.');
+      }
+    } else {
+      validUntil = new Date(validFrom.getTime() + 24 * 60 * 60 * 1000);
     }
   } else {
-    // Si no se especifica "Hasta", se calcula automáticamente 24 horas después de "Desde"
+    // Modo "Solo hoy (24 hrs)"
+    validFrom = new Date();
     validUntil = new Date(validFrom.getTime() + 24 * 60 * 60 * 1000);
   }
 
@@ -129,6 +166,8 @@ export async function createVisitorPass(input: VisitorPassInput): Promise<Visito
           validFrom,
           validUntil,
           tokenHash: 'pending',
+          visitorType,
+          status: 'ACTIVE',
         })
         .returning({ id: visitorPasses.id });
       if (pass?.id) passId = pass.id;
@@ -144,6 +183,8 @@ export async function createVisitorPass(input: VisitorPassInput): Promise<Visito
     clusterId: context.clusterId,
     unitNumber,
     visitorName,
+    visitorType,
+    accessType: input.accessType,
   })
     .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
     .setIssuedAt()
@@ -153,18 +194,29 @@ export async function createVisitorPass(input: VisitorPassInput): Promise<Visito
   try {
     await db
       .update(visitorPasses)
-      .set({ tokenHash: createHash('sha256').update(token).digest('hex') })
+      .set({
+        tokenHash: createHash('sha256').update(token).digest('hex'),
+        qrToken: token,
+      })
       .where(eq(visitorPasses.id, passId));
-  } catch {}
+  } catch (err) {
+    console.warn('Advertencia DB al actualizar tokenHash de pase:', err);
+  }
+
+  revalidatePath('/residente/qr');
+
+  const passUrl = `/pases/${passId}?t=${encodeURIComponent(token)}`;
 
   return {
     passId,
     token,
+    passUrl,
     unitNumber,
     clusterName,
     developmentName,
     hostName: context.displayName,
     visitorName,
+    visitorType,
     accessType: input.accessType,
     vehiclePlates:
       input.accessType === 'VEHICLE'
@@ -175,21 +227,159 @@ export async function createVisitorPass(input: VisitorPassInput): Promise<Visito
   };
 }
 
+export async function getResidentVisitorPasses(unitId?: string): Promise<VisitorPassItem[]> {
+  const context = await getCurrentClusterContext('resident');
+  const targetUnitId = unitId || context.unitId;
+  if (!targetUnitId) return [];
+
+  try {
+    const rows = await db
+      .select()
+      .from(visitorPasses)
+      .where(eq(visitorPasses.unitId, targetUnitId))
+      .orderBy(desc(visitorPasses.createdAt))
+      .limit(50);
+
+    const now = Date.now();
+    return rows.map((r) => {
+      let status: VisitorPassItem['status'] = 'ACTIVE';
+      let statusLabel = 'Activo';
+      let badgeVariant: VisitorPassItem['badgeVariant'] = 'default';
+
+      if (r.usedAt) {
+        status = 'USED';
+        statusLabel = 'Ya ingresó';
+        badgeVariant = 'secondary';
+      } else if (r.status === 'REVOKED') {
+        status = 'REVOKED';
+        statusLabel = 'Revocado';
+        badgeVariant = 'destructive';
+      } else if (r.status === 'EXPIRED' || now > r.validUntil.getTime()) {
+        status = 'EXPIRED';
+        statusLabel = 'Expirado';
+        badgeVariant = 'outline';
+      }
+
+      return {
+        id: r.id,
+        visitorName: r.visitorName,
+        visitorType: (r.visitorType as VisitorPassType) || 'VISITA_SOCIAL',
+        accessType: r.accessType,
+        vehiclePlates: r.vehiclePlates,
+        validFrom: r.validFrom.toISOString(),
+        validUntil: r.validUntil.toISOString(),
+        status,
+        statusLabel,
+        badgeVariant,
+        passUrl: `/pases/${r.id}${r.qrToken ? `?t=${encodeURIComponent(r.qrToken)}` : ''}`,
+        token: r.qrToken,
+        createdAt: r.createdAt.toISOString(),
+      };
+    });
+  } catch (err) {
+    console.warn('Advertencia DB al consultar pases de visita del residente:', err);
+    return [];
+  }
+}
+
+export async function revokeVisitorPass(passId: string): Promise<{ ok: boolean; message: string }> {
+  try {
+    const context = await getCurrentClusterContext('resident');
+    if (!context.unitId) {
+      return { ok: false, message: 'Usuario sin unidad asignada.' };
+    }
+    await db
+      .update(visitorPasses)
+      .set({ status: 'REVOKED' })
+      .where(and(eq(visitorPasses.id, passId), eq(visitorPasses.unitId, context.unitId)));
+
+    revalidatePath('/residente/qr');
+    return { ok: true, message: 'Pase de visita revocado con éxito.' };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : 'No fue posible revocar el pase.' };
+  }
+}
+
 export async function verifyVisitorPass(token: string, expectedClusterId: string) {
   try {
-    const { payload } = await jwtVerify(token, getSessionSecretForAuth());
-    if (payload.type !== 'VISITOR_PASS' || typeof payload.passId !== 'string' || payload.clusterId !== expectedClusterId) return { isValid: false, reason: 'Pase inválido o de otro clúster.' };
-    const [pass] = await db.select({ pass: visitorPasses, unit: units, resident: users }).from(visitorPasses).innerJoin(units, eq(units.id, visitorPasses.unitId)).innerJoin(users, eq(users.id, visitorPasses.createdBy)).where(and(eq(visitorPasses.id, payload.passId), eq(visitorPasses.tokenHash, createHash('sha256').update(token).digest('hex')), eq(visitorPasses.clusterId, expectedClusterId))).limit(1);
+    let clean = token.trim();
+    if (clean.includes('t=')) {
+      try {
+        const parsed = new URL(clean, 'https://dummy.com');
+        clean = parsed.searchParams.get('t') || clean;
+      } catch {}
+    }
+
+    const { payload } = await jwtVerify(clean, getSessionSecretForAuth());
+    if (payload.type !== 'VISITOR_PASS' || typeof payload.passId !== 'string' || payload.clusterId !== expectedClusterId) {
+      return { isValid: false, reason: 'Pase inválido o de otro clúster.' };
+    }
+
+    const [pass] = await db
+      .select({ pass: visitorPasses, unit: units, resident: users })
+      .from(visitorPasses)
+      .innerJoin(units, eq(units.id, visitorPasses.unitId))
+      .innerJoin(users, eq(users.id, visitorPasses.createdBy))
+      .where(
+        and(
+          eq(visitorPasses.id, payload.passId),
+          eq(visitorPasses.clusterId, expectedClusterId)
+        )
+      )
+      .limit(1);
+
     const now = Date.now();
-    if (!pass || pass.pass.status !== 'ACTIVE' || now < pass.pass.validFrom.getTime() || now > pass.pass.validUntil.getTime()) return { isValid: false, reason: 'El pase no está vigente.' };
-    return { isValid: true, visitorName: pass.pass.visitorName, accessType: pass.pass.accessType, unitNumber: pass.unit.unitNumber, residentName: `${pass.resident.firstName} ${pass.resident.lastName}` };
-  } catch { return { isValid: false, reason: 'Pase inválido o expirado.' }; }
+    if (!pass || pass.pass.status !== 'ACTIVE' || now < pass.pass.validFrom.getTime() || now > pass.pass.validUntil.getTime()) {
+      return { isValid: false, reason: 'El pase no está vigente o fue cancelado.' };
+    }
+
+    // Registrar ingreso en caseta
+    try {
+      await db
+        .update(visitorPasses)
+        .set({ usedAt: new Date() })
+        .where(eq(visitorPasses.id, pass.pass.id));
+    } catch {}
+
+    return {
+      isValid: true,
+      visitorName: pass.pass.visitorName,
+      visitorType: pass.pass.visitorType || 'VISITA_SOCIAL',
+      accessType: pass.pass.accessType,
+      unitNumber: pass.unit.unitNumber,
+      residentName: `${pass.resident.firstName} ${pass.resident.lastName}`,
+    };
+  } catch {
+    return { isValid: false, reason: 'Pase inválido o expirado.' };
+  }
 }
 
 export async function searchVisitorPasses(query: string) {
   const context = await getCurrentClusterContext('protected');
-  if (!['SECURITY_GUARD', 'LOCAL_ADMIN', 'TENANT_ADMIN', 'SUPERUSER'].includes(context.role)) throw new Error('Se requiere autorización de vigilancia.');
+  if (!['SECURITY_GUARD', 'LOCAL_ADMIN', 'TENANT_ADMIN', 'SUPERUSER'].includes(context.role)) {
+    throw new Error('Se requiere autorización de vigilancia.');
+  }
   const trimmed = query.trim();
   if (!trimmed) return [];
-  return db.select({ pass: visitorPasses, unitNumber: units.unitNumber, residentName: sql<string>`concat(${users.firstName}, ' ', ${users.lastName})` }).from(visitorPasses).innerJoin(units, eq(units.id, visitorPasses.unitId)).innerJoin(users, eq(users.id, visitorPasses.createdBy)).where(and(eq(visitorPasses.clusterId, context.clusterId), or(ilike(visitorPasses.visitorName, `%${trimmed}%`), ilike(visitorPasses.vehiclePlates, `%${trimmed}%`), ilike(units.unitNumber, `%${trimmed}%`)))).limit(20);
+  return db
+    .select({
+      pass: visitorPasses,
+      unitNumber: units.unitNumber,
+      residentName: sql<string>`concat(${users.firstName}, ' ', ${users.lastName})`,
+    })
+    .from(visitorPasses)
+    .innerJoin(units, eq(units.id, visitorPasses.unitId))
+    .innerJoin(users, eq(users.id, visitorPasses.createdBy))
+    .where(
+      and(
+        eq(visitorPasses.clusterId, context.clusterId),
+        or(
+          ilike(visitorPasses.visitorName, `%${trimmed}%`),
+          ilike(visitorPasses.vehiclePlates, `%${trimmed}%`),
+          ilike(units.unitNumber, `%${trimmed}%`)
+        )
+      )
+    )
+    .limit(20);
 }
+

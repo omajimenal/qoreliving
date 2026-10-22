@@ -2,8 +2,8 @@ import { and, eq, sql } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
 import { clusters, maintenanceInvoices, units } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
-import { generateResidentDynamicQR } from '@/modules/access-control/qr';
-import { ResidentQrCard } from '@/modules/access-control/qr-card';
+import { generateResidentDynamicQR, getResidentVisitorPasses } from '@/modules/access-control/qr';
+import { ResidentQrHub } from '@/modules/access-control/resident-qr-hub';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +16,19 @@ export default async function ResidentQrPage() {
   let isSolvent = true;
 
   try {
-    const [row] = await db.select({ unit: units, cluster: clusters, balance: sql<string>`coalesce(sum(case when ${maintenanceInvoices.status} in ('PENDING', 'OVERDUE') then ${maintenanceInvoices.amount} else 0 end), 0)` }).from(units).innerJoin(clusters, eq(clusters.id, units.clusterId)).leftJoin(maintenanceInvoices, eq(maintenanceInvoices.unitId, units.id)).where(and(eq(units.id, context.unitId), eq(units.clusterId, context.clusterId))).groupBy(units.id, clusters.id).limit(1);
+    const [row] = await db
+      .select({
+        unit: units,
+        cluster: clusters,
+        balance: sql<string>`coalesce(sum(case when ${maintenanceInvoices.status} in ('PENDING', 'OVERDUE') then ${maintenanceInvoices.amount} else 0 end), 0)`,
+      })
+      .from(units)
+      .innerJoin(clusters, eq(clusters.id, units.clusterId))
+      .leftJoin(maintenanceInvoices, eq(maintenanceInvoices.unitId, units.id))
+      .where(and(eq(units.id, context.unitId), eq(units.clusterId, context.clusterId)))
+      .groupBy(units.id, clusters.id)
+      .limit(1);
+
     if (row) {
       unitNumber = row.unit.unitNumber;
       clusterName = row.cluster.name;
@@ -28,5 +40,20 @@ export default async function ResidentQrPage() {
   }
 
   const token = await generateResidentDynamicQR(context.unitId, context.userId);
-  return <ResidentQrCard unitId={context.unitId} userId={context.userId} residentName={context.displayName} unitNumber={unitNumber} clusterName={clusterName} isSolvent={isSolvent} currentBalance={currentBalance} initialToken={token} />;
+  const initialPasses = await getResidentVisitorPasses(context.unitId);
+
+  return (
+    <ResidentQrHub
+      unitId={context.unitId}
+      userId={context.userId}
+      residentName={context.displayName}
+      unitNumber={unitNumber}
+      clusterName={clusterName}
+      isSolvent={isSolvent}
+      currentBalance={currentBalance}
+      initialToken={token}
+      initialPasses={initialPasses}
+    />
+  );
 }
+
