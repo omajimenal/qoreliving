@@ -1,0 +1,253 @@
+'use client';
+
+import { useState } from 'react';
+import {
+  Building2,
+  CheckCircle2,
+  Copy,
+  Download,
+  FileCheck2,
+  Printer,
+  QrCode,
+  ShieldCheck,
+} from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+
+export type ReceiptData = {
+  receiptFolio: string;
+  amountPaid: string;
+  verificationHash: string;
+  concept: string;
+  dueDate: string;
+  paymentMethod: string;
+  referenceFolio?: string | null;
+  issuedAt: string;
+  unitNumber: string;
+  clusterName: string;
+  developmentName: string;
+  locationCity: string;
+  locationState: string;
+  tenantTradeName: string;
+  tenantLegalName: string;
+  tenantTaxId: string;
+  adminName: string;
+  residentName: string;
+};
+
+export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
+  const [copied, setCopied] = useState(false);
+
+  const receiptUrl =
+    typeof window !== 'undefined'
+      ? window.location.href
+      : `https://qoreliving.vercel.app/recibos/${receipt.receiptFolio}`;
+
+  const copyLink = () => {
+    if (typeof window !== 'undefined') {
+      navigator.clipboard.writeText(receiptUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handlePrint = () => {
+    if (typeof window !== 'undefined') {
+      window.print();
+    }
+  };
+
+  const formattedAmount = Number(receipt.amountPaid).toLocaleString('es-MX', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+  return (
+    <div className="min-h-screen bg-slate-100/70 p-4 font-sans text-slate-900 print:bg-white print:p-0">
+      {/* Barra de Acciones Superior (Oculta al Imprimir) */}
+      <div className="mx-auto mb-6 flex max-w-3xl items-center justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm print:hidden">
+        <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+          <ShieldCheck size={18} className="text-emerald-600" />
+          <span>Comprobante Digital Oficial Validado</span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={copyLink}
+            className="h-10 rounded-xl border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            {copied ? (
+              <>
+                <CheckCircle2 size={14} className="mr-1.5 text-emerald-600" />
+                Copiado
+              </>
+            ) : (
+              <>
+                <Copy size={14} className="mr-1.5 text-slate-500" />
+                Copiar Enlace
+              </>
+            )}
+          </Button>
+
+          <Button
+            type="button"
+            onClick={handlePrint}
+            className="h-10 rounded-xl bg-[#0284C7] px-4 text-xs font-semibold text-white shadow-sm hover:bg-[#0369A1]"
+          >
+            <Printer size={15} className="mr-1.5" />
+            Descargar / Imprimir Recibo
+          </Button>
+        </div>
+      </div>
+
+      {/* Recibo Oficial - Tarjeta Printable (Estilo Documento Formal) */}
+      <div className="mx-auto max-w-3xl overflow-hidden rounded-3xl border border-slate-200 bg-white p-8 shadow-md print:max-w-none print:rounded-none print:border-none print:p-6 print:shadow-none">
+        {/* Cabecera del Documento */}
+        <div className="flex flex-wrap items-start justify-between gap-6 border-b border-slate-200 pb-6">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#0284C7] text-white font-black text-lg">
+                Q
+              </span>
+              <div>
+                <p className="text-lg font-black tracking-tight text-slate-900 leading-none">
+                  QoreLiving
+                </p>
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-[#0284C7] mt-0.5">
+                  Operating System Condominal
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 text-xs text-slate-600 space-y-0.5">
+              <p className="font-bold text-slate-900">{receipt.tenantLegalName}</p>
+              <p>RFC: <span className="font-mono font-semibold">{receipt.tenantTaxId}</span></p>
+              <p>
+                {receipt.developmentName} · {receipt.clusterName}
+              </p>
+              <p>{receipt.locationCity}, {receipt.locationState}</p>
+            </div>
+          </div>
+
+          <div className="text-right">
+            <span className="inline-block rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
+              ✓ PAGO ACREDITADO
+            </span>
+            <p className="mt-3 text-xs uppercase tracking-wider text-slate-400 font-semibold">
+              Folio de Recibo
+            </p>
+            <p className="font-mono text-base font-bold text-slate-900">{receipt.receiptFolio}</p>
+            <p className="mt-1 text-xs text-slate-500">
+              Fecha de emisión: <span className="font-medium text-slate-700">{receipt.issuedAt}</span>
+            </p>
+          </div>
+        </div>
+
+        {/* Datos de la Vivienda y Residente */}
+        <div className="mt-6 grid grid-cols-2 gap-4 rounded-2xl border border-slate-100 bg-slate-50/80 p-5">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Inmueble / Vivienda
+            </p>
+            <p className="mt-1 text-base font-bold text-slate-900">
+              Casa / Lote {receipt.unitNumber}
+            </p>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {receipt.clusterName} ({receipt.developmentName})
+            </p>
+          </div>
+
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Titular / Residente
+            </p>
+            <p className="mt-1 text-base font-bold text-slate-900">
+              {receipt.residentName}
+            </p>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Emitido por: {receipt.adminName}
+            </p>
+          </div>
+        </div>
+
+        {/* Desglose de Conceptos */}
+        <div className="mt-6">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                <th className="py-3 px-2">Concepto</th>
+                <th className="py-3 px-2 text-center">Forma de Pago</th>
+                <th className="py-3 px-2 text-center">Referencia</th>
+                <th className="py-3 px-2 text-right">Importe</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              <tr>
+                <td className="py-4 px-2">
+                  <p className="font-bold text-slate-900">{receipt.concept}</p>
+                  <p className="text-xs text-slate-500">Cuota ordinaria de mantenimiento y servicios</p>
+                </td>
+                <td className="py-4 px-2 text-center text-xs font-semibold text-slate-700">
+                  {receipt.paymentMethod}
+                </td>
+                <td className="py-4 px-2 text-center text-xs font-mono text-slate-500">
+                  {receipt.referenceFolio || 'Cobranza Digital'}
+                </td>
+                <td className="py-4 px-2 text-right font-mono font-bold text-slate-900">
+                  ${formattedAmount} MXN
+                </td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr className="border-t-2 border-slate-900 font-bold">
+                <td colSpan={3} className="py-3 px-2 text-right text-xs uppercase tracking-wider text-slate-600">
+                  Total Pagado en Moneda Nacional:
+                </td>
+                <td className="py-3 px-2 text-right font-mono text-lg text-emerald-700">
+                  ${formattedAmount} MXN
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        {/* Certificación Criptográfica y QR */}
+        <div className="mt-8 flex flex-col-reverse items-center justify-between gap-6 rounded-2xl border border-slate-200 bg-slate-50/50 p-5 sm:flex-row">
+          <div className="flex-1 space-y-1.5 text-xs text-slate-600">
+            <div className="flex items-center gap-1.5 font-bold text-slate-900">
+              <FileCheck2 size={16} className="text-[#0284C7]" />
+              Sello Digital de Autenticidad (SHA-256)
+            </div>
+            <p className="font-mono text-[11px] text-slate-700 break-all select-all bg-white rounded-lg border border-slate-200 p-2">
+              {receipt.verificationHash}
+            </p>
+            <p className="text-[11px] text-slate-500 leading-relaxed pt-1">
+              Este comprobante certifica la recepción de la cuota condominal y avala la solvencia del inmueble para el período amparado conforme al reglamento interno.
+            </p>
+          </div>
+
+          <div className="shrink-0 flex flex-col items-center bg-white p-3 rounded-2xl border border-slate-200 shadow-2xs">
+            <QRCodeSVG
+              value={receiptUrl}
+              size={100}
+              level="M"
+              includeMargin={false}
+            />
+            <span className="mt-1 text-[9px] font-bold text-slate-500 uppercase tracking-wider">
+              Escanear para Validar
+            </span>
+          </div>
+        </div>
+
+        {/* Pie de Recibo */}
+        <div className="mt-6 border-t border-slate-100 pt-4 text-center text-[10px] text-slate-400">
+          QoreLiving Platform · Comprobante Electrónico Condominal Inmutable · Folio {receipt.receiptFolio}
+        </div>
+      </div>
+    </div>
+  );
+}

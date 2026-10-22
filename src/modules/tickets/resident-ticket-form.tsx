@@ -9,13 +9,137 @@ type TicketView = { id: string; category: 'DEVELOPER_WARRANTY' | 'COMMUNITY_MAIN
 
 export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId: string }) {
   const [category, setCategory] = useState<'DEVELOPER_WARRANTY' | 'COMMUNITY_MAINTENANCE'>('COMMUNITY_MAINTENANCE');
-  const [photoUrl, setPhotoUrl] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  function handlePhoto(event: React.ChangeEvent<HTMLInputElement>) { const file = event.target.files?.[0]; if (!file) { setPhotoUrl(''); return; } if (!file.type.startsWith('image/') || file.size > 2_000_000) { setError('Adjunta una imagen de máximo 2 MB.'); event.target.value = ''; return; } const reader = new FileReader(); reader.onload = () => setPhotoUrl(typeof reader.result === 'string' ? reader.result : ''); reader.readAsDataURL(file); }
-  async function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setBusy(true); setError(''); setMessage(''); const form = new FormData(event.currentTarget); try { const result = await createSupportTicket({ unitId, createdBy: userId, category, title: String(form.get('title')), description: String(form.get('description')), priority: String(form.get('priority')) as 'LOW' | 'MEDIUM' | 'HIGH', photoUrl, }); if (!result.ok) setError(result.message); else { setMessage(result.message); event.currentTarget.reset(); setPhotoUrl(''); window.setTimeout(() => window.location.reload(), 700); } } catch (nextError) { setError(nextError instanceof Error ? nextError.message : 'No fue posible crear el reporte.'); } finally { setBusy(false); } }
-  return <form id="new" onSubmit={submit} className="space-y-5 rounded-2xl border border-sky-500/30 bg-slate-900 p-6"><h2 className="text-xl font-semibold">Levantar reporte o servicio</h2><fieldset><legend className="text-sm font-medium text-slate-300">Tipo de reporte</legend><div className="mt-3 grid gap-3 md:grid-cols-2"><label className={`cursor-pointer rounded-xl border p-4 ${category === 'DEVELOPER_WARRANTY' ? 'border-amber-400 bg-amber-400/10' : 'border-slate-700'}`}><input className="mr-2" type="radio" checked={category === 'DEVELOPER_WARRANTY'} onChange={() => setCategory('DEVELOPER_WARRANTY')} />Garantía de Vivienda SADASI<p className="mt-1 text-xs text-slate-400">Vicios ocultos, filtraciones, cuarteaduras o fallas eléctricas de origen.</p></label><label className={`cursor-pointer rounded-xl border p-4 ${category === 'COMMUNITY_MAINTENANCE' ? 'border-sky-400 bg-sky-400/10' : 'border-slate-700'}`}><input className="mr-2" type="radio" checked={category === 'COMMUNITY_MAINTENANCE'} onChange={() => setCategory('COMMUNITY_MAINTENANCE')} />Mantenimiento de Privada<p className="mt-1 text-xs text-slate-400">Áreas comunes, coladeras, alumbrado, portón o áreas verdes.</p></label></div></fieldset><label className="block text-sm text-slate-300">Título<input required name="title" maxLength={200} className="mt-1 w-full rounded-lg bg-slate-800 p-3" placeholder="Describe brevemente el problema" /></label><label className="block text-sm text-slate-300">Descripción detallada<textarea required name="description" minLength={10} maxLength={10000} className="mt-1 min-h-32 w-full rounded-lg bg-slate-800 p-3" placeholder="Indica ubicación, fecha y detalles relevantes." /></label><label className="block text-sm text-slate-300">Prioridad<select name="priority" defaultValue="MEDIUM" className="mt-1 w-full rounded-lg bg-slate-800 p-3"><option value="LOW">Baja</option><option value="MEDIUM">Media</option><option value="HIGH">Alta</option></select></label><label className="block text-sm text-slate-300">Fotografía<input accept="image/*" onChange={handlePhoto} className="mt-1 block w-full rounded-lg bg-slate-800 p-3 text-sm" type="file" /></label>{message && <p className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-300">{message}</p>}{error && <p className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">{error}</p>}<button disabled={busy} className="w-full rounded-lg bg-sky-500 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50">{busy ? 'Enviando…' : 'Crear reporte'}</button></form>;
+
+  function handlePhoto(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) {
+      setSelectedFile(null);
+      setPreviewUrl(null);
+      return;
+    }
+    if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
+      setError('Adjunta una imagen en formato JPG, PNG o WEBP de máximo 5 MB.');
+      event.target.value = '';
+      return;
+    }
+    setError('');
+    setSelectedFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    setMessage('');
+    const form = new FormData(event.currentTarget);
+
+    try {
+      let finalPhotoUrl = '';
+
+      // Si hay archivo seleccionado, se sube primero a Supabase Storage mediante /api/upload
+      if (selectedFile) {
+        const uploadData = new FormData();
+        uploadData.append('file', selectedFile);
+        uploadData.append('folder', 'tickets');
+
+        const uploadRes = await fetch('/api/upload', {
+          method: 'POST',
+          body: uploadData,
+        });
+
+        if (!uploadRes.ok) {
+          const errJson = await uploadRes.json().catch(() => ({}));
+          throw new Error(errJson.error || 'No fue posible subir la fotografía a almacenamiento.');
+        }
+
+        const { url } = await uploadRes.json();
+        finalPhotoUrl = url;
+      }
+
+      const result = await createSupportTicket({
+        unitId,
+        createdBy: userId,
+        category,
+        title: String(form.get('title')),
+        description: String(form.get('description')),
+        priority: String(form.get('priority')) as 'LOW' | 'MEDIUM' | 'HIGH',
+        photoUrl: finalPhotoUrl || undefined,
+      });
+
+      if (!result.ok) {
+        setError(result.message);
+      } else {
+        setMessage(result.message);
+        event.currentTarget.reset();
+        setSelectedFile(null);
+        setPreviewUrl(null);
+        window.setTimeout(() => window.location.reload(), 700);
+      }
+    } catch (nextError) {
+      setError(nextError instanceof Error ? nextError.message : 'No fue posible crear el reporte.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form id="new" onSubmit={submit} className="space-y-5 rounded-2xl border border-sky-500/30 bg-slate-900 p-6">
+      <h2 className="text-xl font-semibold">Levantar reporte o servicio</h2>
+      <fieldset>
+        <legend className="text-sm font-medium text-slate-300">Tipo de reporte</legend>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          <label className={`cursor-pointer rounded-xl border p-4 ${category === 'DEVELOPER_WARRANTY' ? 'border-amber-400 bg-amber-400/10' : 'border-slate-700'}`}>
+            <input className="mr-2" type="radio" checked={category === 'DEVELOPER_WARRANTY'} onChange={() => setCategory('DEVELOPER_WARRANTY')} />
+            Garantía de Vivienda SADASI
+            <p className="mt-1 text-xs text-slate-400">Vicios ocultos, filtraciones, cuarteaduras o fallas eléctricas de origen.</p>
+          </label>
+          <label className={`cursor-pointer rounded-xl border p-4 ${category === 'COMMUNITY_MAINTENANCE' ? 'border-sky-400 bg-sky-400/10' : 'border-slate-700'}`}>
+            <input className="mr-2" type="radio" checked={category === 'COMMUNITY_MAINTENANCE'} onChange={() => setCategory('COMMUNITY_MAINTENANCE')} />
+            Mantenimiento de Privada
+            <p className="mt-1 text-xs text-slate-400">Áreas comunes, coladeras, alumbrado, portón o áreas verdes.</p>
+          </label>
+        </div>
+      </fieldset>
+      <label className="block text-sm text-slate-300">
+        Título
+        <input required name="title" maxLength={200} className="mt-1 w-full rounded-lg bg-slate-800 p-3" placeholder="Describe brevemente el problema" />
+      </label>
+      <label className="block text-sm text-slate-300">
+        Descripción detallada
+        <textarea required name="description" minLength={10} maxLength={10000} className="mt-1 min-h-32 w-full rounded-lg bg-slate-800 p-3" placeholder="Indica ubicación, fecha y detalles relevantes." />
+      </label>
+      <label className="block text-sm text-slate-300">
+        Prioridad
+        <select name="priority" defaultValue="MEDIUM" className="mt-1 w-full rounded-lg bg-slate-800 p-3">
+          <option value="LOW">Baja</option>
+          <option value="MEDIUM">Media</option>
+          <option value="HIGH">Alta</option>
+        </select>
+      </label>
+      <label className="block text-sm text-slate-300">
+        Fotografía del desperfecto
+        <input accept="image/*" onChange={handlePhoto} className="mt-1 block w-full rounded-lg bg-slate-800 p-3 text-sm" type="file" />
+      </label>
+      {previewUrl && (
+        <div className="mt-2 rounded-xl border border-slate-700 bg-slate-800/60 p-3">
+          <p className="mb-2 text-xs text-slate-400">Vista previa seleccionada (se subirá a almacenamiento seguro):</p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={previewUrl} alt="Vista previa del desperfecto" className="max-h-48 rounded-lg object-contain" />
+        </div>
+      )}
+      {message && <p className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-300">{message}</p>}
+      {error && <p className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">{error}</p>}
+      <button disabled={busy} className="w-full rounded-lg bg-sky-500 px-4 py-3 font-semibold text-slate-950 disabled:opacity-50">
+        {busy ? 'Subiendo asset y creando reporte…' : 'Crear reporte'}
+      </button>
+    </form>
+  );
 }
 
 export function ResidentTicketList({ tickets, residentId }: { tickets: TicketView[]; residentId: string }) {
