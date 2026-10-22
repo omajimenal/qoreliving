@@ -169,8 +169,21 @@ export default async function ResidentAmenitiesPage() {
             </TabsTrigger>
           </TabsList>
 
-          {/* CONTADORES: GRID 2x2 EN MÓVIL, 3 COLS EN TABLET/DESKTOP */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 md:gap-4 mt-6">
+          {/* CONTADORES: GRID 2x2 EN MÓVIL, 4 COLS EN TABLET/DESKTOP */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 mb-4 mt-6">
+            <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-1.5">
+                <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Total Reservas</p>
+                <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+                  <CalendarDays size={15} />
+                </span>
+              </div>
+              <div>
+                <p className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 mt-1">{bookings.length}</p>
+                <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">En mi historial</p>
+              </div>
+            </div>
+
             <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
               <div className="flex items-center justify-between gap-1.5">
                 <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Reservas activas</p>
@@ -197,7 +210,7 @@ export default async function ResidentAmenitiesPage() {
               </div>
             </div>
 
-            <div className="col-span-2 sm:col-span-1 p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+            <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
               <div className="flex items-center justify-between gap-1.5">
                 <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Canceladas</p>
                 <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
@@ -206,7 +219,7 @@ export default async function ResidentAmenitiesPage() {
               </div>
               <div>
                 <p className="text-xl sm:text-2xl font-bold tracking-tight text-rose-700 mt-1">{cancelledCount}</p>
-                <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Canceladas o rechazadas</p>
+                <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Rechazadas</p>
               </div>
             </div>
           </div>

@@ -122,16 +122,26 @@ export function AmenitiesCalendar({
 
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
 
+  const [selectedAmenityFilter, setSelectedAmenityFilter] = useState<'ALL' | 'CLUBHOUSE' | 'GRILL' | 'POOL'>('ALL');
+
   // Mapear reservaciones por fecha en formato YYYY-MM-DD
   // FILTRADO ESTRICTO: Solo eventos con estatus 'CONFIRMED' o 'APPROVED'
   // Las reservas 'REJECTED' o 'CANCELLED' no deben pintarse en el calendario
   const bookingsByDate: Record<string, BookingWithDetails[]> = {};
   for (const b of bookings) {
     if (b.status === 'CONFIRMED' || (b.status as string) === 'APPROVED') {
-      if (!bookingsByDate[b.bookingDate]) {
-        bookingsByDate[b.bookingDate] = [];
+      const matchCategory =
+        selectedAmenityFilter === 'ALL' ||
+        (selectedAmenityFilter === 'CLUBHOUSE' && (b.amenityCategory === 'CLUBHOUSE' || b.amenityName.toLowerCase().includes('club'))) ||
+        (selectedAmenityFilter === 'GRILL' && (b.amenityCategory === 'GRILL' || b.amenityName.toLowerCase().includes('asador'))) ||
+        (selectedAmenityFilter === 'POOL' && (b.amenityCategory === 'POOL' || b.amenityName.toLowerCase().includes('alberca')));
+
+      if (matchCategory) {
+        if (!bookingsByDate[b.bookingDate]) {
+          bookingsByDate[b.bookingDate] = [];
+        }
+        bookingsByDate[b.bookingDate].push(b);
       }
-      bookingsByDate[b.bookingDate].push(b);
     }
   }
 
@@ -143,60 +153,116 @@ export function AmenitiesCalendar({
     });
   };
 
+  const totalMonthEvents = Object.values(bookingsByDate).reduce((sum, list) => sum + list.length, 0);
+
   return (
-    <div className="space-y-6">
-      {/* HEADER DE CONTROL Y LEYENDA */}
-      <div className="flex flex-col gap-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <Button
+    <div className="space-y-4">
+      {/* HEADER DE CONTROL Y NAVEGACIÓN FLEXIBLE EN 3 FILAS */}
+      <div className="rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-3.5 sm:p-5 shadow-sm">
+        {/* FILA 1: NAVEGACIÓN DE MES (Sin posiciones absolutas) */}
+        <div className="flex items-center justify-between gap-2 w-full mb-3">
+          {/* Izquierda: Botón anterior < */}
+          <button
             type="button"
-            variant="outline"
-            size="icon"
             onClick={handlePrevMonth}
-            className="min-h-[44px] min-w-[44px] rounded-xl border-slate-200"
+            className="h-9 w-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center shrink-0 transition shadow-xs active:scale-95"
             aria-label="Mes anterior"
           >
             <ChevronLeft size={18} />
-          </Button>
+          </button>
 
-          <h2 className="text-xl font-extrabold text-slate-900 sm:text-2xl min-w-[190px] text-center">
+          {/* Centro: Título del mes y año */}
+          <h2 className="text-base sm:text-lg font-bold text-slate-900 text-center truncate flex-1 min-w-0 px-2">
             {MONTH_NAMES[currentMonth]} {currentYear}
           </h2>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={handleNextMonth}
-            className="min-h-[44px] min-w-[44px] rounded-xl border-slate-200"
-            aria-label="Mes siguiente"
-          >
-            <ChevronRight size={18} />
-          </Button>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={handleToday}
-            className="min-h-[44px] rounded-xl text-xs font-semibold text-blue-700 hover:bg-blue-50"
-          >
-            Mes actual
-          </Button>
+          {/* Derecha: Botón siguiente > y botón "Hoy / Mes actual" */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleNextMonth}
+              className="h-9 w-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center shrink-0 transition shadow-xs active:scale-95"
+              aria-label="Mes siguiente"
+            >
+              <ChevronRight size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={handleToday}
+              className="h-9 px-2.5 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition active:scale-95 flex items-center gap-1"
+            >
+              <CalendarIcon size={14} className="text-slate-500 hidden sm:inline" />
+              <span>Hoy</span>
+            </button>
+          </div>
         </div>
 
-        {/* LEYENDA VISUAL */}
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-semibold text-slate-500 mr-1">Activos:</span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 font-semibold text-rose-700">
-            <span className="h-2 w-2 rounded-full bg-rose-500" /> Casa Club
+        {/* FILA 2: ACCIONES SECUNDARIAS / RESUMEN DE AGENDA */}
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pt-2.5 border-t border-slate-100 text-xs">
+          <div className="flex items-center gap-2 text-slate-500">
+            <span className="font-semibold text-slate-700">Agenda confirmada:</span>
+            <span className="rounded-lg bg-emerald-50 px-2.5 py-0.5 font-bold text-emerald-700 border border-emerald-200/80">
+              {totalMonthEvents} {totalMonthEvents === 1 ? 'reserva activa' : 'reservas activas'}
+            </span>
+          </div>
+
+          <div className="text-[11px] text-slate-400">
+            Toca un evento para ver o validar expediente
+          </div>
+        </div>
+
+        {/* FILA 3: FILTROS DE AMENIDADES CON SCROLL HORIZONTAL FLUIDO */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar w-full pt-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0 mr-0.5">
+            Filtrar:
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-semibold text-emerald-700">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" /> Asadores
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 font-semibold text-sky-700">
-            <span className="h-2 w-2 rounded-full bg-sky-500" /> Alberca
-          </span>
+          <button
+            type="button"
+            onClick={() => setSelectedAmenityFilter('ALL')}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold shrink-0 transition active:scale-95 ${
+              selectedAmenityFilter === 'ALL'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <span>Todas</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedAmenityFilter('CLUBHOUSE')}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold shrink-0 transition active:scale-95 border ${
+              selectedAmenityFilter === 'CLUBHOUSE'
+                ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+            }`}
+          >
+            <span className={`h-2 w-2 rounded-full ${selectedAmenityFilter === 'CLUBHOUSE' ? 'bg-white' : 'bg-rose-500'}`} />
+            <span>Casa Club</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedAmenityFilter('GRILL')}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold shrink-0 transition active:scale-95 border ${
+              selectedAmenityFilter === 'GRILL'
+                ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+            }`}
+          >
+            <span className={`h-2 w-2 rounded-full ${selectedAmenityFilter === 'GRILL' ? 'bg-white' : 'bg-emerald-500'}`} />
+            <span>Asadores</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedAmenityFilter('POOL')}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold shrink-0 transition active:scale-95 border ${
+              selectedAmenityFilter === 'POOL'
+                ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
+                : 'border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100'
+            }`}
+          >
+            <span className={`h-2 w-2 rounded-full ${selectedAmenityFilter === 'POOL' ? 'bg-white' : 'bg-sky-500'}`} />
+            <span>Alberca</span>
+          </button>
         </div>
       </div>
 
