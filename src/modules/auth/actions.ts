@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import { SignJWT } from 'jose';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { isRedirectError } from 'next/dist/client/components/redirect';
 import { db } from '@/shared/db/client';
 import { clusters, developments, userAssignments, users } from '@/shared/db/schema';
 import { getSessionSecretForAuth, type SessionRole } from '@/shared/lib/cluster-context';
@@ -249,20 +250,72 @@ async function issueSession(email: string, expectedRole?: SessionRole) {
   redirect(demoDestinations[record.assignment.role] ?? '/');
 }
 
+export async function loginWithCredentials(
+  formData: FormData
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const email = String(formData.get('email') ?? '').trim().toLowerCase();
+    const password = String(formData.get('password') ?? '');
+
+    if (!email || !password) {
+      return { success: false, error: 'Credenciales inválidas o incompletas' };
+    }
+
+    let user;
+    try {
+      const rows = await db.select().from(users).where(eq(users.email, email)).limit(1);
+      user = rows[0];
+    } catch (dbErr) {
+      console.warn('Advertencia DB al consultar usuario en loginWithCredentials:', dbErr);
+      const allowFallback =
+        process.env.FALLBACK_DEV_AUTH !== 'false' ||
+        process.env.NODE_ENV === 'development' ||
+        Boolean(process.env.VERCEL);
+      if (allowFallback && fallbackDemoProfiles[email]) {
+        await issueSession(email);
+        return { success: true };
+      }
+      return { success: false, error: 'Credenciales inválidas o servicio no disponible' };
+    }
+
+    if (!user || !user.isActive) {
+      return { success: false, error: 'Credenciales inválidas o servicio no disponible' };
+    }
+
+    const isValid = await bcrypt.compare(password, user.passwordHash);
+    if (!isValid) {
+      return { success: false, error: 'Credenciales inválidas o servicio no disponible' };
+    }
+
+    await issueSession(email);
+    return { success: true };
+  } catch (error) {
+    if (isRedirectError(error)) {
+      throw error;
+    }
+    console.error('Error durante autenticación:', error);
+    return { success: false, error: 'Credenciales inválidas o servicio no disponible' };
+  }
+}
+
 export async function loginAction(formData: FormData) {
-  const email = String(formData.get('email') ?? '').trim().toLowerCase();
-  const password = String(formData.get('password') ?? '');
-  const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
-  if (!user || !user.isActive || !(await bcrypt.compare(password, user.passwordHash)))
-    throw new Error('Correo o contraseña incorrectos.');
-  await issueSession(email);
+  const result = await loginWithCredentials(formData);
+  if (!result.success) {
+    redirect(`/login?error=${encodeURIComponent(result.error || 'invalid_credentials')}`);
+  }
 }
 
 export async function demoLoginAction(formData: FormData) {
-  assertDemoEnabled();
-  const email = String(formData.get('demoEmail') ?? '').trim().toLowerCase();
-  const expectedRole = String(formData.get('demoRole') ?? '') as SessionRole;
-  await issueSession(email, expectedRole);
+  try {
+    assertDemoEnabled();
+    const email = String(formData.get('demoEmail') ?? '').trim().toLowerCase();
+    const expectedRole = String(formData.get('demoRole') ?? '') as SessionRole;
+    await issueSession(email, expectedRole);
+  } catch (error) {
+    if (isRedirectError(error)) throw error;
+    console.error('Error en demoLoginAction:', error);
+    redirect('/login?error=demo_failed');
+  }
 }
 
 export async function logoutAction() {

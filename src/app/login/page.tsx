@@ -18,7 +18,7 @@ export default function LoginPage({ searchParams }: { searchParams?: { error?: s
     const isForbidden = errorParam === 'forbidden';
     const errorMessage =
       errorParam && errorParam !== 'forbidden'
-        ? 'No fue posible conectar con el servidor central. Por favor verifica tus credenciales o intenta de nuevo.'
+        ? (errorParam === 'invalid_credentials' ? 'Credenciales inválidas o servicio no disponible.' : decodeURIComponent(errorParam))
         : undefined;
 
     const showDemoSection =
