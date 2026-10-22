@@ -14,7 +14,12 @@ export type SupportedFeatureFlag = (typeof supportedFlagKeys)[number];
 
 const tenantInput = z.object({ tradeName: z.string().trim().min(2).max(160), legalName: z.string().trim().min(2).max(200), taxId: z.string().trim().min(3).max(30) });
 const developmentInput = z.object({ tenantId: z.string().uuid(), name: z.string().trim().min(2).max(180), locationCity: z.string().trim().min(2).max(100), locationState: z.string().trim().min(2).max(100) });
-const clusterInput = z.object({ developmentId: z.string().uuid(), name: z.string().trim().min(2).max(180), initialFlags: featureFlagsSchema.partial().optional() });
+const clusterInput = z.object({
+  developmentId: z.string().uuid(),
+  name: z.string().trim().min(2).max(180),
+  maintenanceFee: z.string().optional(),
+  initialFlags: featureFlagsSchema.partial().optional(),
+});
 
 export async function createTenant(input: { tradeName: string; legalName: string; taxId: string }) {
   await requirePlatformOwnerContext();
@@ -35,13 +40,21 @@ export async function createDevelopment(input: { tenantId: string; name: string;
   return development;
 }
 
-export async function createCluster(input: { developmentId: string; name: string; initialFlags?: Partial<FeatureFlags> }) {
+export async function createCluster(input: { developmentId: string; name: string; maintenanceFee?: string; initialFlags?: Partial<FeatureFlags> }) {
   await requirePlatformOwnerContext();
   const data = clusterInput.parse(input);
   const [development] = await db.select({ id: developments.id }).from(developments).where(eq(developments.id, data.developmentId)).limit(1);
   if (!development) throw new Error('El desarrollo seleccionado no existe.');
   const flags = featureFlagsSchema.parse({ ...featureFlagsSchema.parse({}), ...data.initialFlags });
-  const [cluster] = await db.insert(clusters).values({ developmentId: data.developmentId, name: data.name, featureFlags: flags }).returning();
+  const [cluster] = await db
+    .insert(clusters)
+    .values({
+      developmentId: data.developmentId,
+      name: data.name,
+      maintenanceFee: data.maintenanceFee?.trim() || '850.00',
+      featureFlags: flags,
+    })
+    .returning();
   revalidatePath('/superuser/desarrollos');
   return cluster;
 }
