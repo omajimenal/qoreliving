@@ -1,38 +1,268 @@
 'use client';
 
 import { FormEvent, useRef, useState } from 'react';
+import { Package, Send, CheckCircle2, AlertCircle } from 'lucide-react';
 import { deliverParcelWithPin, registerIncomingParcel } from './parcels';
+import { Button } from '@/components/ui/button';
 
 type UnitOption = { id: string; unitNumber: string };
-type ParcelOption = { id: string; courierName: string; trackingCode: string | null; unitNumber: string; pickupPin: string };
+type ParcelOption = {
+  id: string;
+  courierName: string;
+  trackingCode: string | null;
+  unitNumber: string;
+  pickupPin: string;
+};
 
-export function GuardParcels({ clusterId, guardId, units, parcels }: { clusterId: string; guardId: string; units: UnitOption[]; parcels: ParcelOption[] }) {
+export function GuardParcels({
+  clusterId,
+  guardId,
+  units,
+  parcels,
+}: {
+  clusterId: string;
+  guardId: string;
+  units: UnitOption[];
+  parcels: ParcelOption[];
+}) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [pendingParcels, setPendingParcels] = useState(parcels);
+  const [registering, setRegistering] = useState(false);
+  const [deliveringId, setDeliveringId] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+
   async function receive(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
     setMessage('');
+    setRegistering(true);
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
     const unitId = String(form.get('unitId'));
     const unit = units.find((option) => option.id === unitId);
+
     try {
-      const result = await registerIncomingParcel({ clusterId, guardId, unitId, courierCompany: String(form.get('courierCompany')), trackingReference: String(form.get('trackingReference') ?? '') });
-      setPendingParcels((current) => [{ id: result.id, courierName: String(form.get('courierCompany')), trackingCode: String(form.get('trackingReference') ?? '') || null, unitNumber: unit?.unitNumber ?? 'Casa', pickupPin: result.pickupPin }, ...current]);
+      const result = await registerIncomingParcel({
+        clusterId,
+        guardId,
+        unitId,
+        courierCompany: String(form.get('courierCompany')),
+        trackingReference: String(form.get('trackingReference') ?? ''),
+      });
+      setPendingParcels((current) => [
+        {
+          id: result.id,
+          courierName: String(form.get('courierCompany')),
+          trackingCode: String(form.get('trackingReference') ?? '') || null,
+          unitNumber: unit?.unitNumber ?? 'Casa',
+          pickupPin: result.pickupPin,
+        },
+        ...current,
+      ]);
       if (formRef.current) formRef.current.reset();
-      setMessage(`Paquete registrado exitosamente para ${unit?.unitNumber ?? 'Casa'}. PIN: ${result.pickupPin}`);
-    } catch (nextError) { setError(nextError instanceof Error ? nextError.message : 'No fue posible registrar el paquete.'); }
+      setMessage(
+        `Paquete registrado exitosamente para ${unit?.unitNumber ?? 'Casa'}. PIN: ${result.pickupPin}`
+      );
+    } catch (nextError) {
+      setError(
+        nextError instanceof Error
+          ? nextError.message
+          : 'No fue posible registrar el paquete.'
+      );
+    } finally {
+      setRegistering(false);
+    }
   }
+
   async function deliver(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
     setMessage('');
     const form = new FormData(event.currentTarget);
     const parcelId = String(form.get('parcelId'));
-    try { await deliverParcelWithPin({ parcelId, inputPin: String(form.get('inputPin')), guardId }); setPendingParcels((current) => current.filter((parcel) => parcel.id !== parcelId)); setMessage('Paquete entregado correctamente.'); } catch (nextError) { setError(nextError instanceof Error ? nextError.message : 'No fue posible entregar el paquete.'); }
+    setDeliveringId(parcelId);
+
+    try {
+      await deliverParcelWithPin({
+        parcelId,
+        inputPin: String(form.get('inputPin')),
+        guardId,
+      });
+      setPendingParcels((current) =>
+        current.filter((parcel) => parcel.id !== parcelId)
+      );
+      setMessage('Paquete entregado correctamente al residente.');
+    } catch (nextError) {
+      setError(
+        nextError instanceof Error
+          ? nextError.message
+          : 'No fue posible entregar el paquete.'
+      );
+    } finally {
+      setDeliveringId(null);
+    }
   }
-  return <div className="grid gap-6 lg:grid-cols-2"><form ref={formRef} onSubmit={receive} className="space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-6"><h2 className="text-xl font-semibold">Registrar paquete recibido</h2><label className="block text-sm text-slate-300">Casa<select required name="unitId" className="mt-1 w-full rounded-lg bg-slate-800 p-3"><option value="">Selecciona una casa</option>{units.map((unit) => <option key={unit.id} value={unit.id}>{unit.unitNumber}</option>)}</select></label><label className="block text-sm text-slate-300">Empresa de paquetería<input required name="courierCompany" className="mt-1 w-full rounded-lg bg-slate-800 p-3" placeholder="DHL, Amazon, FedEx…" /></label><label className="block text-sm text-slate-300">Guía / referencia<input name="trackingReference" className="mt-1 w-full rounded-lg bg-slate-800 p-3" /></label><button className="w-full rounded-lg bg-sky-500 px-4 py-3 font-semibold text-slate-950">Registrar y generar PIN</button></form><section className="rounded-2xl border border-slate-700 bg-slate-900 p-6"><h2 className="text-xl font-semibold">Despachar por PIN</h2><div className="mt-4 space-y-3">{pendingParcels.map((parcel) => <form onSubmit={deliver} className="rounded-xl bg-slate-800 p-4" key={parcel.id}><input type="hidden" name="parcelId" value={parcel.id} /><div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{parcel.courierName} · {parcel.unitNumber}</p><p className="text-xs text-slate-400">{parcel.trackingCode ?? 'Sin guía'}</p></div><input required name="inputPin" pattern="[0-9]{4,6}" inputMode="numeric" maxLength={6} className="w-28 rounded-lg bg-slate-950 p-2 text-center text-lg tracking-widest" placeholder="PIN" /></div><button className="mt-3 w-full rounded-lg border border-emerald-500/50 px-3 py-2 text-sm text-emerald-300 hover:bg-emerald-500/10">Validar PIN y entregar</button></form>)}{pendingParcels.length === 0 && <p className="text-sm text-slate-400">No hay paquetes pendientes.</p>}</div></section>{(message || error) && <p aria-live="polite" className={`lg:col-span-2 rounded-xl p-4 text-sm ${error ? 'bg-rose-500/10 text-rose-300' : 'bg-emerald-500/10 text-emerald-300'}`}>{error || message}</p>}</div>;
+
+  return (
+    <div className="flex flex-col lg:grid lg:grid-cols-2 gap-5 w-full">
+      {/* 1. Formulario de Registro */}
+      <form
+        ref={formRef}
+        onSubmit={receive}
+        className="w-full space-y-4 rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm flex flex-col justify-between"
+      >
+        <div className="space-y-4">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+              <Package size={18} />
+            </span>
+            <div>
+              <h3 className="text-base font-bold text-slate-900">
+                Registrar Paquete Recibido
+              </h3>
+              <p className="text-xs text-slate-500">
+                Notifica al residente y genera el PIN de retiro seguro.
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Casa / Unidad de destino *
+            </label>
+            <select
+              required
+              name="unitId"
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 p-3 text-base md:text-sm font-medium text-slate-900 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-100 min-h-[44px]"
+            >
+              <option value="">Selecciona una casa</option>
+              {units.map((unit) => (
+                <option key={unit.id} value={unit.id}>
+                  {unit.unitNumber}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Empresa de paquetería *
+            </label>
+            <input
+              required
+              name="courierCompany"
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 p-3 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-100 min-h-[44px]"
+              placeholder="Ej. DHL, Amazon, FedEx, Mercado Libre…"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Número de guía / referencia (opcional)
+            </label>
+            <input
+              name="trackingReference"
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 p-3 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-100 min-h-[44px]"
+              placeholder="Ej. MX193820491"
+            />
+          </div>
+        </div>
+
+        <Button
+          type="submit"
+          disabled={registering}
+          className="w-full min-h-[48px] rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-xs active:scale-[0.98] transition-all cursor-pointer mt-2"
+        >
+          {registering ? 'Registrando paquete…' : 'Registrar y Generar PIN'}
+        </Button>
+      </form>
+
+      {/* 2. Lista y Despacho por PIN */}
+      <section className="w-full rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h3 className="text-base font-bold text-slate-900">
+                Despachar Encomiendas en Custodia
+              </h3>
+              <p className="text-xs text-slate-500">
+                Pide el PIN de 4 dígitos al residente para entregar.
+              </p>
+            </div>
+            <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
+              {pendingParcels.length} en espera
+            </span>
+          </div>
+
+          <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+            {pendingParcels.map((parcel) => (
+              <form
+                onSubmit={deliver}
+                key={parcel.id}
+                className="w-full rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-3"
+              >
+                <input type="hidden" name="parcelId" value={parcel.id} />
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">
+                      {parcel.courierName} · {parcel.unitNumber}
+                    </p>
+                    <p className="text-xs text-slate-400">
+                      Guía: {parcel.trackingCode ?? 'Sin guía'}
+                    </p>
+                  </div>
+
+                  <input
+                    required
+                    name="inputPin"
+                    pattern="[0-9]{4,6}"
+                    inputMode="numeric"
+                    maxLength={6}
+                    className="w-24 rounded-xl border border-slate-200 bg-white p-2 text-center text-base font-bold tracking-widest text-slate-900 focus:border-emerald-500 focus:outline-none min-h-[44px]"
+                    placeholder="PIN"
+                  />
+                </div>
+
+                <Button
+                  type="submit"
+                  disabled={deliveringId === parcel.id}
+                  className="w-full min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs active:scale-[0.98] transition-all cursor-pointer"
+                >
+                  {deliveringId === parcel.id
+                    ? 'Validando PIN…'
+                    : 'Validar PIN y Entregar'}
+                </Button>
+              </form>
+            ))}
+
+            {pendingParcels.length === 0 && (
+              <div className="py-12 text-center text-slate-400">
+                <Package size={36} className="mx-auto text-slate-300 mb-2" />
+                <p className="text-xs font-medium">No hay paquetes pendientes de entrega.</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {(message || error) && (
+          <div
+            aria-live="polite"
+            className={`mt-4 rounded-2xl p-3.5 text-xs flex items-center gap-2 ${
+              error
+                ? 'border border-rose-200 bg-rose-50 text-rose-800'
+                : 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+            }`}
+          >
+            {error ? (
+              <AlertCircle size={16} className="shrink-0 text-rose-600" />
+            ) : (
+              <CheckCircle2 size={16} className="shrink-0 text-emerald-600" />
+            )}
+            <span>{error || message}</span>
+          </div>
+        )}
+      </section>
+    </div>
+  );
 }

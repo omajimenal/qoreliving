@@ -13,10 +13,87 @@ const flags: Array<{ key: SupportedFeatureFlag; label: string; description: stri
   { key: 'enforce_solvency_for_qr', label: 'Bloqueo estricto de QR por mora', description: 'Restringe el carnet digital cuando existe adeudo.' }
 ];
 
-export function FeatureFlagsMatrix({ clusterId, initialFlags }: { clusterId: string; initialFlags: Record<SupportedFeatureFlag, boolean> }) {
+export function FeatureFlagsMatrix({
+  clusterId,
+  initialFlags,
+}: {
+  clusterId: string;
+  initialFlags: Record<SupportedFeatureFlag, boolean>;
+}) {
   const [values, setValues] = useState(initialFlags);
   const [pendingKey, setPendingKey] = useState<SupportedFeatureFlag | null>(null);
   const [, startTransition] = useTransition();
-  const onToggle = (key: SupportedFeatureFlag) => { const enabled = !values[key]; setPendingKey(key); startTransition(async () => { try { await toggleClusterFeatureFlag({ clusterId, flagKey: key, enabled }); setValues((current) => ({ ...current, [key]: enabled })); } finally { setPendingKey(null); } }); };
-  return <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">{flags.map(({ key, label, description }, index) => <div key={key} className={`flex items-center justify-between gap-4 p-5 ${index ? 'border-t border-slate-800' : ''}`}><div className="flex items-start gap-3"><span className={`mt-0.5 grid h-9 w-9 place-items-center rounded-xl ${values[key] ? 'bg-emerald-400/10 text-emerald-300' : 'bg-slate-800 text-slate-500'}`}><Power size={17} /></span><div><p className="font-semibold">{label}</p><p className="mt-1 text-xs text-slate-500">{description}</p></div></div><button type="button" role="switch" aria-checked={values[key]} disabled={pendingKey !== null} onClick={() => onToggle(key)} className={`relative h-7 w-12 shrink-0 rounded-full transition ${values[key] ? 'bg-emerald-500' : 'bg-slate-700'} disabled:opacity-60`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition ${values[key] ? 'left-6' : 'left-1'}`}>{pendingKey === key ? <Loader2 className="h-5 w-5 animate-spin p-1 text-slate-600" /> : values[key] ? <Check className="h-5 w-5 p-1 text-emerald-600" /> : null}</span></button></div>)}</div>;
+
+  const onToggle = (key: SupportedFeatureFlag) => {
+    const enabled = !values[key];
+    setPendingKey(key);
+    startTransition(async () => {
+      try {
+        await toggleClusterFeatureFlag({ clusterId, flagKey: key, enabled });
+        setValues((current) => ({ ...current, [key]: enabled }));
+      } finally {
+        setPendingKey(null);
+      }
+    });
+  };
+
+  return (
+    <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm divide-y divide-slate-100">
+      {flags.map(({ key, label, description }) => {
+        const isEnabled = values[key];
+        const isPending = pendingKey === key;
+
+        return (
+          <div
+            key={key}
+            className="flex items-center justify-between gap-4 p-4 sm:p-5 transition-colors hover:bg-slate-50/50"
+          >
+            <div className="flex items-start gap-3.5 min-w-0">
+              <span
+                className={`mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-2xl transition-colors ${
+                  isEnabled
+                    ? 'bg-emerald-50 text-emerald-600'
+                    : 'bg-slate-100 text-slate-400'
+                }`}
+              >
+                <Power size={18} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
+                  {label}
+                </p>
+                <p className="mt-0.5 text-xs text-slate-500 leading-relaxed">
+                  {description}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isEnabled}
+              aria-label={`Alternar ${label}`}
+              disabled={pendingKey !== null}
+              onClick={() => onToggle(key)}
+              className={`relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-50 min-h-[44px] ${
+                isEnabled ? 'bg-emerald-600' : 'bg-slate-200'
+              }`}
+            >
+              <span
+                className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out flex items-center justify-center ${
+                  isEnabled ? 'translate-x-7' : 'translate-x-1'
+                }`}
+              >
+                {isPending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-500" />
+                ) : isEnabled ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                ) : null}
+              </span>
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
 }

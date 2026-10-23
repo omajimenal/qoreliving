@@ -66,13 +66,31 @@ export async function createCluster(input: { developmentId: string; name: string
 }
 
 export async function toggleClusterFeatureFlag(input: { clusterId: string; flagKey: SupportedFeatureFlag; enabled: boolean }) {
-  await requirePlatformOwnerContext();
+  const context = await requireTenantOrPlatformContext();
   if (!supportedFlagKeys.includes(input.flagKey)) throw new Error('Feature flag no soportada.');
-  const [cluster] = await db.select({ id: clusters.id, featureFlags: clusters.featureFlags }).from(clusters).where(eq(clusters.id, input.clusterId)).limit(1);
-  if (!cluster) throw new Error('Clúster no encontrado.');
-  const flags = featureFlagsSchema.parse({ ...cluster.featureFlags, [input.flagKey]: input.enabled });
+
+  const [row] = await db
+    .select({
+      id: clusters.id,
+      featureFlags: clusters.featureFlags,
+      tenantId: developments.tenantId,
+    })
+    .from(clusters)
+    .innerJoin(developments, eq(developments.id, clusters.developmentId))
+    .where(eq(clusters.id, input.clusterId))
+    .limit(1);
+
+  if (!row) throw new Error('Clúster no encontrado.');
+
+  if (context.role === 'TENANT_ADMIN' && context.tenantId && row.tenantId !== context.tenantId) {
+    throw new Error('No autorizado para modificar flags de este clúster.');
+  }
+
+  const flags = featureFlagsSchema.parse({ ...row.featureFlags, [input.flagKey]: input.enabled });
   const [updated] = await db.update(clusters).set({ featureFlags: flags }).where(eq(clusters.id, input.clusterId)).returning();
   revalidatePath(`/superuser/clusters/${input.clusterId}/flags`);
+  revalidatePath(`/tenant/clusters/${input.clusterId}/flags`);
+  revalidatePath('/tenant/clusters');
   revalidatePath('/residente');
   return updated;
 }
@@ -242,10 +260,28 @@ export async function getPlatformStructure() {
 }
 
 export async function getClusterForPlatform(clusterId: string) {
-  await requirePlatformOwnerContext();
+  const context = await requireTenantOrPlatformContext();
   try {
-    const [row] = await db.select({ cluster: clusters, development: developments, tenant: tenants }).from(clusters).innerJoin(developments, eq(developments.id, clusters.developmentId)).innerJoin(tenants, eq(tenants.id, developments.tenantId)).where(eq(clusters.id, clusterId)).limit(1);
-    if (!row) redirect('/superuser/desarrollos');
+    const [row] = await db
+      .select({ cluster: clusters, development: developments, tenant: tenants })
+      .from(clusters)
+      .innerJoin(developments, eq(developments.id, clusters.developmentId))
+      .innerJoin(tenants, eq(tenants.id, developments.tenantId))
+      .where(eq(clusters.id, clusterId))
+      .limit(1);
+
+    if (!row) {
+      if (context.role === 'TENANT_ADMIN') {
+        redirect('/tenant/clusters');
+      } else {
+        redirect('/superuser/desarrollos');
+      }
+    }
+
+    if (context.role === 'TENANT_ADMIN' && context.tenantId && row.tenant.id !== context.tenantId) {
+      redirect('/login?error=forbidden');
+    }
+
     return row;
   } catch (error) {
     console.warn('Advertencia DB al obtener cluster (usando respaldo):', error);

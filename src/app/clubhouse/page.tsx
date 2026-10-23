@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { CalendarDays, CheckCircle2, Clock, QrCode, Sparkles, Users } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, CheckCircle2, Clock, QrCode, Sparkles, Users } from 'lucide-react';
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
 import { amenityBookings, amenities } from '@/shared/db/schema';
@@ -85,63 +85,95 @@ export default async function ClubhouseHubPage() {
           </Link>
         </header>
 
-        {/* MÉTRICAS RESPONSIVAS: GRID CUADRADO 2x2 EN MÓVIL (< md) */}
+        {/* MÉTRICAS INTERACTIVAS: GRID CUADRADO 2x2 EN MÓVIL (< md) CON ACCESOS DIRECTOS */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-          <div className="rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[110px]">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-              <QrCode size={18} />
-            </span>
+          {/* 1. Acceso a Escáner */}
+          <Link
+            href="/clubhouse/scanner"
+            className="group rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[110px] hover:border-emerald-500/50 hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
+            title="Abrir Escáner QR"
+          >
+            <div className="flex items-center justify-between">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 transition-transform group-hover:scale-105">
+                <QrCode size={18} />
+              </span>
+              <ArrowUpRight size={14} className="text-slate-300 group-hover:text-emerald-600 transition-colors" />
+            </div>
             <div className="mt-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-emerald-700 transition-colors">
                 Escáner QR
               </p>
               <p className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
                 Cámara Lista
               </p>
             </div>
-          </div>
+          </Link>
 
-          <div className="rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[110px]">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-              <CalendarDays size={18} />
-            </span>
+          {/* 2. Acceso a Reservas Hoy */}
+          <a
+            href="#agenda-hoy"
+            className="group rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[110px] hover:border-emerald-500/50 hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
+            title="Ver agenda de hoy"
+          >
+            <div className="flex items-center justify-between">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-700 transition-transform group-hover:scale-105">
+                <CalendarDays size={18} />
+              </span>
+              <ArrowUpRight size={14} className="text-slate-300 group-hover:text-blue-600 transition-colors" />
+            </div>
             <div className="mt-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-blue-700 transition-colors">
                 Reservas Hoy
               </p>
               <p className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
                 {events.length} confirmada{events.length === 1 ? '' : 's'}
               </p>
             </div>
-          </div>
+          </a>
 
-          <div className="rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[110px]">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
-              <Sparkles size={18} />
-            </span>
+          {/* 3. Acceso a Catálogo de Amenidades */}
+          <Link
+            href="/admin/amenidades"
+            className="group rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[110px] hover:border-emerald-500/50 hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
+            title="Administrar catálogo de amenidades"
+          >
+            <div className="flex items-center justify-between">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 transition-transform group-hover:scale-105">
+                <Sparkles size={18} />
+              </span>
+              <ArrowUpRight size={14} className="text-slate-300 group-hover:text-indigo-600 transition-colors" />
+            </div>
             <div className="mt-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-indigo-700 transition-colors">
                 Amenidades
               </p>
               <p className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
                 {totalActiveAmenities} activas
               </p>
             </div>
-          </div>
+          </Link>
 
-          <div className="rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[110px]">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-              <CheckCircle2 size={18} />
-            </span>
+          {/* 4. Acceso a Solvencia y Finanzas */}
+          <Link
+            href="/admin/finanzas"
+            className="group rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[110px] hover:border-emerald-500/50 hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
+            title="Ver solvencia y finanzas del clúster"
+          >
+            <div className="flex items-center justify-between">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700 transition-transform group-hover:scale-105">
+                <CheckCircle2 size={18} />
+              </span>
+              <ArrowUpRight size={14} className="text-slate-300 group-hover:text-amber-600 transition-colors" />
+            </div>
             <div className="mt-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-amber-700 transition-colors">
                 Solvencia
               </p>
               <p className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
                 Verificación Activa
               </p>
             </div>
-          </div>
+          </Link>
         </div>
 
         {/* ACCESO RÁPIDO Y AGENDA DE HOY */}
@@ -170,7 +202,7 @@ export default async function ClubhouseHubPage() {
           </Link>
 
           {/* Tarjeta de Agenda del Día */}
-          <Card className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm flex flex-col justify-between">
+          <Card id="agenda-hoy" className="scroll-mt-6 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm flex flex-col justify-between">
             <div>
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
                 <CalendarDays size={24} />

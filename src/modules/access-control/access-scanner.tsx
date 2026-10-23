@@ -208,12 +208,12 @@ export function AccessScanner({
         </div>
 
         {/* Carril activo */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setActiveLane('ALL')}
             className={cn(
-              'rounded-xl px-3 py-1.5 text-xs font-semibold transition-all shrink-0 min-h-[36px]',
+              'rounded-xl px-3 py-2 text-xs font-semibold transition-all min-h-[40px] text-center',
               activeLane === 'ALL'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -225,7 +225,7 @@ export function AccessScanner({
             type="button"
             onClick={() => setActiveLane('RESIDENTS')}
             className={cn(
-              'rounded-xl px-3 py-1.5 text-xs font-semibold transition-all shrink-0 min-h-[36px]',
+              'rounded-xl px-3 py-2 text-xs font-semibold transition-all min-h-[40px] text-center',
               activeLane === 'RESIDENTS'
                 ? 'bg-blue-600 text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -237,7 +237,7 @@ export function AccessScanner({
             type="button"
             onClick={() => setActiveLane('VISITORS')}
             className={cn(
-              'rounded-xl px-3 py-1.5 text-xs font-semibold transition-all shrink-0 min-h-[36px]',
+              'rounded-xl px-3 py-2 text-xs font-semibold transition-all min-h-[40px] text-center',
               activeLane === 'VISITORS'
                 ? 'bg-emerald-600 text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -249,7 +249,7 @@ export function AccessScanner({
             type="button"
             onClick={() => setActiveLane('DELIVERY')}
             className={cn(
-              'rounded-xl px-3 py-1.5 text-xs font-semibold transition-all shrink-0 min-h-[36px]',
+              'rounded-xl px-3 py-2 text-xs font-semibold transition-all min-h-[40px] text-center',
               activeLane === 'DELIVERY'
                 ? 'bg-amber-600 text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -261,9 +261,9 @@ export function AccessScanner({
       </div>
 
       {/* 2. DISPOSICIÓN PRINCIPAL: VERTICAL EN MÓVIL (< md) */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6">
+      <div className="flex flex-col md:grid md:grid-cols-12 gap-4 md:gap-6 w-full">
         {/* COLUMNA CÁMARA Y CONTROLES (7 COLS EN DESKTOP) */}
-        <div className="md:col-span-7 space-y-4">
+        <div className="w-full md:col-span-7 space-y-4">
           <Card className="rounded-3xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
             <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
               <div>
@@ -377,7 +377,7 @@ export function AccessScanner({
         </div>
 
         {/* COLUMNA TARJETAS DE ESTADO (5 COLS EN DESKTOP / APILADAS EN MÓVIL) */}
-        <div className="md:col-span-5 space-y-4">
+        <div className="w-full md:col-span-5 space-y-4">
           {result ? (
             <Card
               className={cn(
@@ -544,46 +544,66 @@ export function AccessScanner({
             </Card>
           )}
 
-          {/* TARJETAS DE ESTADO RÁPIDO APILADAS EN MÓVIL (< md) */}
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs flex flex-col justify-between">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 font-bold text-xs">
-                <Check size={16} />
-              </span>
-              <div className="mt-2">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Pases Válidos</p>
-                <p className="text-sm font-extrabold text-slate-900 mt-0.5">Automático</p>
+          {/* TARJETAS DE ESTADO RÁPIDO APILADAS VERTICALMENTE EN MÓVIL (< md) */}
+          <div className="flex flex-col sm:grid sm:grid-cols-2 gap-2.5 sm:gap-3 w-full">
+            <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-xs flex items-center justify-between sm:flex-col sm:items-start sm:justify-between gap-3 min-h-[58px] sm:min-h-[96px]">
+              <div className="flex items-center gap-3 sm:block">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 font-bold text-xs sm:mb-2">
+                  <Check size={16} />
+                </span>
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Pases Válidos</p>
+                  <p className="text-sm font-extrabold text-slate-900 mt-0.5">Automático</p>
+                </div>
               </div>
+              <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 sm:self-end">
+                Habilitado
+              </span>
             </div>
 
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs flex flex-col justify-between">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-600 font-bold text-xs">
-                <CarFront size={16} />
-              </span>
-              <div className="mt-2">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Vehículos</p>
-                <p className="text-sm font-extrabold text-slate-900 mt-0.5">Control Carril</p>
+            <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-xs flex items-center justify-between sm:flex-col sm:items-start sm:justify-between gap-3 min-h-[58px] sm:min-h-[96px]">
+              <div className="flex items-center gap-3 sm:block">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 font-bold text-xs sm:mb-2">
+                  <CarFront size={16} />
+                </span>
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Vehículos</p>
+                  <p className="text-sm font-extrabold text-slate-900 mt-0.5">Control Carril</p>
+                </div>
               </div>
+              <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-blue-700 sm:self-end">
+                Pluma
+              </span>
             </div>
 
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs flex flex-col justify-between">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 font-bold text-xs">
-                <Home size={16} />
-              </span>
-              <div className="mt-2">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Residentes</p>
-                <p className="text-sm font-extrabold text-slate-900 mt-0.5">Solvencia en Vivo</p>
+            <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-xs flex items-center justify-between sm:flex-col sm:items-start sm:justify-between gap-3 min-h-[58px] sm:min-h-[96px]">
+              <div className="flex items-center gap-3 sm:block">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 font-bold text-xs sm:mb-2">
+                  <Home size={16} />
+                </span>
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Residentes</p>
+                  <p className="text-sm font-extrabold text-slate-900 mt-0.5">Solvencia en Vivo</p>
+                </div>
               </div>
+              <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-700 sm:self-end">
+                Carnet QR
+              </span>
             </div>
 
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs flex flex-col justify-between">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600 font-bold text-xs">
-                <AlertTriangle size={16} />
-              </span>
-              <div className="mt-2">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Atención Req.</p>
-                <p className="text-sm font-extrabold text-slate-900 mt-0.5">Con Adeudo</p>
+            <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-xs flex items-center justify-between sm:flex-col sm:items-start sm:justify-between gap-3 min-h-[58px] sm:min-h-[96px]">
+              <div className="flex items-center gap-3 sm:block">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 font-bold text-xs sm:mb-2">
+                  <AlertTriangle size={16} />
+                </span>
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Atención Req.</p>
+                  <p className="text-sm font-extrabold text-slate-900 mt-0.5">Con Adeudo</p>
+                </div>
               </div>
+              <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-700 sm:self-end">
+                Retención
+              </span>
             </div>
           </div>
         </div>

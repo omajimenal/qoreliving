@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   ArrowUpRight,
   Building2,
@@ -77,6 +78,10 @@ export function StructureManagementView({
   tenants: TenantOption[];
   developments: DevelopmentOption[];
 }) {
+  const pathname = usePathname();
+  const isTenantView = pathname?.startsWith('/tenant');
+  const flagsBasePath = isTenantView ? '/tenant/clusters' : '/superuser/clusters';
+
   const [searchTerm, setSearchTerm] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'DEVELOPMENT' | 'CLUSTER'>('DEVELOPMENT');
@@ -396,7 +401,7 @@ export function StructureManagementView({
                                 </div>
 
                                 <Link
-                                  href={`/superuser/clusters/${cluster.id}/flags`}
+                                  href={`${flagsBasePath}/${cluster.id}/flags`}
                                   className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#0284C7] hover:text-[#0284C7] shadow-2xs"
                                   title="Configurar Feature Flags para esta privada"
                                 >

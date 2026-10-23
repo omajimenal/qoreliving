@@ -67,17 +67,17 @@ export default async function SecurityBoothPage() {
             </p>
           </div>
 
-          <nav className="flex items-center gap-2 text-xs">
+          <nav className="grid grid-cols-2 sm:flex sm:items-center gap-2 text-xs w-full sm:w-auto">
             <a
               href="#accesos"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 font-bold text-white shadow-sm hover:bg-blue-700 transition active:scale-[0.99]"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl bg-blue-600 px-4 py-2.5 font-bold text-white shadow-sm hover:bg-blue-700 transition active:scale-[0.99] text-center"
             >
               <ShieldCheck size={16} />
-              <span>Control de Accesos</span>
+              <span>Accesos</span>
             </a>
             <a
               href="#paqueteria"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition active:scale-[0.99]"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition active:scale-[0.99] text-center"
             >
               <Package size={16} />
               <span>Paquetería ({parcels.length})</span>
