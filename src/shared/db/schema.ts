@@ -193,6 +193,105 @@ export const visitorPasses = pgTable(
 );
 export const supportTickets = pgTable('support_tickets', { id: uuid('id').defaultRandom().primaryKey(), unitId: uuid('unit_id').notNull().references(() => units.id), createdBy: uuid('created_by').notNull().references(() => users.id), category: ticketCategory('category').notNull(), officialWarrantyFolio: text('official_warranty_folio'), title: text('title').notNull(), description: text('description').notNull(), photoUrl: text('photo_url'), priority: ticketPriority('priority').notNull().default('MEDIUM'), status: ticketStatus('status').notNull().default('OPEN'), assignedTo: uuid('assigned_to').references(() => users.id), technicianNotes: text('technician_notes'), resolutionConfirmedBy: uuid('resolution_confirmed_by').references(() => users.id), resolutionRating: numeric('resolution_rating', { precision: 1, scale: 0 }), resolutionFeedback: text('resolution_feedback'), createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(), updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(), resolvedAt: timestamp('resolved_at', { withTimezone: true }) }, (t) => [index('tickets_unit_idx').on(t.unitId), index('tickets_status_idx').on(t.status), index('tickets_category_status_idx').on(t.category, t.status), index('tickets_updated_idx').on(t.updatedAt)]);
 
+export type ScopeLevel =
+  | 'GLOBAL_TO_TENANTS'
+  | 'TENANT_TO_ADMINS'
+  | 'CLUSTER_BROADCAST'
+  | 'CLUSTER_DIRECT_UNIT'
+  | 'CLUSTER_DIRECT_USER';
+
+export const pushSubscriptions = pgTable(
+  'push_subscriptions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    endpoint: text('endpoint').notNull(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    userAgent: text('user_agent'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('push_subscriptions_endpoint_idx').on(t.endpoint),
+    index('push_subscriptions_user_idx').on(t.userId),
+  ]
+);
+
+export const announcements = pgTable(
+  'announcements',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    senderUserId: uuid('sender_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    scopeLevel: text('scope_level').$type<ScopeLevel>().notNull(),
+    targetTenantId: uuid('target_tenant_id').references(() => tenants.id, {
+      onDelete: 'cascade',
+    }),
+    targetClusterId: uuid('target_cluster_id').references(() => clusters.id, {
+      onDelete: 'cascade',
+    }),
+    targetUnitId: uuid('target_unit_id').references(() => units.id, {
+      onDelete: 'cascade',
+    }),
+    targetUserId: uuid('target_user_id').references(() => users.id, {
+      onDelete: 'cascade',
+    }),
+    category: text('category').notNull(),
+    priority: text('priority').notNull().default('NORMAL'),
+    title: text('title').notNull(),
+    message: text('message').notNull(),
+    actionUrl: text('action_url'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index('announcements_cluster_idx').on(t.targetClusterId),
+    index('announcements_unit_idx').on(t.targetUnitId),
+    index('announcements_user_idx').on(t.targetUserId),
+    index('announcements_created_idx').on(t.createdAt),
+  ]
+);
+
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    announcementId: uuid('announcement_id').references(() => announcements.id, {
+      onDelete: 'set null',
+    }),
+    title: text('title').notNull(),
+    message: text('message').notNull(),
+    category: text('category').notNull(),
+    actionUrl: text('action_url'),
+    isRead: boolean('is_read').notNull().default(false),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index('notifications_user_idx').on(t.userId),
+    index('notifications_user_read_idx').on(t.userId, t.isRead),
+    index('notifications_created_idx').on(t.createdAt),
+  ]
+);
+
+export type PushSubscription = typeof pushSubscriptions.$inferSelect;
+export type NewPushSubscription = typeof pushSubscriptions.$inferInsert;
+export type Announcement = typeof announcements.$inferSelect;
+export type NewAnnouncement = typeof announcements.$inferInsert;
+export type Notification = typeof notifications.$inferSelect;
+export type NewNotification = typeof notifications.$inferInsert;
+
 export const tenantRelations = relations(tenants, ({ many }) => ({ developments: many(developments), assignments: many(userAssignments) }));
 export const developmentRelations = relations(developments, ({ one, many }) => ({ tenant: one(tenants, { fields: [developments.tenantId], references: [tenants.id] }), clusters: many(clusters) }));
 export const clusterRelations = relations(clusters, ({ one, many }) => ({
@@ -202,6 +301,32 @@ export const clusterRelations = relations(clusters, ({ one, many }) => ({
   amenities: many(amenities),
   visitorPasses: many(visitorPasses),
   assignments: many(userAssignments),
+  announcements: many(announcements),
 }));
-export const unitRelations = relations(units, ({ one, many }) => ({ cluster: one(clusters, { fields: [units.clusterId], references: [clusters.id] }), invoices: many(maintenanceInvoices), bookings: many(amenityBookings), parcels: many(parcels), visitorPasses: many(visitorPasses), tickets: many(supportTickets), assignments: many(userAssignments) }));
-export const userRelations = relations(users, ({ many }) => ({ assignments: many(userAssignments), receipts: many(paymentReceipts), auditLogs: many(financialAuditLogs), bookings: many(amenityBookings), parcels: many(parcels), visitorPasses: many(visitorPasses), tickets: many(supportTickets) }));
+export const unitRelations = relations(units, ({ one, many }) => ({ cluster: one(clusters, { fields: [units.clusterId], references: [clusters.id] }), invoices: many(maintenanceInvoices), bookings: many(amenityBookings), parcels: many(parcels), visitorPasses: many(visitorPasses), tickets: many(supportTickets), assignments: many(userAssignments), announcements: many(announcements) }));
+export const userRelations = relations(users, ({ many }) => ({
+  assignments: many(userAssignments),
+  receipts: many(paymentReceipts),
+  auditLogs: many(financialAuditLogs),
+  bookings: many(amenityBookings),
+  parcels: many(parcels),
+  visitorPasses: many(visitorPasses),
+  tickets: many(supportTickets),
+  pushSubscriptions: many(pushSubscriptions),
+  notifications: many(notifications),
+  sentAnnouncements: many(announcements),
+}));
+export const pushSubscriptionsRelations = relations(pushSubscriptions, ({ one }) => ({
+  user: one(users, { fields: [pushSubscriptions.userId], references: [users.id] }),
+}));
+export const announcementsRelations = relations(announcements, ({ one, many }) => ({
+  sender: one(users, { fields: [announcements.senderUserId], references: [users.id] }),
+  cluster: one(clusters, { fields: [announcements.targetClusterId], references: [clusters.id] }),
+  unit: one(units, { fields: [announcements.targetUnitId], references: [units.id] }),
+  targetUser: one(users, { fields: [announcements.targetUserId], references: [users.id] }),
+  notifications: many(notifications),
+}));
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+  user: one(users, { fields: [notifications.userId], references: [users.id] }),
+  announcement: one(announcements, { fields: [notifications.announcementId], references: [announcements.id] }),
+}));
