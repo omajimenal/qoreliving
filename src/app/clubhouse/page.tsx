@@ -176,70 +176,34 @@ export default async function ClubhouseHubPage() {
           </Link>
         </div>
 
-        {/* ACCESO RÁPIDO Y AGENDA DE HOY */}
-        <div className="grid gap-5 md:grid-cols-2">
-          {/* Tarjeta de Acceso a Escáner */}
-          <Link
-            href="/clubhouse/scanner"
-            className="group rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm transition-all duration-150 hover:border-emerald-500/50 hover:shadow-md flex flex-col justify-between"
-          >
-            <div>
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 transition-transform group-hover:scale-105">
-                <QrCode size={24} />
-              </span>
-              <h3 className="mt-4 text-lg font-extrabold text-slate-900 group-hover:text-emerald-700 transition-colors">
-                Escáner QR de Casa Club
-              </h3>
-              <p className="mt-1.5 text-xs sm:text-sm text-slate-500 leading-relaxed">
-                Abre la cámara para validar carnet de residentes, reservaciones para asadores, alberca o salones.
-              </p>
+        {/* AGENDA DEL DÍA (SI EXISTEN EVENTOS HOY) */}
+        {events.length > 0 && (
+          <div id="agenda-hoy" className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <CalendarDays size={18} className="text-blue-600" />
+                <h2 className="text-base font-bold text-slate-900">Reservaciones Confirmadas para Hoy</h2>
+              </div>
+              <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700 text-xs font-bold">
+                {events.length} evento{events.length === 1 ? '' : 's'}
+              </Badge>
             </div>
-
-            <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
-              <span className="text-xs font-bold text-emerald-700">Iniciar escaneo</span>
-              <span className="text-xs text-slate-400">Cámara o manual</span>
-            </div>
-          </Link>
-
-          {/* Tarjeta de Agenda del Día */}
-          <Card id="agenda-hoy" className="scroll-mt-6 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm flex flex-col justify-between">
-            <div>
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-                <CalendarDays size={24} />
-              </span>
-              <h3 className="mt-4 text-lg font-extrabold text-slate-900">
-                Eventos Reservados Hoy
-              </h3>
-              <p className="mt-1 text-xs sm:text-sm text-slate-500">
-                {events.length
-                  ? `${events.length} reservación${events.length === 1 ? '' : 'es'} confirmada${events.length === 1 ? '' : 's'}`
-                  : 'No hay actividades reservadas para la fecha actual.'}
-              </p>
-
-              {events.length > 0 && (
-                <div className="mt-4 space-y-2">
-                  {events.slice(0, 4).map(({ booking, amenity }) => (
-                    <div
-                      key={booking.id}
-                      className="rounded-2xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 text-xs flex items-center justify-between"
-                    >
-                      <span className="font-bold text-slate-800">{amenity.name}</span>
-                      <span className="font-semibold text-slate-500 inline-flex items-center gap-1">
-                        <Clock size={13} className="text-blue-600" />
-                        {booking.startTime} – {booking.endTime}
-                      </span>
-                    </div>
-                  ))}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {events.map(({ booking, amenity }) => (
+                <div
+                  key={booking.id}
+                  className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3 text-xs flex items-center justify-between"
+                >
+                  <span className="font-bold text-slate-800">{amenity.name}</span>
+                  <span className="font-semibold text-slate-500 inline-flex items-center gap-1">
+                    <Clock size={13} className="text-blue-600" />
+                    {booking.startTime} – {booking.endTime}
+                  </span>
                 </div>
-              )}
+              ))}
             </div>
-
-            <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
-              <span>{new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-              <span className="font-semibold text-slate-600">Al corriente</span>
-            </div>
-          </Card>
-        </div>
+          </div>
+        )}
       </section>
     </AppShell>
   );

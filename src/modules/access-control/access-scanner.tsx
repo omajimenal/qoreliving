@@ -197,14 +197,19 @@ export function AccessScanner({
     <div className="space-y-4 md:space-y-6">
       {/* 1. SELECTOR DE CARRIL / ESTADO DE CASETA */}
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs">
-        <div className="flex items-center gap-2">
-          <span className="relative flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500" />
-          </span>
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
-            Caseta Principal · Monitoreo en Vivo
-          </span>
+        <div className="flex flex-col gap-0.5">
+          <div className="flex items-center gap-2">
+            <span className="relative flex h-3 w-3">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500" />
+            </span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
+              Caseta Principal · Monitoreo en Vivo
+            </span>
+          </div>
+          <p className="text-[11px] text-slate-500 pl-5">
+            Registro de ingresos vehiculares y peatonales en tiempo real
+          </p>
         </div>
 
         {/* Carril activo */}
@@ -544,66 +549,66 @@ export function AccessScanner({
             </Card>
           )}
 
-          {/* TARJETAS DE ESTADO RÁPIDO APILADAS VERTICALMENTE EN MÓVIL (< md) */}
-          <div className="flex flex-col sm:grid sm:grid-cols-2 gap-2.5 sm:gap-3 w-full">
-            <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-xs flex items-center justify-between sm:flex-col sm:items-start sm:justify-between gap-3 min-h-[58px] sm:min-h-[96px]">
-              <div className="flex items-center gap-3 sm:block">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 font-bold text-xs sm:mb-2">
+          {/* TARJETAS DE ESTADO RÁPIDO EN CUADRÍCULA COMPACTA 2X2 */}
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 w-full">
+            <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-xs flex flex-col justify-between gap-2 min-h-[88px] sm:min-h-[96px]">
+              <div className="flex items-center justify-between w-full">
+                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 font-bold text-xs">
                   <Check size={16} />
                 </span>
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Pases Válidos</p>
-                  <p className="text-sm font-extrabold text-slate-900 mt-0.5">Automático</p>
-                </div>
+                <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-emerald-700">
+                  Habilitado
+                </span>
               </div>
-              <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 sm:self-end">
-                Habilitado
-              </span>
+              <div>
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">Pases Válidos</p>
+                <p className="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">Automático</p>
+              </div>
             </div>
 
-            <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-xs flex items-center justify-between sm:flex-col sm:items-start sm:justify-between gap-3 min-h-[58px] sm:min-h-[96px]">
-              <div className="flex items-center gap-3 sm:block">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 font-bold text-xs sm:mb-2">
+            <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-xs flex flex-col justify-between gap-2 min-h-[88px] sm:min-h-[96px]">
+              <div className="flex items-center justify-between w-full">
+                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 font-bold text-xs">
                   <CarFront size={16} />
                 </span>
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Vehículos</p>
-                  <p className="text-sm font-extrabold text-slate-900 mt-0.5">Control Carril</p>
-                </div>
+                <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-blue-700">
+                  Pluma
+                </span>
               </div>
-              <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-blue-700 sm:self-end">
-                Pluma
-              </span>
+              <div>
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">Vehículos</p>
+                <p className="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">Control Carril</p>
+              </div>
             </div>
 
-            <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-xs flex items-center justify-between sm:flex-col sm:items-start sm:justify-between gap-3 min-h-[58px] sm:min-h-[96px]">
-              <div className="flex items-center gap-3 sm:block">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 font-bold text-xs sm:mb-2">
+            <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-xs flex flex-col justify-between gap-2 min-h-[88px] sm:min-h-[96px]">
+              <div className="flex items-center justify-between w-full">
+                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 font-bold text-xs">
                   <Home size={16} />
                 </span>
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Residentes</p>
-                  <p className="text-sm font-extrabold text-slate-900 mt-0.5">Solvencia en Vivo</p>
-                </div>
+                <span className="inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-indigo-700">
+                  Carnet QR
+                </span>
               </div>
-              <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-700 sm:self-end">
-                Carnet QR
-              </span>
+              <div>
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">Residentes</p>
+                <p className="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">Solvencia en Vivo</p>
+              </div>
             </div>
 
-            <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-xs flex items-center justify-between sm:flex-col sm:items-start sm:justify-between gap-3 min-h-[58px] sm:min-h-[96px]">
-              <div className="flex items-center gap-3 sm:block">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 font-bold text-xs sm:mb-2">
+            <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-xs flex flex-col justify-between gap-2 min-h-[88px] sm:min-h-[96px]">
+              <div className="flex items-center justify-between w-full">
+                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 font-bold text-xs">
                   <AlertTriangle size={16} />
                 </span>
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Atención Req.</p>
-                  <p className="text-sm font-extrabold text-slate-900 mt-0.5">Con Adeudo</p>
-                </div>
+                <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-amber-700">
+                  Retención
+                </span>
               </div>
-              <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-700 sm:self-end">
-                Retención
-              </span>
+              <div>
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">Atención Req.</p>
+                <p className="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">Con Adeudo</p>
+              </div>
             </div>
           </div>
         </div>

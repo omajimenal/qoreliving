@@ -378,8 +378,11 @@ function generateClusterUnits(clusterId: string, totalHouses: number, clusterNam
 
 export async function getClusterUnitsWithResidents(clusterId?: string): Promise<ResidentItem[]> {
   const context = await requireFinanceAdminContext(true);
-  // Hardening RBAC: El administrador local sólo puede consultar su propio clúster
-  let targetClusterId = context.role === 'LOCAL_ADMIN' ? context.clusterId : (clusterId || context.clusterId);
+  // Hardening RBAC: El administrador local y personal de staff sólo consultan su clúster asignado
+  let targetClusterId =
+    context.role === 'LOCAL_ADMIN' || context.role === 'CLUBHOUSE_STAFF'
+      ? context.clusterId
+      : clusterId || context.clusterId;
   targetClusterId = targetClusterId || '10000000-0000-4000-8000-000000000003';
 
   const settings = await getClusterSettings(targetClusterId);

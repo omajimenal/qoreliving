@@ -4,7 +4,7 @@ import { db } from '@/shared/db/client';
 import { userAssignments, clusterMemberships } from '@/shared/db/schema';
 import { getCurrentClusterContext } from './cluster-context';
 
-const financeAdminRoles = ['SUPERUSER', 'TENANT_ADMIN', 'LOCAL_ADMIN'] as const;
+const financeAdminRoles = ['SUPERUSER', 'TENANT_ADMIN', 'LOCAL_ADMIN', 'CLUBHOUSE_STAFF'] as const;
 
 export async function requireFinanceAdminContext(allowDevFallback = false) {
   const context = await getCurrentClusterContext(allowDevFallback ? 'admin' : 'protected');

@@ -166,49 +166,6 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
 
   return (
     <div className="space-y-6">
-      {/* TARJETAS DE MÉTRICAS RÁPIDAS: GRID 2x2 EN MÓVIL (< md), 4 COLS EN DESKTOP */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[96px]">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-600 font-bold text-xs">
-            <History size={16} />
-          </span>
-          <div className="mt-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Ingresos Hoy</p>
-            <p className="text-base font-extrabold text-slate-900 mt-0.5">{checkIns.length} check-in{checkIns.length === 1 ? '' : 's'}</p>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[96px]">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 font-bold text-xs">
-            <QrCode size={16} />
-          </span>
-          <div className="mt-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Escáner QR</p>
-            <p className="text-sm font-extrabold text-slate-900 mt-0.5">{scanning ? 'Escaneando…' : 'Cámara Lista'}</p>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[96px]">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 font-bold text-xs">
-            <Sparkles size={16} />
-          </span>
-          <div className="mt-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Casa Club</p>
-            <p className="text-sm font-extrabold text-slate-900 mt-0.5 truncate">{clusterName}</p>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[96px]">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600 font-bold text-xs">
-            <CheckCircle2 size={16} />
-          </span>
-          <div className="mt-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Solvencia</p>
-            <p className="text-sm font-extrabold text-slate-900 mt-0.5">En Vivo</p>
-          </div>
-        </div>
-      </div>
-
       {/* SECCIÓN PRINCIPAL DE ESCANEO */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* COLUMNA IZQUIERDA: LECTOR CÁMARA Y BUSCADOR (7 COLS) */}

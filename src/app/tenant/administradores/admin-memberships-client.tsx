@@ -6,14 +6,21 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  Eye,
+  EyeOff,
   FolderSync,
   Layers,
   Loader2,
+  Lock,
+  Mail,
   PlusCircle,
   Search,
   Shield,
+  User,
   UserCheck,
+  UserPlus,
   Users,
+  X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -30,6 +37,7 @@ import {
   type AdminUserItem,
   type AvailableClusterItem,
   syncAdminClusterMembershipsAction,
+  createLocalAdminAction,
 } from '@/modules/tenancy/admin-actions';
 import { cn } from '@/lib/utils';
 
@@ -41,6 +49,7 @@ export function AdminMembershipsClient({
   availableClusters: AvailableClusterItem[];
 }) {
   const router = useRouter();
+  const [administrators, setAdministrators] = useState<AdminUserItem[]>(initialAdministrators);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedAdmin, setSelectedAdmin] = useState<AdminUserItem | null>(null);
   const [selectedClusterIds, setSelectedClusterIds] = useState<string[]>([]);
@@ -49,7 +58,27 @@ export function AdminMembershipsClient({
     null
   );
 
-  const filteredAdmins = initialAdministrators.filter(
+  // Estados para creación de nuevo administrador
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [createPending, setCreatePending] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [createError, setCreateError] = useState('');
+  const [createSuccess, setCreateSuccess] = useState('');
+  const [createForm, setCreateForm] = useState<{
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+    clusterIds: string[];
+  }>({
+    firstName: '',
+    lastName: '',
+    email: '',
+    password: 'QoreLiving2026!',
+    clusterIds: availableClusters.length > 0 ? [availableClusters[0].id] : [],
+  });
+
+  const filteredAdmins = administrators.filter(
     (admin) =>
       admin.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       admin.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -68,42 +97,100 @@ export function AdminMembershipsClient({
     );
   };
 
+  const handleToggleCreateCluster = (clusterId: string) => {
+    setCreateForm((prev) => ({
+      ...prev,
+      clusterIds: prev.clusterIds.includes(clusterId)
+        ? prev.clusterIds.filter((id) => id !== clusterId)
+        : [...prev.clusterIds, clusterId],
+    }));
+  };
+
   const handleSaveAssignments = () => {
     if (!selectedAdmin) return;
 
     startTransition(async () => {
       try {
-        const res = await syncAdminClusterMembershipsAction(
+        const result = await syncAdminClusterMembershipsAction(
           selectedAdmin.id,
           selectedClusterIds,
           selectedAdmin.role
         );
-        setFeedback({ type: 'success', message: res.message });
-        setTimeout(() => {
+        if (result.ok) {
+          setFeedback({
+            type: 'success',
+            message: `Clústeres actualizados para ${selectedAdmin.fullName}.`,
+          });
+          setAdministrators((prev) =>
+            prev.map((adm) =>
+              adm.id === selectedAdmin.id
+                ? { ...adm, assignedClusterIds: selectedClusterIds }
+                : adm
+            )
+          );
           setSelectedAdmin(null);
           router.refresh();
-        }, 1200);
+        }
       } catch (err: any) {
         setFeedback({
           type: 'error',
-          message: err.message || 'Error al guardar asignaciones.',
+          message: err.message || 'Error al guardar asignaciones de clúster.',
         });
       }
     });
   };
 
+  const handleCreateAdminSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreateError('');
+    setCreateSuccess('');
+
+    if (!createForm.firstName.trim() || !createForm.lastName.trim() || !createForm.email.trim()) {
+      setCreateError('Nombre, apellido y correo electrónico son obligatorios.');
+      return;
+    }
+
+    if (createForm.clusterIds.length === 0) {
+      setCreateError('Debes asignar al menos una privada al administrador.');
+      return;
+    }
+
+    setCreatePending(true);
+    try {
+      const result = await createLocalAdminAction({
+        firstName: createForm.firstName,
+        lastName: createForm.lastName,
+        email: createForm.email,
+        password: createForm.password,
+        clusterIds: createForm.clusterIds,
+      });
+
+      if (result.ok && result.admin) {
+        setCreateSuccess(result.message);
+        setAdministrators((prev) => [result.admin!, ...prev]);
+        setTimeout(() => {
+          setIsCreateOpen(false);
+          setCreateSuccess('');
+          router.refresh();
+        }, 1200);
+      }
+    } catch (err: any) {
+      setCreateError(err.message || 'Error al crear el administrador.');
+    } finally {
+      setCreatePending(false);
+    }
+  };
+
   const getRoleLabel = (role: string) => {
     switch (role) {
+      case 'TENANT_ADMIN':
+        return 'Tenant Admin';
       case 'LOCAL_ADMIN':
-        return 'Administrador Local';
+        return 'Admin Local';
       case 'CLUBHOUSE_STAFF':
         return 'Staff Casa Club';
       case 'SECURITY_GUARD':
-        return 'Seguridad / Caseta';
-      case 'TENANT_ADMIN':
-        return 'Tenant Admin';
-      case 'SUPERUSER':
-        return 'Superusuario';
+        return 'Guardia';
       default:
         return role;
     }
@@ -111,7 +198,7 @@ export function AdminMembershipsClient({
 
   return (
     <div className="space-y-6">
-      {/* TARJETA SUPERIOR RESUMEN & BÚSQUEDA */}
+      {/* TARJETA SUPERIOR RESUMEN & BÚSQUEDA & ACCIÓN */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
@@ -124,23 +211,61 @@ export function AdminMembershipsClient({
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Badge
             variant="outline"
             className="min-h-[38px] rounded-xl border-slate-200/80 bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-sm"
           >
             <Users size={14} className="mr-1.5 text-blue-600" />
-            {initialAdministrators.length} Administradores
+            {administrators.length} Administradores
           </Badge>
           <Badge
             variant="outline"
             className="min-h-[38px] rounded-xl border-slate-200/80 bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-sm"
           >
             <Building2 size={14} className="mr-1.5 text-emerald-600" />
-            {availableClusters.length} Privadas registradas
+            {availableClusters.length} Privadas
           </Badge>
+
+          <Button
+            type="button"
+            onClick={() => {
+              setCreateForm({
+                firstName: '',
+                lastName: '',
+                email: '',
+                password: 'QoreLiving2026!',
+                clusterIds: availableClusters.length > 0 ? [availableClusters[0].id] : [],
+              });
+              setCreateError('');
+              setCreateSuccess('');
+              setIsCreateOpen(true);
+            }}
+            className="min-h-[44px] rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 shadow-sm flex items-center gap-2 active:scale-[0.98] transition-all cursor-pointer shrink-0"
+          >
+            <UserPlus size={16} />
+            <span>+ Nuevo Administrador</span>
+          </Button>
         </div>
       </div>
+
+      {feedback && (
+        <div
+          className={cn(
+            'flex items-center gap-2 rounded-2xl p-4 text-sm font-medium shadow-sm transition-all',
+            feedback.type === 'success'
+              ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+              : 'border border-rose-200 bg-rose-50 text-rose-800'
+          )}
+        >
+          {feedback.type === 'success' ? (
+            <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
+          ) : (
+            <X size={18} className="text-rose-600 shrink-0" />
+          )}
+          <span>{feedback.message}</span>
+        </div>
+      )}
 
       {/* LISTA DE ADMINISTRADORES */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -178,105 +303,269 @@ export function AdminMembershipsClient({
 
                 {/* CLÚSTERES ASIGNADOS */}
                 <div className="space-y-2 pt-1 border-t border-slate-100">
-                  <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span className="font-semibold uppercase tracking-wider text-[10px] text-slate-400">
-                      Privadas / Manzanas a cargo ({assignedClusters.length})
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-500">Privadas asignadas:</span>
+                    <span className="font-bold text-slate-900">
+                      {assignedClusters.length} de {availableClusters.length}
                     </span>
                   </div>
 
-                  {assignedClusters.length === 0 ? (
-                    <p className="text-xs italic text-amber-600">
-                      Sin privadas asignadas. El usuario no puede alternar clústeres.
-                    </p>
-                  ) : (
-                    <div className="flex flex-wrap gap-1.5">
-                      {assignedClusters.map((cluster) => (
+                  <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                    {assignedClusters.length > 0 ? (
+                      assignedClusters.map((cluster) => (
                         <span
                           key={cluster.id}
-                          className="inline-flex items-center gap-1 rounded-xl border border-blue-100 bg-blue-50/70 px-2.5 py-1 text-xs font-semibold text-blue-700"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700"
                         >
-                          <Building2 size={11} className="text-blue-500" />
-                          {cluster.name}
+                          <Building2 size={12} className="text-emerald-600 shrink-0" />
+                          <span className="truncate max-w-[150px]">{cluster.name}</span>
                         </span>
-                      ))}
-                    </div>
-                  )}
+                      ))
+                    ) : (
+                      <span className="text-xs text-amber-600 font-medium">
+                        Sin privadas asignadas.
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {/* ACCIÓN DE ASIGNACIÓN */}
-              <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
-                <span className="text-[11px] text-slate-400">
-                  {assignedClusters.length > 1
-                    ? '⚡ Administración multiclúster activa'
-                    : assignedClusters.length === 1
-                    ? 'Clúster único'
-                    : 'Sin acceso'}
-                </span>
+              {/* ACCIÓN: EDITAR ASIGNACIONES */}
+              <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-end">
                 <Button
                   type="button"
-                  variant="outline"
-                  size="sm"
                   onClick={() => handleOpenAssignModal(admin)}
-                  className="min-h-[44px] rounded-xl border-slate-200/80 text-xs font-bold text-slate-700 hover:bg-slate-50 hover:text-slate-900 shadow-xs"
+                  variant="outline"
+                  className="min-h-[40px] rounded-xl border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-blue-700"
                 >
-                  <Layers size={14} className="mr-1.5 text-blue-600" />
+                  <FolderSync size={14} className="mr-1.5 text-blue-600" />
                   Gestionar Privadas
                 </Button>
               </div>
             </Card>
           );
         })}
+
+        {filteredAdmins.length === 0 && (
+          <div className="col-span-full rounded-3xl border border-dashed border-slate-200 bg-white/50 p-12 text-center">
+            <Users size={36} className="mx-auto text-slate-400 mb-2" />
+            <p className="text-sm font-semibold text-slate-700">
+              No se encontraron administradores
+            </p>
+            <p className="text-xs text-slate-400 mt-1">
+              Intenta con otro término de búsqueda o crea un nuevo administrador.
+            </p>
+          </div>
+        )}
       </div>
 
-      {filteredAdmins.length === 0 && (
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-white/60 p-12 text-center">
-          <Users size={32} className="text-slate-300" />
-          <p className="mt-2 text-sm font-semibold text-slate-700">No se encontraron administradores</p>
-          <p className="text-xs text-slate-400">Prueba con otro término de búsqueda.</p>
-        </div>
-      )}
+      {/* MODAL: CREAR NUEVO ADMINISTRADOR */}
+      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+        <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl p-6">
+          <DialogHeader className="border-b border-slate-100 pb-4">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
+                <UserPlus size={20} />
+              </span>
+              <div>
+                <DialogTitle className="text-lg font-bold text-slate-900">
+                  Nuevo Administrador Local
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500">
+                  Registra un administrador y asígnale las privadas que gestionará.
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
 
-      {/* MODAL DE ASIGNACIÓN MULTICLÚSTER */}
-      <Dialog open={Boolean(selectedAdmin)} onOpenChange={(open) => !open && setSelectedAdmin(null)}>
-        <DialogContent className="max-w-lg rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-lg font-bold text-slate-900">
-              <FolderSync className="text-blue-600" size={20} />
-              Asignación Multiclúster
+          <form onSubmit={handleCreateAdminSubmit} className="space-y-4 pt-2">
+            {createError && (
+              <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                {createError}
+              </div>
+            )}
+            {createSuccess && (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 flex items-center gap-2">
+                <CheckCircle2 size={16} className="text-emerald-600" />
+                <span>{createSuccess}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Nombre(s) *
+                </label>
+                <input
+                  required
+                  type="text"
+                  value={createForm.firstName}
+                  onChange={(e) => setCreateForm({ ...createForm, firstName: e.target.value })}
+                  placeholder="Ej. Carlos"
+                  className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 text-base md:text-sm font-medium text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Apellido(s) *
+                </label>
+                <input
+                  required
+                  type="text"
+                  value={createForm.lastName}
+                  onChange={(e) => setCreateForm({ ...createForm, lastName: e.target.value })}
+                  placeholder="Ej. Mendoza"
+                  className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 text-base md:text-sm font-medium text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Correo Electrónico *
+              </label>
+              <div className="relative">
+                <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  required
+                  type="email"
+                  value={createForm.email}
+                  onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
+                  placeholder="admin.privada@qoreliving.com"
+                  className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-3.5 text-base md:text-sm font-medium text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Contraseña Provisional *
+              </label>
+              <div className="relative">
+                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  required
+                  type={showPassword ? 'text' : 'password'}
+                  value={createForm.password}
+                  onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
+                  className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-10 text-base md:text-sm font-medium text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+              <p className="mt-1 text-[11px] text-slate-400">
+                Se requerirá cambio obligatorio de contraseña en el primer inicio de sesión.
+              </p>
+            </div>
+
+            {/* SELECCIÓN MÚLTIPLE DE CLÚSTERES */}
+            <div className="space-y-2 pt-2 border-t border-slate-100">
+              <label className="block text-xs font-bold text-slate-900">
+                Privadas y Manzanas Asignadas ({createForm.clusterIds.length} seleccionadas) *
+              </label>
+              <p className="text-[11px] text-slate-500">
+                Marca todas las privadas que podrá gestionar desde el selector multiclúster:
+              </p>
+
+              <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                {availableClusters.map((cluster) => {
+                  const isChecked = createForm.clusterIds.includes(cluster.id);
+
+                  return (
+                    <button
+                      type="button"
+                      key={cluster.id}
+                      onClick={() => handleToggleCreateCluster(cluster.id)}
+                      className={cn(
+                        'flex w-full items-center justify-between min-h-[44px] rounded-2xl border p-3 text-left transition-all cursor-pointer',
+                        isChecked
+                          ? 'border-blue-500 bg-blue-50/70 shadow-xs'
+                          : 'border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                      )}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={cn(
+                            'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors',
+                            isChecked
+                              ? 'border-blue-600 bg-blue-600 text-white'
+                              : 'border-slate-300 bg-white'
+                          )}
+                        >
+                          {isChecked && <Check size={13} strokeWidth={3} />}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-slate-900">{cluster.name}</p>
+                          <p className="truncate text-[10px] text-slate-400">
+                            {cluster.developmentName}
+                          </p>
+                        </div>
+                      </div>
+                      {isChecked && (
+                        <Badge className="bg-blue-600 text-[10px] font-bold text-white rounded-lg px-2 py-0.5">
+                          Asignada
+                        </Badge>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={createPending}
+                onClick={() => setIsCreateOpen(false)}
+                className="min-h-[44px] rounded-xl border-slate-200 text-slate-600"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={createPending}
+                className="min-h-[44px] rounded-xl bg-blue-600 font-bold text-white hover:bg-blue-700 shadow-sm"
+              >
+                {createPending ? (
+                  <>
+                    <Loader2 size={16} className="mr-2 animate-spin" />
+                    Registrando...
+                  </>
+                ) : (
+                  <>
+                    <UserPlus size={16} className="mr-2" />
+                    Crear Administrador
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* MODAL DE EDICIÓN DE ASIGNACIONES EXISTENTES */}
+      <Dialog open={!!selectedAdmin} onOpenChange={(open) => !open && setSelectedAdmin(null)}>
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl p-6">
+          <DialogHeader className="border-b border-slate-100 pb-4">
+            <DialogTitle className="text-lg font-bold text-slate-900">
+              Asignación de Privadas
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
-              Selecciona una o más privadas/manzanas para{' '}
-              <strong className="text-slate-700">{selectedAdmin?.fullName}</strong>. El
-              administrador podrá alternar entre ellas desde el selector superior de su panel.
+              Selecciona los clústeres a los que tendrá acceso{' '}
+              <strong className="text-slate-800">{selectedAdmin?.fullName}</strong>.
             </DialogDescription>
           </DialogHeader>
 
-          {feedback && (
-            <div
-              className={cn(
-                'flex items-center gap-2 rounded-2xl p-3 text-xs font-medium',
-                feedback.type === 'success'
-                  ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
-                  : 'border border-rose-200 bg-rose-50 text-rose-800'
-              )}
-            >
-              {feedback.type === 'success' ? (
-                <CheckCircle2 size={16} className="shrink-0 text-emerald-600" />
-              ) : (
-                <Shield size={16} className="shrink-0 text-rose-600" />
-              )}
-              <span>{feedback.message}</span>
-            </div>
-          )}
-
-          <div className="space-y-2 py-2 max-h-[300px] overflow-y-auto pr-1">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Privadas Disponibles ({availableClusters.length})
-            </p>
-
+          <div className="space-y-2 py-2 max-h-72 overflow-y-auto pr-1">
             {availableClusters.map((cluster) => {
               const isChecked = selectedClusterIds.includes(cluster.id);
+
               return (
                 <button
                   type="button"

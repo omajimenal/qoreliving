@@ -2,6 +2,7 @@
 
 import { eq, inArray } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
+import bcrypt from 'bcryptjs';
 import { db } from '@/shared/db/client';
 import {
   clusters,
@@ -205,5 +206,115 @@ export async function syncAdminClusterMembershipsAction(
   } catch (err: any) {
     console.error('Error al sincronizar membresías de clúster:', err);
     throw new Error(err.message || 'Error al guardar asignaciones en la base de datos.');
+  }
+}
+
+export async function createLocalAdminAction(input: {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password?: string;
+  clusterIds: string[];
+}): Promise<{ ok: boolean; message: string; admin?: AdminUserItem }> {
+  const context = await getCurrentClusterContext('protected');
+  if (!['TENANT_ADMIN', 'SUPERUSER'].includes(context.role)) {
+    throw new Error('No tienes permisos para crear administradores.');
+  }
+
+  const cleanEmail = input.email.trim().toLowerCase();
+  const cleanFirstName = input.firstName.trim();
+  const cleanLastName = input.lastName.trim();
+  const rawPassword = input.password?.trim() || 'QoreLiving2026!';
+
+  if (!cleanEmail || !cleanFirstName || !cleanLastName) {
+    throw new Error('Nombre, apellido y correo electrónico son campos obligatorios.');
+  }
+
+  try {
+    // 1. Verificar si ya existe un usuario con este correo
+    const [existingUser] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, cleanEmail))
+      .limit(1);
+
+    if (existingUser) {
+      throw new Error('Ya existe un usuario registrado con este correo electrónico.');
+    }
+
+    // 2. Generar hash bcrypt
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(rawPassword, salt);
+
+    // 3. Insertar usuario en la base de datos
+    const [newUser] = await db
+      .insert(users)
+      .values({
+        email: cleanEmail,
+        firstName: cleanFirstName,
+        lastName: cleanLastName,
+        passwordHash,
+        mustChangePassword: true,
+        isActive: true,
+      })
+      .returning();
+
+    // 4. Determinar tenantId de contexto o desarrollo
+    let primaryTenantId = context.tenantId;
+    if (!primaryTenantId && input.clusterIds.length > 0) {
+      const [cl] = await db
+        .select({ tenantId: developments.tenantId })
+        .from(clusters)
+        .innerJoin(developments, eq(developments.id, clusters.developmentId))
+        .where(eq(clusters.id, input.clusterIds[0]))
+        .limit(1);
+      if (cl) primaryTenantId = cl.tenantId;
+    }
+
+    // 5. Crear asignación principal en user_assignments
+    await db.insert(userAssignments).values({
+      userId: newUser.id,
+      tenantId: primaryTenantId,
+      clusterId: input.clusterIds[0] || null,
+      role: 'LOCAL_ADMIN',
+    });
+
+    // 6. Asignar membresías en cluster_memberships y user_assignments
+    if (input.clusterIds.length > 0) {
+      await db.insert(clusterMemberships).values(
+        input.clusterIds.map((cid) => ({
+          userId: newUser.id,
+          clusterId: cid,
+          role: 'LOCAL_ADMIN',
+        }))
+      );
+
+      for (let i = 1; i < input.clusterIds.length; i++) {
+        await db.insert(userAssignments).values({
+          userId: newUser.id,
+          tenantId: primaryTenantId,
+          clusterId: input.clusterIds[i],
+          role: 'LOCAL_ADMIN',
+        });
+      }
+    }
+
+    revalidatePath('/tenant/administradores');
+    revalidatePath('/', 'layout');
+
+    return {
+      ok: true,
+      message: `Administrador ${cleanFirstName} ${cleanLastName} creado exitosamente con contraseña inicial.`,
+      admin: {
+        id: newUser.id,
+        fullName: `${cleanFirstName} ${cleanLastName}`,
+        email: cleanEmail,
+        role: 'LOCAL_ADMIN',
+        assignedClusterIds: input.clusterIds,
+      },
+    };
+  } catch (err: any) {
+    console.error('Error al crear administrador local:', err);
+    throw new Error(err.message || 'Error al registrar al administrador en la base de datos.');
   }
 }

@@ -284,8 +284,11 @@ export async function switchActiveCluster(clusterId: string): Promise<{ ok: true
           .limit(1);
 
         const isSuperUser = payload.role === 'SUPERUSER';
+        const isTenantAdmin = payload.role === 'TENANT_ADMIN';
         const role = isSuperUser
           ? 'SUPERUSER'
+          : isTenantAdmin
+          ? 'TENANT_ADMIN'
           : (membership?.role as SessionRole) || (assignment?.role as SessionRole) || (payload.role as SessionRole) || 'LOCAL_ADMIN';
 
         const tenantId =
@@ -434,13 +437,20 @@ export async function getCurrentClusterContext(
     }
   }
 
+  const activeRole: SessionRole =
+    context.role === 'SUPERUSER'
+      ? 'SUPERUSER'
+      : context.role === 'TENANT_ADMIN'
+      ? 'TENANT_ADMIN'
+      : (selectedCluster?.role as SessionRole) || context.role;
+
   const activeContext = selectedCluster
     ? {
         ...context,
         clusterId: selectedCluster.id,
         tenantId: selectedCluster.tenantId || context.tenantId,
         unitId: selectedCluster.unitId ?? context.unitId,
-        role: (context.role === 'SUPERUSER' ? 'SUPERUSER' : selectedCluster.role) as SessionRole,
+        role: activeRole,
       }
     : context;
 

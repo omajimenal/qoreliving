@@ -30,6 +30,11 @@ export function ClusterSwitcher({
   const currentCluster =
     clusters.find((c) => c.id === activeClusterId) || clusters[0];
 
+  // Si el usuario es TENANT_ADMIN, no mostrar selector de privada (opera a nivel corporativo)
+  if (role === 'TENANT_ADMIN') {
+    return null;
+  }
+
   const isMultiCluster = clusters.length > 1 || role === 'SUPERUSER';
 
   // Si solo administra 1 clúster (y no es SUPERUSER), mostrar únicamente el texto con el nombre de su privada

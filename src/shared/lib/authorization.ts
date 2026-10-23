@@ -24,7 +24,7 @@ const roleCapabilities: Record<SessionRole, readonly Capability[]> = {
   RESIDENT_OWNER: ['amenities.book', 'tickets.create', 'access.visitors', 'parcels.view', 'resident.qr', 'resident.finance'],
   RESIDENT_TENANT: ['amenities.book', 'tickets.create', 'access.visitors', 'parcels.view', 'resident.qr', 'resident.finance'],
   SECURITY_GUARD: ['access.scan', 'parcels.manage'],
-  CLUBHOUSE_STAFF: ['access.scan', 'amenities.book']
+  CLUBHOUSE_STAFF: ['access.scan', 'amenities.book', 'amenities.manage', 'finance.manage']
 };
 
 export function getRoleCapabilities(role: SessionRole): readonly Capability[] {
