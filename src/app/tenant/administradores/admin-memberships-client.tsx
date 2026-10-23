@@ -361,7 +361,7 @@ export function AdminMembershipsClient({
 
       {/* MODAL: CREAR NUEVO ADMINISTRADOR */}
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl p-6">
+        <DialogContent className="z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl sm:max-w-xl max-h-[90vh] overflow-y-auto p-6">
           <DialogHeader className="border-b border-slate-100 pb-4">
             <div className="flex items-center gap-2.5">
               <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
@@ -551,7 +551,7 @@ export function AdminMembershipsClient({
 
       {/* MODAL DE EDICIÓN DE ASIGNACIONES EXISTENTES */}
       <Dialog open={!!selectedAdmin} onOpenChange={(open) => !open && setSelectedAdmin(null)}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl p-6">
+        <DialogContent className="z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl sm:max-w-lg max-h-[90vh] overflow-y-auto p-6">
           <DialogHeader className="border-b border-slate-100 pb-4">
             <DialogTitle className="text-lg font-bold text-slate-900">
               Asignación de Privadas
