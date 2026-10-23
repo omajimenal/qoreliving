@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, BarChart3, Building2, CalendarDays, ChevronRight, Flag, Home, LayoutDashboard, LogOut, Menu, Package, QrCode, ShieldCheck, Sparkles, Ticket, Users, Wallet } from 'lucide-react';
+import { ArrowLeft, BarChart3, Building2, CalendarDays, ChevronRight, Flag, Home, LayoutDashboard, LogOut, Menu, Package, QrCode, Settings2, ShieldCheck, Sparkles, Ticket, Users, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
@@ -18,7 +18,17 @@ type NavItem = { href: string; label: string; icon: typeof Home };
 
 const roleConfig: Record<SessionRole, { home: string; label: string; items: NavItem[] }> = {
   SUPERUSER: { home: '/superuser/metricas', label: 'Platform Owner', items: [{ href: '/superuser/metricas', label: 'Consola Plataforma', icon: BarChart3 }, { href: '/superuser/tenants', label: 'Tenants / Empresas', icon: Building2 }, { href: '/superuser/desarrollos', label: 'Desarrollos y Clústeres', icon: Flag }, { href: '/tenant/administradores', label: 'Administradores', icon: Users }] },
-  TENANT_ADMIN: { home: '/tenant', label: 'Tenant Admin', items: [{ href: '/tenant', label: 'Inicio', icon: LayoutDashboard }, { href: '/tenant/administradores', label: 'Administradores', icon: Users }, { href: '/tenant/garantias', label: 'Garantías y Postventa', icon: ShieldCheck }] },
+  TENANT_ADMIN: {
+    home: '/tenant',
+    label: 'Tenant Admin',
+    items: [
+      { href: '/tenant', label: 'Inicio', icon: LayoutDashboard },
+      { href: '/tenant/clusters', label: 'Desarrollos y Clústeres', icon: Flag },
+      { href: '/tenant/administradores', label: 'Administradores', icon: Users },
+      { href: '/tenant/garantias', label: 'Garantías y Postventa', icon: ShieldCheck },
+      { href: '/tenant/configuracion', label: 'Configuración', icon: Settings2 },
+    ],
+  },
   LOCAL_ADMIN: {
     home: '/admin',
     label: 'Administrador Local',
@@ -35,7 +45,7 @@ const roleConfig: Record<SessionRole, { home: string; label: string; items: NavI
   CLUBHOUSE_STAFF: { home: '/clubhouse', label: 'Casa Club', items: [{ href: '/clubhouse', label: 'Inicio', icon: LayoutDashboard }, { href: '/clubhouse/scanner', label: 'Escáner QR', icon: QrCode }, { href: '/residente/amenidades', label: 'Agenda', icon: CalendarDays }] }
 };
 
-const pathLabels: Record<string, string> = { admin: 'Administración', residentes: 'Residentes', configuracion: 'Configuración', residente: 'Residente', seguridad: 'Seguridad', clubhouse: 'Casa Club', tenant: 'Tenant', administradores: 'Administradores', superuser: 'Plataforma', finanzas: 'Finanzas', amenidades: 'Amenidades', incidencias: 'Incidencias', qr: 'Mi QR', paquetes: 'Paquetes', visitas: 'Visitas', garantias: 'Garantías', metricas: 'Métricas', tenants: 'Tenants', desarrollos: 'Desarrollos', flags: 'Feature Flags', caseta: 'Caseta', scanner: 'Escáner' };
+const pathLabels: Record<string, string> = { admin: 'Administración', residentes: 'Residentes', configuracion: 'Configuración', residente: 'Residente', seguridad: 'Seguridad', clubhouse: 'Casa Club', tenant: 'Tenant', administradores: 'Administradores', superuser: 'Plataforma', finanzas: 'Finanzas', amenidades: 'Amenidades', incidencias: 'Incidencias', qr: 'Mi QR', paquetes: 'Paquetes', visitas: 'Visitas', garantias: 'Garantías', metricas: 'Métricas', tenants: 'Tenants', desarrollos: 'Desarrollos', clusters: 'Desarrollos y Clústeres', flags: 'Feature Flags', caseta: 'Caseta', scanner: 'Escáner' };
 
 function getTitle(pathname: string, config: { label: string }): string {
   const last = pathname.split('/').filter(Boolean).pop();

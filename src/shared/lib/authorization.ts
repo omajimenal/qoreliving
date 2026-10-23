@@ -19,7 +19,7 @@ export type Capability =
 
 const roleCapabilities: Record<SessionRole, readonly Capability[]> = {
   SUPERUSER: ['platform.metrics', 'platform.tenants', 'platform.structure', 'finance.manage', 'amenities.manage', 'tickets.manage', 'warranty.manage', 'access.scan', 'access.visitors', 'parcels.manage'],
-  TENANT_ADMIN: ['finance.manage', 'amenities.manage', 'tickets.manage', 'warranty.manage', 'access.scan', 'access.visitors', 'parcels.manage'],
+  TENANT_ADMIN: ['platform.structure', 'finance.manage', 'amenities.manage', 'tickets.manage', 'warranty.manage', 'access.scan', 'access.visitors', 'parcels.manage'],
   LOCAL_ADMIN: ['finance.manage', 'amenities.manage', 'tickets.manage', 'access.scan', 'access.visitors', 'parcels.manage'],
   RESIDENT_OWNER: ['amenities.book', 'tickets.create', 'access.visitors', 'parcels.view', 'resident.qr', 'resident.finance'],
   RESIDENT_TENANT: ['amenities.book', 'tickets.create', 'access.visitors', 'parcels.view', 'resident.qr', 'resident.finance'],

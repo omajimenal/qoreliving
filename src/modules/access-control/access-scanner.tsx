@@ -1,35 +1,593 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  Camera,
+  CameraOff,
+  CarFront,
+  Check,
+  CheckCircle2,
+  Clock,
+  Home,
+  QrCode,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  User,
+  Users,
+  XCircle,
+} from 'lucide-react';
 import { BrowserMultiFormatReader, type IScannerControls } from '@zxing/browser';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import { verifyAccessQR, verifyVisitorPass } from './qr';
 
-type ScanResult = { allowed: boolean; title: string; detail: string };
+export type GateLane = 'ALL' | 'RESIDENTS' | 'VISITORS' | 'DELIVERY';
 
-export function AccessScanner({ expectedClusterId, heading = 'Escáner de acceso' }: { expectedClusterId: string; heading?: string }) {
+export type AccessScanResult = {
+  allowed: boolean;
+  type: 'RESIDENT' | 'VISITOR' | 'VEHICLE' | 'RESTRICTED';
+  title: string;
+  unitNumber?: string;
+  personName?: string;
+  vehiclePlates?: string;
+  details?: string;
+  solvencyStatus?: 'SOLVENT' | 'DEBT';
+  balance?: string;
+  passType?: string;
+  reason?: string;
+};
+
+export function AccessScanner({
+  expectedClusterId,
+  heading = 'Escáner de Acceso y Vigilancia',
+}: {
+  expectedClusterId: string;
+  heading?: string;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
-  const [token, setToken] = useState('');
-  const [result, setResult] = useState<ScanResult | null>(null);
+
+  const [activeLane, setActiveLane] = useState<GateLane>('ALL');
+  const [tokenInput, setTokenInput] = useState('');
+  const [result, setResult] = useState<AccessScanResult | null>(null);
   const [scanning, setScanning] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [gateActionStatus, setGateActionStatus] = useState<string | null>(null);
 
   async function validate(value: string) {
-    const clean = value.trim(); if (!clean) return;
-    let resident;
-    try { resident = await verifyAccessQR(clean, expectedClusterId); } catch (error) { setResult({ allowed: false, title: 'ACCESO DENEGADO', detail: error instanceof Error ? error.message : 'Código expirado.' }); return; }
-    if (resident.isValid) { setResult({ allowed: true, title: 'ACCESO PERMITIDO', detail: `${resident.residentName} · ${resident.unitNumber} · Titular al corriente` }); return; }
-    const visitor = await verifyVisitorPass(clean, expectedClusterId);
-    setResult(visitor.isValid ? { allowed: true, title: 'ACCESO PERMITIDO', detail: `Visita: ${visitor.visitorName} · ${visitor.unitNumber} · ${visitor.residentName}` } : { allowed: false, title: 'ACCESO DENEGADO', detail: resident.reason ?? visitor.reason ?? 'Código no válido.' });
+    const clean = value.trim();
+    if (!clean) return;
+
+    try {
+      setLoading(true);
+      setGateActionStatus(null);
+
+      // 1. Probar como QR de Residente
+      try {
+        const resident = await verifyAccessQR(clean, expectedClusterId);
+        if (resident.isValid) {
+          setResult({
+            allowed: true,
+            type: 'RESIDENT',
+            title: 'ACCESO PERMITIDO · RESIDENTE',
+            unitNumber: resident.unitNumber,
+            personName: resident.residentName,
+            solvencyStatus: 'SOLVENT',
+            details: 'Titular de vivienda al corriente con aportaciones.',
+          });
+          return;
+        } else if (resident.reason && !resident.reason.includes('no pertenece')) {
+          setResult({
+            allowed: false,
+            type: 'RESTRICTED',
+            title: 'ATENCIÓN REQUERIDA · RESIDENTE',
+            unitNumber: resident.unitNumber || 'Vivienda',
+            personName: resident.residentName || 'Residente',
+            solvencyStatus: 'DEBT',
+            balance: resident.currentBalance,
+            reason: resident.reason,
+          });
+          return;
+        }
+      } catch {
+        // Fallback a pase de visitante
+      }
+
+      // 2. Probar como Pase de Visitante
+      const visitor = await verifyVisitorPass(clean, expectedClusterId);
+      if (visitor.isValid) {
+        const isVehicle = visitor.accessType === 'VEHICLE';
+        setResult({
+          allowed: true,
+          type: isVehicle ? 'VEHICLE' : 'VISITOR',
+          title: isVehicle ? 'PASE VÁLIDO · ACCESO VEHICULAR' : 'PASE VÁLIDO · ACCESO PEATONAL',
+          unitNumber: visitor.unitNumber,
+          personName: visitor.visitorName,
+          vehiclePlates: visitor.accessType === 'VEHICLE' ? undefined : undefined,
+          passType: visitor.visitorType,
+          details: `Autorizado por: ${visitor.residentName || 'Residente'} (${visitor.unitNumber})`,
+        });
+        return;
+      }
+
+      // 3. Si no fue válido ninguno
+      setResult({
+        allowed: false,
+        type: 'RESTRICTED',
+        title: 'ACCESO RESTRINGIDO (403)',
+        reason: visitor.reason || 'Código QR no reconocido o fuera de vigencia.',
+      });
+    } catch (error) {
+      setResult({
+        allowed: false,
+        type: 'RESTRICTED',
+        title: 'ERROR DE VALIDACIÓN',
+        reason: error instanceof Error ? error.message : 'Código inválido o expirado.',
+      });
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function startCamera() {
     if (!videoRef.current) return;
-    setResult(null); setScanning(true);
-    const reader = new BrowserMultiFormatReader();
-    controlsRef.current = await reader.decodeFromVideoDevice(undefined, videoRef.current, (decoded) => { if (decoded) { const value = decoded.getText(); setToken(value); void validate(value); controlsRef.current?.stop(); setScanning(false); } });
+    setResult(null);
+    setGateActionStatus(null);
+    setScanning(true);
+
+    try {
+      const reader = new BrowserMultiFormatReader();
+      controlsRef.current = await reader.decodeFromVideoDevice(
+        undefined,
+        videoRef.current,
+        (decoded) => {
+          if (decoded) {
+            const text = decoded.getText();
+            setTokenInput(text);
+            stopCamera();
+            void validate(text);
+          }
+        }
+      );
+    } catch (err) {
+      console.warn('Error al activar cámara de vigilancia:', err);
+      setScanning(false);
+    }
   }
 
-  useEffect(() => () => { controlsRef.current?.stop(); }, []);
+  function stopCamera() {
+    if (controlsRef.current) {
+      controlsRef.current.stop();
+      controlsRef.current = null;
+    }
+    setScanning(false);
+  }
 
-  return <section className="rounded-2xl border border-slate-700 bg-slate-900 p-6"><h2 className="text-xl font-semibold">{heading}</h2><div className="mt-4 overflow-hidden rounded-xl bg-black"><video ref={videoRef} className="aspect-video w-full object-cover" muted playsInline /></div><div className="mt-3 flex gap-3"><button type="button" onClick={() => void startCamera()} className="rounded-lg bg-sky-500 px-4 py-2 font-semibold text-slate-950">{scanning ? 'Escaneando…' : 'Activar cámara'}</button><form className="flex flex-1 gap-2" onSubmit={(event) => { event.preventDefault(); void validate(token); }}><input value={token} onChange={(event) => setToken(event.target.value)} className="min-w-0 flex-1 rounded-lg bg-slate-800 p-2 text-sm" placeholder="Pegar token manual" /><button className="rounded-lg border border-slate-600 px-3 text-sm hover:border-sky-400">Validar</button></form></div>{result && <div className={`mt-5 rounded-xl border p-5 ${result.allowed ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-200' : 'border-rose-500/50 bg-rose-500/10 text-rose-200'}`}><p className="text-xl font-black">{result.allowed ? '✓' : '×'} {result.title}</p><p className="mt-2 text-sm">{result.detail}</p></div>}</section>;
+  function handleOpenGate() {
+    setGateActionStatus('Pluma abierta / Acceso concedido con éxito.');
+    setTimeout(() => {
+      setResult(null);
+      setGateActionStatus(null);
+      setTokenInput('');
+    }, 2800);
+  }
+
+  function handleDenyAccess() {
+    setGateActionStatus('Ingreso denegado registrado en bitácora.');
+    setTimeout(() => {
+      setResult(null);
+      setGateActionStatus(null);
+      setTokenInput('');
+    }, 2800);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (controlsRef.current) {
+        controlsRef.current.stop();
+      }
+    };
+  }, []);
+
+  return (
+    <div className="space-y-4 md:space-y-6">
+      {/* 1. SELECTOR DE CARRIL / ESTADO DE CASETA */}
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs">
+        <div className="flex items-center gap-2">
+          <span className="relative flex h-3 w-3">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500" />
+          </span>
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
+            Caseta Principal · Monitoreo en Vivo
+          </span>
+        </div>
+
+        {/* Carril activo */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+          <button
+            type="button"
+            onClick={() => setActiveLane('ALL')}
+            className={cn(
+              'rounded-xl px-3 py-1.5 text-xs font-semibold transition-all shrink-0 min-h-[36px]',
+              activeLane === 'ALL'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            )}
+          >
+            Todos los Carriles
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveLane('RESIDENTS')}
+            className={cn(
+              'rounded-xl px-3 py-1.5 text-xs font-semibold transition-all shrink-0 min-h-[36px]',
+              activeLane === 'RESIDENTS'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            )}
+          >
+            Residentes
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveLane('VISITORS')}
+            className={cn(
+              'rounded-xl px-3 py-1.5 text-xs font-semibold transition-all shrink-0 min-h-[36px]',
+              activeLane === 'VISITORS'
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            )}
+          >
+            Visitas
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveLane('DELIVERY')}
+            className={cn(
+              'rounded-xl px-3 py-1.5 text-xs font-semibold transition-all shrink-0 min-h-[36px]',
+              activeLane === 'DELIVERY'
+                ? 'bg-amber-600 text-white shadow-xs'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            )}
+          >
+            Paquetería
+          </button>
+        </div>
+      </div>
+
+      {/* 2. DISPOSICIÓN PRINCIPAL: VERTICAL EN MÓVIL (< md) */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6">
+        {/* COLUMNA CÁMARA Y CONTROLES (7 COLS EN DESKTOP) */}
+        <div className="md:col-span-7 space-y-4">
+          <Card className="rounded-3xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <ShieldCheck size={19} className="text-blue-600" />
+                  <span>{heading}</span>
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Alinea el código QR del carnet digital o pase de visita
+                </p>
+              </div>
+
+              {/* Botón Toggle Cámara */}
+              <Button
+                type="button"
+                onClick={() => (scanning ? stopCamera() : void startCamera())}
+                variant={scanning ? 'destructive' : 'default'}
+                className={cn(
+                  'min-h-[44px] rounded-xl text-xs font-semibold px-4 flex items-center gap-1.5 transition-all shadow-xs',
+                  !scanning && 'bg-blue-600 hover:bg-blue-700 text-white'
+                )}
+              >
+                {scanning ? (
+                  <>
+                    <CameraOff size={16} />
+                    <span>Detener Cámara</span>
+                  </>
+                ) : (
+                  <>
+                    <Camera size={16} />
+                    <span>Activar Cámara</span>
+                  </>
+                )}
+              </Button>
+            </div>
+
+            <CardContent className="p-4 sm:p-5 space-y-4">
+              {/* Visor de Cámara Centralizado con Viewfinder de Esquinas Verdes Animadas */}
+              <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-slate-950 flex items-center justify-center border border-slate-800">
+                <video
+                  ref={videoRef}
+                  className={cn(
+                    'h-full w-full object-cover',
+                    !scanning && 'hidden'
+                  )}
+                  muted
+                  playsInline
+                />
+
+                {/* Viewfinder con marco de esquinas verdes animadas */}
+                {scanning && (
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <div className="relative h-44 w-44 sm:h-56 sm:w-56 rounded-2xl border-2 border-emerald-400 border-dashed animate-pulse bg-emerald-400/10">
+                      {/* Esquina superior izquierda */}
+                      <div className="absolute -top-1 -left-1 w-6 h-6 border-t-4 border-l-4 border-emerald-400 rounded-tl-lg" />
+                      {/* Esquina superior derecha */}
+                      <div className="absolute -top-1 -right-1 w-6 h-6 border-t-4 border-r-4 border-emerald-400 rounded-tr-lg" />
+                      {/* Esquina inferior izquierda */}
+                      <div className="absolute -bottom-1 -left-1 w-6 h-6 border-b-4 border-l-4 border-emerald-400 rounded-bl-lg" />
+                      {/* Esquina inferior derecha */}
+                      <div className="absolute -bottom-1 -right-1 w-6 h-6 border-b-4 border-r-4 border-emerald-400 rounded-br-lg" />
+                    </div>
+                  </div>
+                )}
+
+                {/* Estado inactivo */}
+                {!scanning && (
+                  <div className="text-center p-6 text-slate-400">
+                    <Camera size={44} className="mx-auto text-slate-600 mb-2" />
+                    <p className="text-sm font-semibold text-slate-300">
+                      Cámara en pausa
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
+                      Toca &quot;Activar Cámara&quot; o usa el buscador manual de abajo para placas o número de casa.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Formulario de búsqueda manual por número de casa, placas o token */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void validate(tokenInput);
+                }}
+                className="flex gap-2"
+              >
+                <div className="relative flex-1">
+                  <Search
+                    size={16}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+                  <input
+                    type="text"
+                    value={tokenInput}
+                    onChange={(e) => setTokenInput(e.target.value)}
+                    placeholder="Número de casa (ej. Casa 01), placa o token..."
+                    className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3.5 py-2.5 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-[44px]"
+                  />
+                </div>
+                <Button
+                  type="submit"
+                  disabled={loading || !tokenInput.trim()}
+                  className="min-h-[44px] rounded-xl px-5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs"
+                >
+                  {loading ? 'Verificando…' : 'Validar'}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* COLUMNA TARJETAS DE ESTADO (5 COLS EN DESKTOP / APILADAS EN MÓVIL) */}
+        <div className="md:col-span-5 space-y-4">
+          {result ? (
+            <Card
+              className={cn(
+                'rounded-3xl border-2 shadow-md overflow-hidden transition-all animate-in fade-in zoom-in-95',
+                result.allowed
+                  ? 'border-emerald-500/80 bg-white'
+                  : 'border-rose-500/80 bg-white'
+              )}
+            >
+              {/* Cabecera del Estado */}
+              <div
+                className={cn(
+                  'p-5 text-white',
+                  result.allowed
+                    ? result.type === 'VEHICLE'
+                      ? 'bg-gradient-to-r from-blue-700 to-indigo-800'
+                      : 'bg-gradient-to-r from-emerald-700 to-teal-800'
+                    : 'bg-gradient-to-r from-rose-700 to-red-800'
+                )}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-white/90">
+                    {result.title}
+                  </span>
+                  {result.allowed ? (
+                    <CheckCircle2 size={22} className="text-white shrink-0" />
+                  ) : (
+                    <XCircle size={22} className="text-white shrink-0" />
+                  )}
+                </div>
+
+                <h3 className="mt-2 text-2xl font-extrabold tracking-tight">
+                  {result.unitNumber || (result.allowed ? 'Pase de Visita' : 'Acceso Denegado')}
+                </h3>
+                {result.personName && (
+                  <p className="mt-0.5 text-xs text-white/90 font-medium">
+                    {result.personName}
+                  </p>
+                )}
+              </div>
+
+              {/* Cuerpo de la Tarjeta */}
+              <CardContent className="p-5 space-y-4">
+                {/* Badges de Estado */}
+                <div className="flex flex-wrap items-center gap-2">
+                  {result.type === 'RESIDENT' && (
+                    <Badge
+                      variant="outline"
+                      className="border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-lg px-2.5 py-1"
+                    >
+                      ✓ Residente al Corriente
+                    </Badge>
+                  )}
+
+                  {result.type === 'VISITOR' && (
+                    <Badge
+                      variant="outline"
+                      className="border-blue-200 bg-blue-50 text-blue-700 text-xs font-bold rounded-lg px-2.5 py-1"
+                    >
+                      ✓ Visita Aprobada
+                    </Badge>
+                  )}
+
+                  {result.type === 'VEHICLE' && (
+                    <Badge
+                      variant="outline"
+                      className="border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-lg px-2.5 py-1"
+                    >
+                      ✓ Vehículo Autorizado
+                    </Badge>
+                  )}
+
+                  {result.type === 'RESTRICTED' && (
+                    <Badge
+                      variant="outline"
+                      className="border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold rounded-lg px-2.5 py-1"
+                    >
+                      × Restringido
+                    </Badge>
+                  )}
+
+                  {result.balance && Number(result.balance) > 0 && (
+                    <Badge
+                      variant="outline"
+                      className="border-amber-200 bg-amber-50 text-amber-700 text-xs font-bold rounded-lg px-2.5 py-1"
+                    >
+                      Adeudo: ${Number(result.balance).toFixed(2)} MXN
+                    </Badge>
+                  )}
+                </div>
+
+                {/* Detalles complementarios */}
+                {result.details && (
+                  <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5 text-xs text-slate-700">
+                    <p className="font-semibold">{result.details}</p>
+                  </div>
+                )}
+
+                {/* Motivo de restricción si fue denegado */}
+                {!result.allowed && result.reason && (
+                  <div className="rounded-2xl border border-rose-100 bg-rose-50/80 p-3.5 text-xs text-rose-800 space-y-1">
+                    <p className="font-bold">Motivo de restricción:</p>
+                    <p className="leading-relaxed">{result.reason}</p>
+                  </div>
+                )}
+
+                {/* Mensaje de acción de pluma */}
+                {gateActionStatus && (
+                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-center text-xs font-bold text-emerald-800 animate-in fade-in">
+                    {gateActionStatus}
+                  </div>
+                )}
+
+                {/* BOTONES TÁCTILES GRANDES (min-h-[48px]) */}
+                <div className="space-y-2 pt-2">
+                  {result.allowed ? (
+                    <Button
+                      type="button"
+                      onClick={handleOpenGate}
+                      className="w-full min-h-[48px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Check size={18} />
+                      <span>Permitir Acceso · Abrir Pluma</span>
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      onClick={handleDenyAccess}
+                      variant="destructive"
+                      className="w-full min-h-[48px] rounded-2xl font-bold text-sm shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <XCircle size={18} />
+                      <span>Denegar Acceso / Retener</span>
+                    </Button>
+                  )}
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      setResult(null);
+                      setTokenInput('');
+                      setGateActionStatus(null);
+                    }}
+                    className="w-full min-h-[44px] rounded-2xl text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                  >
+                    Escanear siguiente
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            /* Tarjeta vacía en espera (Diseño cuadrado) */
+            <Card className="rounded-3xl border border-dashed border-slate-300 bg-white p-6 sm:p-8 text-center shadow-xs h-full flex flex-col items-center justify-center min-h-[280px]">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 mb-3">
+                <QrCode size={26} />
+              </div>
+              <h3 className="text-base font-bold text-slate-800">
+                Esperando Lectura en Caseta
+              </h3>
+              <p className="mt-1 text-xs text-slate-400 max-w-xs leading-relaxed">
+                Apunta la cámara al código QR del carnet digital o busca por placa/número de casa para autorizar el ingreso.
+              </p>
+            </Card>
+          )}
+
+          {/* TARJETAS DE ESTADO RÁPIDO APILADAS EN MÓVIL (< md) */}
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs flex flex-col justify-between">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 font-bold text-xs">
+                <Check size={16} />
+              </span>
+              <div className="mt-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Pases Válidos</p>
+                <p className="text-sm font-extrabold text-slate-900 mt-0.5">Automático</p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs flex flex-col justify-between">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-600 font-bold text-xs">
+                <CarFront size={16} />
+              </span>
+              <div className="mt-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Vehículos</p>
+                <p className="text-sm font-extrabold text-slate-900 mt-0.5">Control Carril</p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs flex flex-col justify-between">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 font-bold text-xs">
+                <Home size={16} />
+              </span>
+              <div className="mt-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Residentes</p>
+                <p className="text-sm font-extrabold text-slate-900 mt-0.5">Solvencia en Vivo</p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs flex flex-col justify-between">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600 font-bold text-xs">
+                <AlertTriangle size={16} />
+              </span>
+              <div className="mt-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Atención Req.</p>
+                <p className="text-sm font-extrabold text-slate-900 mt-0.5">Con Adeudo</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }

@@ -1,0 +1,73 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { Building2, Plus, Users } from 'lucide-react';
+import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
+import { AppShell } from '@/shared/components/AppShell';
+import { getPlatformStructure } from '@/modules/tenancy/actions';
+import { StructureManagementView } from '@/modules/tenancy/structure-management-view';
+import { Button } from '@/components/ui/button';
+
+export const dynamic = 'force-dynamic';
+
+export default async function TenantClustersPage() {
+  const context = await getCurrentClusterContext('protected');
+  if (!['TENANT_ADMIN', 'SUPERUSER'].includes(context.role)) {
+    redirect('/login?error=forbidden');
+  }
+
+  const rows = await getPlatformStructure();
+
+  const tenantOptions = rows.reduce<Array<{ id: string; tradeName: string }>>((result, row) => {
+    if (!result.some((tenant) => tenant.id === row.tenant.id)) {
+      result.push({ id: row.tenant.id, tradeName: row.tenant.tradeName });
+    }
+    return result;
+  }, []);
+
+  const developmentOptions = rows.reduce<Array<{ id: string; name: string; tenantId: string }>>((result, row) => {
+    if (row.development && !result.some((development) => development.id === row.development?.id)) {
+      result.push({
+        id: row.development.id,
+        name: row.development.name,
+        tenantId: row.tenant.id,
+      });
+    }
+    return result;
+  }, []);
+
+  return (
+    <AppShell context={context}>
+      <section className="mx-auto max-w-7xl space-y-6 pb-16">
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700">
+              QoreLiving · Tenant & Desarrollos
+            </p>
+            <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+              Desarrollos y Clústeres
+            </h1>
+            <p className="mt-1 text-xs sm:text-sm text-slate-500 max-w-2xl">
+              Supervisa la estructura de tus desarrollos inmobiliarios y privadas asociadas. Asigna administradores locales para operar cada clúster.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/tenant/administradores"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs sm:text-sm font-semibold text-indigo-700 shadow-xs hover:bg-indigo-100 transition active:scale-[0.99]"
+            >
+              <Users size={16} />
+              <span>Asignar Administradores</span>
+            </Link>
+          </div>
+        </header>
+
+        <StructureManagementView
+          rawRows={rows}
+          tenants={tenantOptions}
+          developments={developmentOptions}
+        />
+      </section>
+    </AppShell>
+  );
+}

@@ -135,6 +135,25 @@ export async function getUserAssignedClusters(
       }
     }
 
+    // Si el usuario es TENANT_ADMIN, tiene visibilidad y administración de todos los clústeres de su tenant
+    if (fallbackRole === 'TENANT_ADMIN' && fallbackTenantId) {
+      const tenantClusters = await db
+        .select({ cluster: clusters, developmentName: developments.name })
+        .from(clusters)
+        .innerJoin(developments, eq(developments.id, clusters.developmentId))
+        .where(eq(developments.tenantId, fallbackTenantId));
+
+      if (tenantClusters.length > 0) {
+        return tenantClusters.map(({ cluster, developmentName }) => ({
+          id: cluster.id,
+          name: cluster.name,
+          developmentName: developmentName || 'Desarrollo Residencial',
+          tenantId: fallbackTenantId,
+          role: 'TENANT_ADMIN' as SessionRole,
+        }));
+      }
+    }
+
     const clustersMap = new Map<string, AssignedCluster>();
 
     // 1. Consultar tabla puente cluster_memberships

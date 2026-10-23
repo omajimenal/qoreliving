@@ -1,29 +1,214 @@
 import Link from 'next/link';
-import { CalendarDays, QrCode, Sparkles } from 'lucide-react';
-import { and, eq, gte, lte, sql } from 'drizzle-orm';
+import { redirect } from 'next/navigation';
+import { CalendarDays, CheckCircle2, Clock, QrCode, Sparkles, Users } from 'lucide-react';
+import { and, eq, sql } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
 import { amenityBookings, amenities } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
 import { AppShell } from '@/shared/components/AppShell';
-import { redirect } from 'next/navigation';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ClubhouseHubPage() {
   const context = await getCurrentClusterContext('protected');
-  if (!['CLUBHOUSE_STAFF', 'LOCAL_ADMIN', 'TENANT_ADMIN', 'SUPERUSER'].includes(context.role)) redirect('/login?error=forbidden');
+  if (
+    !['CLUBHOUSE_STAFF', 'LOCAL_ADMIN', 'TENANT_ADMIN', 'SUPERUSER'].includes(
+      context.role
+    )
+  ) {
+    redirect('/login?error=forbidden');
+  }
+
   const today = new Date().toISOString().slice(0, 10);
-  let events: Array<{ booking: { id: string; startTime: string; endTime: string }; amenity: { name: string } }> = [];
+  let events: Array<{
+    booking: { id: string; startTime: string; endTime: string };
+    amenity: { name: string };
+  }> = [];
   let amenityMetric = [{ count: 3 }];
+
   try {
     const results = await Promise.all([
-      db.select({ booking: amenityBookings, amenity: amenities }).from(amenityBookings).innerJoin(amenities, eq(amenities.id, amenityBookings.amenityId)).where(and(eq(amenities.clusterId, context.clusterId), eq(amenityBookings.bookingDate, today), eq(amenityBookings.status, 'CONFIRMED'))).orderBy(amenityBookings.startTime),
-      db.select({ count: sql<number>`count(*)::int` }).from(amenities).where(and(eq(amenities.clusterId, context.clusterId), eq(amenities.isActive, true)))
+      db
+        .select({ booking: amenityBookings, amenity: amenities })
+        .from(amenityBookings)
+        .innerJoin(amenities, eq(amenities.id, amenityBookings.amenityId))
+        .where(
+          and(
+            eq(amenities.clusterId, context.clusterId),
+            eq(amenityBookings.bookingDate, today),
+            eq(amenityBookings.status, 'CONFIRMED')
+          )
+        )
+        .orderBy(amenityBookings.startTime),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(amenities)
+        .where(
+          and(
+            eq(amenities.clusterId, context.clusterId),
+            eq(amenities.isActive, true)
+          )
+        ),
     ]);
     events = results[0];
     amenityMetric = results[1];
   } catch (err) {
     console.warn('Advertencia DB en /clubhouse:', err);
   }
-  return <AppShell context={context}><section className="mx-auto max-w-5xl"><header className="mb-8"><p className="text-sm font-semibold uppercase tracking-[0.25em] text-emerald-400">QoreLiving · Casa Club</p><h2 className="mt-2 text-3xl font-bold">Centro de amenidades</h2><p className="mt-2 text-slate-400">Valida accesos y consulta las actividades reservadas para hoy.</p></header><div className="grid gap-4 md:grid-cols-2"><Link href="/clubhouse/scanner" className="group rounded-2xl border border-slate-800 bg-slate-900 p-6 transition-all duration-150 hover:-translate-y-0.5 hover:border-emerald-500/40"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-400/10 text-emerald-300"><QrCode size={24} /></span><h3 className="mt-5 text-lg font-bold group-hover:text-emerald-300">Escáner QR de amenidad</h3><p className="mt-2 text-sm text-slate-400">Valida el acceso de residentes en Casa Club y Alberca.</p><p className="mt-5 text-sm font-semibold text-slate-200">{Number(amenityMetric[0]?.count ?? 0)} amenidades activas</p></Link><div className="rounded-2xl border border-slate-800 bg-slate-900 p-6"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-violet-400/10 text-violet-300"><CalendarDays size={24} /></span><h3 className="mt-5 text-lg font-bold">Eventos de hoy</h3><p className="mt-2 text-sm text-slate-400">{events.length ? `${events.length} reservación${events.length === 1 ? '' : 'es'} confirmada${events.length === 1 ? '' : 's'}` : 'No hay eventos reservados para hoy.'}</p><div className="mt-4 space-y-2">{events.slice(0, 3).map(({ booking, amenity }) => <div key={booking.id} className="rounded-xl bg-slate-950/60 px-3 py-2 text-xs"><span className="font-semibold text-violet-200">{amenity.name}</span><span className="ml-2 text-slate-500">{booking.startTime}–{booking.endTime}</span></div>)}</div></div></div><div className="mt-6 rounded-2xl border border-slate-800 bg-slate-900 p-5"><div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-sky-400/10 text-sky-300"><Sparkles size={20} /></span><p className="text-sm text-slate-300">La validación consulta la solvencia vigente de la unidad antes de permitir el acceso.</p></div></div></section></AppShell>;
+
+  const totalActiveAmenities = Number(amenityMetric[0]?.count ?? 0);
+
+  return (
+    <AppShell context={context}>
+      <section className="mx-auto max-w-5xl space-y-6 pb-16">
+        <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-emerald-700">
+              QoreLiving · Casa Club
+            </p>
+            <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+              Centro de Amenidades y Alberca
+            </h1>
+            <p className="mt-1 text-xs sm:text-sm text-slate-500">
+              Valida accesos en tiempo real y supervisa las reservaciones confirmadas para hoy.
+            </p>
+          </div>
+
+          <Link
+            href="/clubhouse/scanner"
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-emerald-700 transition active:scale-[0.99]"
+          >
+            <QrCode size={18} />
+            <span>Abrir Escáner QR</span>
+          </Link>
+        </header>
+
+        {/* MÉTRICAS RESPONSIVAS: GRID CUADRADO 2x2 EN MÓVIL (< md) */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+          <div className="rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[110px]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <QrCode size={18} />
+            </span>
+            <div className="mt-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Escáner QR
+              </p>
+              <p className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
+                Cámara Lista
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[110px]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+              <CalendarDays size={18} />
+            </span>
+            <div className="mt-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Reservas Hoy
+              </p>
+              <p className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
+                {events.length} confirmada{events.length === 1 ? '' : 's'}
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[110px]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+              <Sparkles size={18} />
+            </span>
+            <div className="mt-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Amenidades
+              </p>
+              <p className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
+                {totalActiveAmenities} activas
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[110px]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+              <CheckCircle2 size={18} />
+            </span>
+            <div className="mt-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Solvencia
+              </p>
+              <p className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
+                Verificación Activa
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* ACCESO RÁPIDO Y AGENDA DE HOY */}
+        <div className="grid gap-5 md:grid-cols-2">
+          {/* Tarjeta de Acceso a Escáner */}
+          <Link
+            href="/clubhouse/scanner"
+            className="group rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm transition-all duration-150 hover:border-emerald-500/50 hover:shadow-md flex flex-col justify-between"
+          >
+            <div>
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 transition-transform group-hover:scale-105">
+                <QrCode size={24} />
+              </span>
+              <h3 className="mt-4 text-lg font-extrabold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                Escáner QR de Casa Club
+              </h3>
+              <p className="mt-1.5 text-xs sm:text-sm text-slate-500 leading-relaxed">
+                Abre la cámara para validar carnet de residentes, reservaciones para asadores, alberca o salones.
+              </p>
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+              <span className="text-xs font-bold text-emerald-700">Iniciar escaneo</span>
+              <span className="text-xs text-slate-400">Cámara o manual</span>
+            </div>
+          </Link>
+
+          {/* Tarjeta de Agenda del Día */}
+          <Card className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm flex flex-col justify-between">
+            <div>
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+                <CalendarDays size={24} />
+              </span>
+              <h3 className="mt-4 text-lg font-extrabold text-slate-900">
+                Eventos Reservados Hoy
+              </h3>
+              <p className="mt-1 text-xs sm:text-sm text-slate-500">
+                {events.length
+                  ? `${events.length} reservación${events.length === 1 ? '' : 'es'} confirmada${events.length === 1 ? '' : 's'}`
+                  : 'No hay actividades reservadas para la fecha actual.'}
+              </p>
+
+              {events.length > 0 && (
+                <div className="mt-4 space-y-2">
+                  {events.slice(0, 4).map(({ booking, amenity }) => (
+                    <div
+                      key={booking.id}
+                      className="rounded-2xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 text-xs flex items-center justify-between"
+                    >
+                      <span className="font-bold text-slate-800">{amenity.name}</span>
+                      <span className="font-semibold text-slate-500 inline-flex items-center gap-1">
+                        <Clock size={13} className="text-blue-600" />
+                        {booking.startTime} – {booking.endTime}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+              <span>{new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+              <span className="font-semibold text-slate-600">Al corriente</span>
+            </div>
+          </Card>
+        </div>
+      </section>
+    </AppShell>
+  );
 }

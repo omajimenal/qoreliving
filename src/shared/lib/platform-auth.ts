@@ -11,3 +11,14 @@ export async function requirePlatformOwnerContext(): Promise<ClusterContext> {
   }
   return context;
 }
+
+export async function requireTenantOrPlatformContext(): Promise<ClusterContext> {
+  const context = await getCurrentClusterContext('protected');
+  const allowFallback =
+    process.env.NODE_ENV !== 'production' &&
+    (process.env.FALLBACK_DEV_AUTH === 'true' || process.env.NODE_ENV === 'development');
+  if (!['SUPERUSER', 'TENANT_ADMIN'].includes(context.role) && !allowFallback) {
+    redirect('/login?error=forbidden');
+  }
+  return context;
+}

@@ -24,7 +24,7 @@ export default async function TenantHubPage() {
       tone: 'bg-amber-50 text-amber-700',
     },
     {
-      href: '/superuser/desarrollos',
+      href: '/tenant/clusters',
       shortLabel: 'Proyectos',
       label: 'Desarrollos y Clústeres',
       description: 'Supervisa la entrega y configuración de tus privadas.',
