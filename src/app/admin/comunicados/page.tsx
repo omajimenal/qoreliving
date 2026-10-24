@@ -2,7 +2,6 @@ import { desc, eq, sql } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
 import { announcements, clusters, units, users } from '@/shared/db/schema';
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
-import { AppShell } from '@/shared/components/AppShell';
 import { ComunicadosClient } from './comunicados-client';
 
 export const dynamic = 'force-dynamic';
@@ -67,27 +66,25 @@ export default async function AdminComunicadosPage() {
   }
 
   return (
-    <AppShell context={context}>
-      <main className="mx-auto max-w-5xl space-y-6 pb-16">
-        <header>
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700">
-            QoreLiving · Comunicación y Alertas
-          </p>
-          <h1 className="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">
-            Centro de Comunicados
-          </h1>
-          <p className="mt-1 text-xs md:text-sm text-slate-500">
-            Emisión de avisos en cascada, notificaciones directas por casa y alertas Web Push para {clusterName}.
-          </p>
-        </header>
+    <main className="mx-auto max-w-5xl space-y-6 pb-16">
+      <header>
+        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700">
+          QoreLiving · Comunicación y Alertas
+        </p>
+        <h1 className="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">
+          Centro de Comunicados
+        </h1>
+        <p className="mt-1 text-xs md:text-sm text-slate-500">
+          Emisión de avisos en cascada, notificaciones directas por casa y alertas Web Push para {clusterName}.
+        </p>
+      </header>
 
-        <ComunicadosClient
-          clusterId={context.clusterId}
-          clusterName={clusterName}
-          units={unitRows}
-          initialHistory={historyRows}
-        />
-      </main>
-    </AppShell>
+      <ComunicadosClient
+        clusterId={context.clusterId}
+        clusterName={clusterName}
+        units={unitRows}
+        initialHistory={historyRows}
+      />
+    </main>
   );
 }
