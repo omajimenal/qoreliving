@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
 import { clusters, developments, supportTickets, units, userAssignments, users } from '@/shared/db/schema';
 import { getCurrentClusterContext, type SessionRole } from '@/shared/lib/cluster-context';
+import { sanitizeClientError } from '@/shared/lib/errors';
 
 export type TicketCategory = 'DEVELOPER_WARRANTY' | 'COMMUNITY_MAINTENANCE';
 export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
@@ -34,7 +35,7 @@ export async function createSupportTicket(input: { unitId?: string; createdBy?: 
       return { id: ticket.id, folio };
     });
     return { ok: true, message: `Reporte creado con folio ${result.folio}.`, ticketId: result.id, folio: result.folio };
-  } catch (error) { return { ok: false, message: error instanceof Error ? error.message : 'No fue posible crear el reporte.' }; }
+  } catch (error) { return { ok: false, message: sanitizeClientError(error, 'No fue posible crear el reporte.') }; }
 }
 
 export async function updateTicketStatus(input: { ticketId: string; newStatus: Exclude<TicketStatus, 'OPEN'>; technicianNotes?: string; updatedBy: string; assignedTo?: string }): Promise<TicketActionResult> {
@@ -49,7 +50,7 @@ export async function updateTicketStatus(input: { ticketId: string; newStatus: E
     const appendedNotes = note ? `${row.ticket.technicianNotes ? `${row.ticket.technicianNotes}\n` : ''}[${new Date().toISOString()}] ${context.displayName}: ${note}` : row.ticket.technicianNotes;
     const [updated] = await db.update(supportTickets).set({ status: input.newStatus, technicianNotes: appendedNotes, assignedTo: input.assignedTo || undefined, updatedAt: new Date(), resolvedAt: input.newStatus === 'RESOLVED' ? new Date() : row.ticket.resolvedAt }).where(eq(supportTickets.id, input.ticketId)).returning({ id: supportTickets.id });
     return updated ? { ok: true, message: 'Reporte actualizado.', ticketId: updated.id } : { ok: false, message: 'El reporte ya no está disponible.' };
-  } catch (error) { return { ok: false, message: error instanceof Error ? error.message : 'No fue posible actualizar el reporte.' }; }
+  } catch (error) { return { ok: false, message: sanitizeClientError(error, 'No fue posible actualizar el reporte.') }; }
 }
 
 export async function confirmTicketResolution(input: { ticketId: string; residentId: string; rating: number; feedback: string }): Promise<TicketActionResult> {
@@ -61,7 +62,7 @@ export async function confirmTicketResolution(input: { ticketId: string; residen
     if (!ticket || ticket.status !== 'RESOLVED') return { ok: false, message: 'El reporte aún no está listo para confirmación.' };
     const [updated] = await db.update(supportTickets).set({ status: 'CLOSED', resolutionConfirmedBy: context.userId, resolutionRating: String(input.rating), resolutionFeedback: input.feedback.trim().slice(0, 2000), updatedAt: new Date() }).where(and(eq(supportTickets.id, ticket.id), eq(supportTickets.status, 'RESOLVED'))).returning({ id: supportTickets.id });
     return updated ? { ok: true, message: 'Reparación confirmada y reporte cerrado.' } : { ok: false, message: 'El reporte ya fue actualizado.' };
-  } catch (error) { return { ok: false, message: error instanceof Error ? error.message : 'No fue posible confirmar la reparación.' }; }
+  } catch (error) { return { ok: false, message: sanitizeClientError(error, 'No fue posible confirmar la reparación.') }; }
 }
 
 export async function getResidentTickets(unitId?: string) {

@@ -12,6 +12,7 @@ import {
   clusterMemberships,
 } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
+import { sanitizeClientError } from '@/shared/lib/errors';
 
 export type AdminUserItem = {
   id: string;
@@ -205,7 +206,7 @@ export async function syncAdminClusterMembershipsAction(
     return { ok: true, message: 'Clústeres asignados exitosamente.' };
   } catch (err: any) {
     console.error('Error al sincronizar membresías de clúster:', err);
-    throw new Error(err.message || 'Error al guardar asignaciones en la base de datos.');
+    throw new Error(sanitizeClientError(err, 'No fue posible guardar las asignaciones. Contacte al soporte.'));
   }
 }
 
@@ -315,6 +316,6 @@ export async function createLocalAdminAction(input: {
     };
   } catch (err: any) {
     console.error('Error al crear administrador local:', err);
-    throw new Error(err.message || 'Error al registrar al administrador en la base de datos.');
+    throw new Error(sanitizeClientError(err, 'No fue posible registrar al administrador. Contacte al soporte.'));
   }
 }

@@ -6,6 +6,7 @@ import { errors, jwtVerify, SignJWT } from 'jose';
 import { db } from '@/shared/db/client';
 import { maintenanceInvoices, units, userAssignments, users, visitorPasses } from '@/shared/db/schema';
 import { getCurrentClusterContext, getSessionSecretForAuth } from '@/shared/lib/cluster-context';
+import { checkScannerRateLimit } from '@/shared/lib/rate-limit';
 
 const activeInvoiceStatuses = ['PENDING', 'OVERDUE'] as const;
 
@@ -40,6 +41,18 @@ export async function generateResidentDynamicQR(unitId: string, userId: string):
 }
 
 export async function verifyAccessQR(jwtToken: string, expectedClusterId: string): Promise<AccessVerificationResult> {
+  const rateLimit = await checkScannerRateLimit('access-qr');
+  if (!rateLimit.success) {
+    return {
+      isValid: false,
+      isSolvent: false,
+      unitNumber: '',
+      residentName: '',
+      currentBalance: '0.00',
+      reason: rateLimit.message || 'Límite de solicitudes alcanzado. Espera unos segundos.',
+    };
+  }
+
   try {
     const { payload } = await jwtVerify(jwtToken, getSessionSecretForAuth());
     if (payload.type !== 'RESIDENT_ACCESS' || typeof payload.unitId !== 'string' || typeof payload.clusterId !== 'string' || payload.clusterId !== expectedClusterId) return { isValid: false, isSolvent: false, unitNumber: '', residentName: '', currentBalance: '0.00', reason: 'El código no pertenece a este clúster.' };
@@ -320,6 +333,11 @@ export async function revokeVisitorPass(passId: string): Promise<{ ok: boolean; 
 }
 
 export async function verifyVisitorPass(token: string, expectedClusterId: string) {
+  const rateLimit = await checkScannerRateLimit('visitor-pass');
+  if (!rateLimit.success) {
+    return { isValid: false, reason: rateLimit.message || 'Límite de solicitudes alcanzado. Espera unos segundos.' };
+  }
+
   try {
     let clean = token.trim();
     if (clean.includes('t=')) {

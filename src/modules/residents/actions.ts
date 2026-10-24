@@ -16,6 +16,7 @@ import {
 } from '@/shared/db/schema';
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
+import { sanitizeClientError } from '@/shared/lib/errors';
 import {
   getClusterBillingProfile,
   processPaymentInDb,
@@ -657,9 +658,10 @@ export async function updateResidentAndUnit(
       message: `Información de la vivienda actualizada correctamente.`,
     };
   } catch (error) {
+    console.error('updateUnitResidentAction', error);
     return {
       ok: false,
-      message: error instanceof Error ? error.message : 'No fue posible actualizar la información.',
+      message: sanitizeClientError(error, 'No fue posible actualizar la información.'),
     };
   }
 }
@@ -775,9 +777,10 @@ export async function payInvoiceAction(
       receiptFolio: emittedFolio,
     };
   } catch (error) {
+    console.error('payInvoiceAction', error);
     return {
       ok: false,
-      message: error instanceof Error ? error.message : 'No fue posible registrar el pago.',
+      message: sanitizeClientError(error, 'No fue posible registrar el pago.'),
     };
   }
 }
@@ -861,9 +864,10 @@ export async function revertInvoicePaymentAction(input: {
       message: 'El pago ha sido revertido a estado pendiente.',
     };
   } catch (error) {
+    console.error('revertInvoicePaymentAction', error);
     return {
       ok: false,
-      message: error instanceof Error ? error.message : 'No fue posible revertir el pago.',
+      message: sanitizeClientError(error, 'No fue posible revertir el pago.'),
     };
   }
 }

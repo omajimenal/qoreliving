@@ -15,6 +15,7 @@ import {
   type ScopeLevel,
 } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
+import { sanitizeClientError } from '@/shared/lib/errors';
 import {
   sendWebPushNotification,
   type PushSubscriptionKeys,
@@ -76,10 +77,7 @@ export async function saveSubscriptionAction(data: SaveSubscriptionInput) {
     console.error('Error al guardar suscripción push:', error);
     return {
       success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : 'Error al registrar suscripción push',
+      error: sanitizeClientError(error, 'Error al registrar suscripción push'),
     };
   }
 }
@@ -352,10 +350,7 @@ export async function sendAnnouncementAction(data: SendAnnouncementInput) {
     console.error('Error al despachar comunicado:', error);
     return {
       success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : 'Error al despachar comunicado.',
+      error: sanitizeClientError(error, 'Error al despachar comunicado.'),
     };
   }
 }
@@ -407,10 +402,7 @@ export async function getMyNotificationsAction(options?: {
       success: false,
       notifications: [],
       unreadCount: 0,
-      error:
-        error instanceof Error
-          ? error.message
-          : 'Error al obtener notificaciones.',
+      error: sanitizeClientError(error, 'Error al obtener notificaciones.'),
     };
   }
 }
@@ -441,10 +433,7 @@ export async function markAsReadAction(notificationId: string) {
     console.error('Error al marcar notificación como leída:', error);
     return {
       success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : 'Error al actualizar notificación.',
+      error: sanitizeClientError(error, 'Error al actualizar notificación.'),
     };
   }
 }
@@ -475,10 +464,7 @@ export async function markAllAsReadAction() {
     console.error('Error al marcar todas las notificaciones como leídas:', error);
     return {
       success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : 'Error al actualizar notificaciones.',
+      error: sanitizeClientError(error, 'Error al actualizar notificaciones.'),
     };
   }
 }

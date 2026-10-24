@@ -18,6 +18,8 @@ import {
 } from '@/shared/db/schema';
 import { getCurrentClusterContext, getSessionSecretForAuth } from '@/shared/lib/cluster-context';
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
+import { checkScannerRateLimit } from '@/shared/lib/rate-limit';
+import { sanitizeClientError } from '@/shared/lib/errors';
 import { amenityRulesConfigSchema, type AmenityRulesConfig } from '@/shared/types/core';
 import { validateBookingEligibility } from './rules';
 
@@ -298,7 +300,7 @@ export async function updateAmenityRules(amenityId: string, rulesConfig: Amenity
     const [updated] = await db.update(amenities).set({ rulesConfig: parsed.data, capacity: capacity === undefined ? undefined : String(capacity), requiresApproval }).where(and(eq(amenities.id, amenityId), eq(amenities.clusterId, context.clusterId))).returning({ id: amenities.id });
     if (!updated) return { ok: false, message: 'Amenidad no encontrada.' };
     return { ok: true, message: 'Reglas de amenidad actualizadas.' };
-  } catch (error) { return { ok: false, message: error instanceof Error ? error.message : 'No fue posible actualizar las reglas.' }; }
+  } catch (error) { return { ok: false, message: sanitizeClientError(error, 'No fue posible actualizar las reglas.') }; }
 }
 
 export type BookingWithDetails = {
@@ -583,7 +585,7 @@ export async function reviewBooking(bookingId: string, decision: 'APPROVE' | 'RE
 
     return { ok: true, message: decision === 'APPROVE' ? 'Reservación aprobada.' : 'Reservación rechazada.' };
   } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : 'No fue posible revisar la solicitud.' };
+    return { ok: false, message: sanitizeClientError(error, 'No fue posible revisar la solicitud.') };
   }
 }
 
@@ -720,7 +722,7 @@ export async function createAdminBooking(formData: FormData): Promise<AmenityAct
     console.error('Error en createAdminBooking:', error);
     return {
       ok: false,
-      message: error instanceof Error ? error.message : 'No fue posible registrar la reservación.',
+      message: sanitizeClientError(error, 'No fue posible registrar la reservación.'),
     };
   }
 }
@@ -757,6 +759,20 @@ export type AmenityCheckInItem = {
 export async function validateAmenityAccess(
   rawInput: string
 ): Promise<AmenityAccessValidationResult> {
+  const rateLimit = await checkScannerRateLimit('amenity-scan');
+  if (!rateLimit.success) {
+    return {
+      valid: false,
+      unitId: '',
+      unitNumber: '',
+      residentName: '',
+      isSolvent: false,
+      currentBalance: '0.00',
+      hasReservation: false,
+      message: rateLimit.message || 'Límite de solicitudes del escáner alcanzado. Por favor espera un momento.',
+    };
+  }
+
   const context = await getCurrentClusterContext('protected');
   if (
     !['LOCAL_ADMIN', 'TENANT_ADMIN', 'SUPERUSER', 'CLUBHOUSE_STAFF', 'STAFF'].includes(
@@ -1032,7 +1048,7 @@ export async function recordAmenityCheckIn(input: {
   } catch (err) {
     return {
       ok: false,
-      message: err instanceof Error ? err.message : 'Error al registrar check-in.',
+      message: sanitizeClientError(err, 'Error al registrar check-in.'),
     };
   }
 }

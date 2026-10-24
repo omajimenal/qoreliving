@@ -5,6 +5,7 @@ import { and, eq } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
 import { clusters, maintenanceInvoices, units } from '@/shared/db/schema';
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
+import { sanitizeClientError } from '@/shared/lib/errors';
 import { processPaymentInDb } from './billing-service';
 
 export type ManualPaymentInput = {
@@ -88,6 +89,6 @@ export async function recordManualPayment(input: ManualPaymentInput): Promise<Ac
     return { ok: true, message: `Pago registrado y recibo ${result} emitido exitosamente.`, receiptFolio: result };
   } catch (error) {
     console.error('recordManualPayment', error);
-    return { ok: false, message: error instanceof Error ? error.message : 'No fue posible registrar el pago.' };
+    return { ok: false, message: sanitizeClientError(error, 'No fue posible registrar el pago.') };
   }
 }

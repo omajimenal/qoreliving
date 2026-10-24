@@ -9,6 +9,7 @@ import { isRedirectError } from 'next/dist/client/components/redirect';
 import { db } from '@/shared/db/client';
 import { clusters, clusterMemberships, developments, userAssignments, users } from '@/shared/db/schema';
 import { getSessionSecretForAuth, type SessionRole } from '@/shared/lib/cluster-context';
+import { checkLoginRateLimit, recordFailedLogin, resetLoginRateLimit } from '@/shared/lib/rate-limit';
 
 const demoDestinations: Partial<Record<SessionRole, string>> = {
   SUPERUSER: '/superuser',
@@ -362,6 +363,28 @@ export async function loginWithCredentials(
       return { success: false, error: 'Credenciales inválidas o incompletas' };
     }
 
+    // 1. Verificación previa de Rate Limit (5 intentos en 5 minutos por IP y correo)
+    const rateCheck = await checkLoginRateLimit(email);
+    if (!rateCheck.success) {
+      console.warn(`[AUTH] Intento de login bloqueado por exceso de intentos: "${email}"`);
+      return {
+        success: false,
+        error: rateCheck.message || 'Demasiados intentos. Por seguridad, espera unos minutos.',
+      };
+    }
+
+    // Helper para registrar fallo de autenticación con mensaje estructurado
+    const recordAuthFailure = async () => {
+      const record = await recordFailedLogin(email);
+      if (!record.success) {
+        return {
+          success: false,
+          error: record.message || 'Demasiados intentos. Por seguridad, espera unos minutos.',
+        };
+      }
+      return { success: false, error: 'Credenciales inválidas o servicio no disponible' };
+    };
+
     console.log(`[AUTH] Intento de inicio de sesión para: "${email}"`);
 
     let user;
@@ -379,10 +402,11 @@ export async function loginWithCredentials(
         (process.env.FALLBACK_DEV_AUTH === 'true' || process.env.NODE_ENV === 'development');
       if (allowFallback && fallbackDemoProfiles[email]) {
         console.log(`[AUTH] Utilizando perfil fallback en memoria para: "${email}"`);
+        await resetLoginRateLimit(email);
         await issueSession(email);
         return { success: true };
       }
-      return { success: false, error: 'Credenciales inválidas o servicio no disponible' };
+      return recordAuthFailure();
     }
 
     if (!user) {
@@ -392,15 +416,16 @@ export async function loginWithCredentials(
         (process.env.FALLBACK_DEV_AUTH === 'true' || process.env.NODE_ENV === 'development');
       if (allowFallback && fallbackDemoProfiles[email]) {
         console.log(`[AUTH] Fallback demo activo para usuario no registrado: "${email}"`);
+        await resetLoginRateLimit(email);
         await issueSession(email);
         return { success: true };
       }
-      return { success: false, error: 'Credenciales inválidas o servicio no disponible' };
+      return recordAuthFailure();
     }
 
     if (!user.isActive) {
       console.warn(`[AUTH] Cuenta desactivada para: "${email}"`);
-      return { success: false, error: 'Credenciales inválidas o servicio no disponible' };
+      return recordAuthFailure();
     }
 
     const isValid = await bcrypt.compare(password, user.passwordHash);
@@ -409,9 +434,11 @@ export async function loginWithCredentials(
     );
 
     if (!isValid) {
-      return { success: false, error: 'Credenciales inválidas o servicio no disponible' };
+      return recordAuthFailure();
     }
 
+    // Resetear contador de intentos fallidos tras login exitoso
+    await resetLoginRateLimit(email);
     await issueSession(email);
     return { success: true };
   } catch (error) {
