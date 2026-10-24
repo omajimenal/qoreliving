@@ -1,1 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192"><rect width="192" height="192" rx="42" fill="#0F172A"/><path d="M42 92 96 42l54 50v58h-34v-38H76v38H42z" fill="#38BDF8"/><path d="M76 150h40v-38H76z" fill="#F8FAFC"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="qoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#047857" />
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" fill="url(#qoreGrad)"/>
+  <g transform="translate(96, 98) scale(0.28) translate(-256, -260)">
+    <path d="M120 240 L256 116 L392 240 V396 H296 V284 H216 V396 H120 Z" fill="#FFFFFF"/>
+    <path d="M216 396 H296 V284 H216 Z" fill="url(#accentGrad)"/>
+    <circle cx="256" cy="204" r="28" fill="url(#qoreGrad)"/>
+  </g>
+</svg>
