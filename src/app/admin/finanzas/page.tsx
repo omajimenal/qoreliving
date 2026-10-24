@@ -5,6 +5,7 @@ import { db } from '@/shared/db/client';
 import { clusters, financialAuditLogs, maintenanceInvoices, units, users } from '@/shared/db/schema';
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
 import { recordManualPayment, type ManualPaymentInput } from '@/modules/finance/actions';
+import { NotifyDebtSection } from '@/modules/finance/notify-debt-dialog';
 
 export const dynamic = 'force-dynamic';
 
@@ -151,6 +152,9 @@ export default async function AdminFinancePage() {
           </div>
         </div>
       </div>
+
+      {/* SECCIÓN DE AVISOS Y COBRANZA DIRECTA CON 1-CLICK */}
+      <NotifyDebtSection clusterId={context.clusterId} units={clusterUnits} />
 
       <section className="rounded-2xl border border-slate-200/80 bg-white p-5 md:p-6 shadow-sm">
         <h2 className="text-lg md:text-xl font-bold text-slate-900">Registro rápido de pago</h2>
