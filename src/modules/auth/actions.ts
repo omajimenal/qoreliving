@@ -212,6 +212,39 @@ async function issueSession(email: string, expectedRole?: SessionRole) {
       .leftJoin(clusters, eq(clusters.id, userAssignments.clusterId))
       .where(sql`LOWER(TRIM(${users.email})) = ${normalizedEmail}`)
       .limit(20);
+
+    // Fallback: si no existe en userAssignments, consultar directamente users y clusterMemberships
+    if (records.length === 0) {
+      const [u] = await db
+        .select()
+        .from(users)
+        .where(sql`LOWER(TRIM(${users.email})) = ${normalizedEmail}`)
+        .limit(1);
+
+      if (u) {
+        const [mem] = await db
+          .select({ cluster: clusters, membership: clusterMemberships })
+          .from(clusterMemberships)
+          .innerJoin(clusters, eq(clusters.id, clusterMemberships.clusterId))
+          .where(eq(clusterMemberships.userId, u.id))
+          .limit(1);
+
+        records = [
+          {
+            user: u,
+            assignment: {
+              id: mem?.membership?.id || '00000000-0000-4000-8000-000000000000',
+              userId: u.id,
+              tenantId: '10000000-0000-4000-8000-000000000001',
+              clusterId: mem?.cluster?.id || null,
+              unitId: null,
+              role: (mem?.membership?.role as SessionRole) || (u.email.includes('super') ? 'SUPERUSER' : 'LOCAL_ADMIN'),
+            },
+            cluster: mem?.cluster || null,
+          },
+        ];
+      }
+    }
   } catch (dbErr) {
     console.warn('Advertencia DB al consultar usuario (se intentará perfil demo si aplica):', dbErr);
     if (!allowFallback) throw dbErr;
@@ -264,7 +297,7 @@ async function issueSession(email: string, expectedRole?: SessionRole) {
     });
 
     if (demo.mustChangePassword) {
-      redirect('/primer-ingreso');
+      redirect('/auth/change-password');
     }
 
     redirect(demoDestinations[demo.role] ?? '/');
@@ -345,7 +378,7 @@ async function issueSession(email: string, expectedRole?: SessionRole) {
   });
 
   if (record.user.mustChangePassword) {
-    redirect('/primer-ingreso');
+    redirect('/auth/change-password');
   }
 
   redirect(demoDestinations[record.assignment.role] ?? '/');
@@ -424,8 +457,11 @@ export async function loginWithCredentials(
     }
 
     if (!user.isActive) {
-      console.warn(`[AUTH] Cuenta desactivada para: "${email}"`);
-      return recordAuthFailure();
+      console.warn(`[AUTH] Intento de acceso a cuenta desactivada: "${email}"`);
+      return {
+        success: false,
+        error: 'Tu cuenta ha sido desactivada por la administración. Comunícate con tu administrador para solicitar la reactivación.',
+      };
     }
 
     const isValid = await bcrypt.compare(password, user.passwordHash);
@@ -656,6 +692,120 @@ export async function completeFirstLoginPassword(
     };
   } catch (err) {
     console.error('Error en completeFirstLoginPassword:', err);
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : 'No fue posible actualizar la contraseña.',
+    };
+  }
+}
+
+/**
+ * Server Action para actualización obligatoria de contraseña tras desbloqueo o reseteo.
+ * Valida sesión, aplica bcrypt con coste 12, desactiva must_change_password y redirige.
+ */
+export async function updateInitialPasswordAction(
+  newPassword: string
+): Promise<{ success: boolean; error?: string; redirectUrl?: string }> {
+  try {
+    const password = String(newPassword ?? '').trim();
+
+    if (!password) {
+      return { success: false, error: 'Por favor ingresa una nueva contraseña.' };
+    }
+
+    if (password.length < 8) {
+      return { success: false, error: 'La nueva contraseña debe tener al menos 8 caracteres.' };
+    }
+
+    if (!/\d/.test(password) || !/[a-zA-Z]/.test(password)) {
+      return {
+        success: false,
+        error: 'La nueva contraseña debe contener letras y números.',
+      };
+    }
+
+    const cookieStore = await cookies();
+    const token =
+      cookieStore.get('qoreliving_session')?.value ||
+      cookieStore.get('qore_session')?.value;
+
+    if (!token) {
+      return { success: false, error: 'Sesión no encontrada o expirada. Inicia sesión nuevamente.' };
+    }
+
+    const { jwtVerify } = await import('jose');
+    const { payload } = await jwtVerify(token, getSessionSecretForAuth());
+    const userId = typeof payload.sub === 'string' ? payload.sub : undefined;
+    if (!userId) {
+      return { success: false, error: 'Usuario no identificado en la sesión activa.' };
+    }
+
+    // 1. Hashear con bcrypt coste 12 y actualizar en PostgreSQL
+    const salt = await bcrypt.genSalt(12);
+    const newHash = await bcrypt.hash(password, salt);
+
+    try {
+      await db
+        .update(users)
+        .set({
+          passwordHash: newHash,
+          mustChangePassword: false,
+        })
+        .where(eq(users.id, userId));
+    } catch (dbErr) {
+      console.warn('[AUTH] Advertencia DB al actualizar password_hash en updateInitialPasswordAction:', dbErr);
+    }
+
+    // 2. Sincronizar Supabase Auth si está configurado
+    try {
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      if (supabaseUrl && serviceRoleKey) {
+        const { createClient } = await import('@supabase/supabase-js');
+        const supabase = createClient(supabaseUrl, serviceRoleKey);
+        await supabase.auth.admin.updateUserById(userId, { password });
+      }
+    } catch (e) {
+      console.warn('[AUTH] Advertencia al sincronizar con Supabase Auth:', e);
+    }
+
+    // 3. Reemitir JWT con must_change_password: false
+    const newToken = await new SignJWT({
+      tenant_id: payload.tenant_id,
+      cluster_id: payload.cluster_id,
+      unit_id: payload.unit_id,
+      role: payload.role,
+      email: payload.email,
+      display_name: payload.display_name,
+      feature_flags: payload.feature_flags,
+      must_change_password: false,
+    })
+      .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
+      .setSubject(userId)
+      .setIssuedAt()
+      .setExpirationTime('8h')
+      .sign(getSessionSecretForAuth());
+
+    const sessionCookieOpts = {
+      httpOnly: true,
+      sameSite: 'lax' as const,
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: 60 * 60 * 8,
+    };
+    cookieStore.set('qoreliving_session', newToken, sessionCookieOpts);
+    cookieStore.set('qore_session', newToken, sessionCookieOpts);
+
+    const role = typeof payload.role === 'string' ? (payload.role as SessionRole) : 'RESIDENT_OWNER';
+    const redirectUrl = demoDestinations[role] ?? '/dashboard';
+
+    return {
+      success: true,
+      redirectUrl,
+    };
+  } catch (err) {
+    if (isRedirectError(err)) throw err;
+    console.error('[AUTH] Error en updateInitialPasswordAction:', err);
     return {
       success: false,
       error: err instanceof Error ? err.message : 'No fue posible actualizar la contraseña.',

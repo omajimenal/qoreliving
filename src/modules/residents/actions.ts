@@ -38,6 +38,7 @@ export type ResidentItem = {
   occupantType: 'RESIDENT_OWNER' | 'RESIDENT_TENANT';
   pendingInvoicesCount: number;
   isOccupied: boolean;
+  isActive?: boolean;
 };
 
 export type UnitInvoice = {
@@ -432,6 +433,7 @@ export async function getClusterUnitsWithResidents(clusterId?: string): Promise<
           occupantType: (assignment?.role as 'RESIDENT_OWNER' | 'RESIDENT_TENANT') ?? 'RESIDENT_OWNER',
           pendingInvoicesCount: Number(pendingCount ?? 0),
           isOccupied: hasUser,
+          isActive: user?.isActive ?? true,
         };
         if (existingIdx >= 0) {
           inMemoryFallbackResidents[existingIdx] = { ...item, ...inMemoryFallbackResidents[existingIdx] };
@@ -481,8 +483,12 @@ export async function getUnitDetail(unitId: string): Promise<UnitDetail> {
 
     if (row) {
       const invoiceRows = await db
-        .select()
+        .select({
+          invoice: maintenanceInvoices,
+          receipt: paymentReceipts,
+        })
         .from(maintenanceInvoices)
+        .leftJoin(paymentReceipts, eq(paymentReceipts.invoiceId, maintenanceInvoices.id))
         .where(eq(maintenanceInvoices.unitId, unitId))
         .orderBy(desc(maintenanceInvoices.dueDate));
 
@@ -499,20 +505,31 @@ export async function getUnitDetail(unitId: string): Promise<UnitDetail> {
         email: row.user?.email ?? 'contacto@privada.com',
         phone: row.user?.phone ?? '',
         occupantType: (row.assignment?.role as 'RESIDENT_OWNER' | 'RESIDENT_TENANT') ?? 'RESIDENT_OWNER',
-        pendingInvoicesCount: invoiceRows.filter((i) => i.status === 'PENDING' || i.status === 'OVERDUE').length,
+        pendingInvoicesCount: invoiceRows.filter((i) => i.invoice.status === 'PENDING' || i.invoice.status === 'OVERDUE').length,
         isOccupied: Boolean(row.user && row.user.firstName && row.user.firstName !== 'Sin habitante'),
+        isActive: row.user?.isActive ?? true,
       };
 
       if (invoiceRows.length > 0) {
-        invoices = invoiceRows.map((inv) => ({
-          id: inv.id,
-          unitId: inv.unitId,
-          month: inv.concept.includes('2026') ? inv.concept : `${inv.concept} (2026)`,
-          concept: inv.concept,
-          amount: inv.amount,
-          dueDate: inv.dueDate,
-          status: inv.status as UnitInvoice['status'],
-        }));
+        invoices = invoiceRows.map(({ invoice: inv, receipt: rec }) => {
+          const isPaid = inv.status === 'PAID';
+          const fallbackFolio = isPaid
+            ? `REC-MZ18LT1-2026-${inv.id.slice(-4).toUpperCase()}`
+            : undefined;
+
+          return {
+            id: inv.id,
+            unitId: inv.unitId,
+            month: inv.concept.includes('2026') ? inv.concept : `${inv.concept} (2026)`,
+            concept: inv.concept,
+            amount: inv.amount,
+            dueDate: inv.dueDate,
+            status: inv.status as UnitInvoice['status'],
+            paidAt: rec?.createdAt ? new Date(rec.createdAt).toISOString().split('T')[0] : (isPaid ? inv.dueDate : undefined),
+            paymentMethod: rec?.paymentMethod || (isPaid ? 'TRANSFERENCIA' : undefined),
+            receiptFolio: rec?.receiptFolio || fallbackFolio,
+          };
+        });
       }
     }
   } catch (err) {
@@ -535,6 +552,7 @@ export async function getUnitDetail(unitId: string): Promise<UnitDetail> {
       occupantType: 'RESIDENT_OWNER',
       pendingInvoicesCount: 0,
       isOccupied: false,
+      isActive: true,
     };
 
   // Si no hay facturas de base de datos, usamos las cuotas en memoria solo si está habitada

@@ -39,9 +39,9 @@ export async function middleware(req: NextRequest) {
 
   const token = req.cookies.get('qoreliving_session')?.value;
 
-  // Si no hay sesión y trata de entrar a primer-ingreso, mandar a login
+  // Si no hay sesión y trata de entrar a cambio de contraseña o primer-ingreso, mandar a login
   if (!token) {
-    if (pathname === '/primer-ingreso') {
+    if (pathname === '/auth/change-password' || pathname === '/primer-ingreso') {
       return NextResponse.redirect(new URL('/login', req.url));
     }
     return NextResponse.next();
@@ -52,13 +52,17 @@ export async function middleware(req: NextRequest) {
     const mustChangePassword = Boolean(payload.must_change_password);
 
     if (mustChangePassword) {
-      // Si debe cambiar contraseña y no está en /primer-ingreso ni /login, redirigir
-      if (pathname !== '/primer-ingreso' && pathname !== '/login') {
-        return NextResponse.redirect(new URL('/primer-ingreso', req.url));
+      // Si debe cambiar contraseña y no está en /auth/change-password, /primer-ingreso ni /login, redirigir
+      if (
+        pathname !== '/auth/change-password' &&
+        pathname !== '/primer-ingreso' &&
+        pathname !== '/login'
+      ) {
+        return NextResponse.redirect(new URL('/auth/change-password', req.url));
       }
     } else {
-      // Si ya no debe cambiar contraseña e intenta entrar a /primer-ingreso, redirigir a su panel
-      if (pathname === '/primer-ingreso') {
+      // Si ya no debe cambiar contraseña e intenta entrar a cambio forzoso, redirigir a su panel
+      if (pathname === '/auth/change-password' || pathname === '/primer-ingreso') {
         const role = typeof payload.role === 'string' ? payload.role : 'RESIDENT_OWNER';
         const dest = roleRoutes[role] || '/residente';
         return NextResponse.redirect(new URL(dest, req.url));

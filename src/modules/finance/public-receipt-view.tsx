@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Building2,
   CheckCircle2,
@@ -61,6 +61,18 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
       window.print();
     }
   };
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const search = new URLSearchParams(window.location.search);
+      if (search.get('print') === '1' || search.get('print') === 'true' || search.get('download') === '1') {
+        const timer = setTimeout(() => {
+          window.print();
+        }, 500);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, []);
 
   const formattedAmount = Number(receipt.amountPaid).toLocaleString('es-MX', {
     minimumFractionDigits: 2,
