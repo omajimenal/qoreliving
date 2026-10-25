@@ -22,6 +22,7 @@ RUN npm run build
 
 # 3. Runner de Producción
 FROM node:20-alpine AS runner
+RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
 ENV NODE_ENV=production
@@ -30,9 +31,15 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
+# Instalar sharp explícitamente para el modo standalone en Alpine
+RUN npm install sharp
+
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+# Asegurar permisos correctos sobre los módulos instalados
+RUN chown -R nextjs:nodejs /app
 
 USER nextjs
 
