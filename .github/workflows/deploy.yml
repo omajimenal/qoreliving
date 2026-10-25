@@ -51,19 +51,13 @@ jobs:
 
   deploy:
     needs: build-and-push
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     steps:
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_KEY }}
-          port: ${{ secrets.SSH_PORT }}
-          script: |
-            cd /home/omarj/apps/qore/qore-living
-            git pull origin main
-            docker compose pull web
-            docker compose up -d web
-            docker image prune -f
+      - name: Pull and restart containers
+        run: |
+          cd /home/omarj/apps/qore/qore-living
+          git pull origin main
+          docker compose pull web
+          docker compose up -d web
+          docker image prune -f
