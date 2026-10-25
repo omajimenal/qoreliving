@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import * as XLSX from 'xlsx';
 import bcrypt from 'bcryptjs';
 import { revalidatePath } from 'next/cache';
@@ -118,19 +118,26 @@ export async function POST(req: NextRequest) {
         const row = rows[i];
         const rowNum = i + 2; // Fila en Excel contando encabezado
 
-        const unitNumber = getVal(
+        const casaUnidad = getVal(
           row,
+          'Casa_Unidad',
+          'CasaUnidad',
           'Numero_Casa',
           'NumeroCasa',
-          'Numero_Lote',
           'Casa',
           'Unidad',
-          'Lote',
           'Numero'
         );
+        const manzana = getVal(row, 'Manzana', 'Mz', 'MANZANA');
+        const lote = getVal(row, 'Lote', 'Lt', 'LOTE');
+
+        let unitNumber = casaUnidad;
+        if (!unitNumber && (manzana || lote)) {
+          unitNumber = [manzana, lote].filter(Boolean).join(' ');
+        }
 
         if (!unitNumber) {
-          errores.push(`Fila ${rowNum}: El campo 'Numero_Casa' es obligatorio y está vacío.`);
+          errores.push(`Fila ${rowNum}: El campo 'Casa_Unidad' o 'Numero_Casa' es obligatorio y está vacío.`);
           continue;
         }
 
@@ -171,10 +178,14 @@ export async function POST(req: NextRequest) {
 
         try {
           // a) Buscar si la unidad ya existe en el clúster
+          const candidates = [unitNumber];
+          if (manzana && lote && casaUnidad) {
+            candidates.push(`${manzana} ${lote} ${casaUnidad}`);
+          }
           const [existingUnit] = await tx
             .select()
             .from(units)
-            .where(and(eq(units.clusterId, clusterId), eq(units.unitNumber, unitNumber)))
+            .where(and(eq(units.clusterId, clusterId), inArray(units.unitNumber, candidates)))
             .limit(1);
 
           let unitId: string;

@@ -180,11 +180,11 @@ export function MassImportDialog() {
             </div>
             <a
               href="/api/admin/unidades/plantilla"
-              download="plantilla_padron_qoreliving.xlsx"
+              download="plantilla_padron_qoreliving.csv"
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-semibold text-blue-700 shadow-xs ring-1 ring-blue-200 transition hover:bg-blue-50"
             >
               <Download className="h-3.5 w-3.5" />
-              <span>Plantilla .xlsx</span>
+              <span>Plantilla CSV</span>
             </a>
           </div>
 

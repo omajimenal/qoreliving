@@ -95,11 +95,11 @@ export function ResidentsView({
         <div className="flex flex-wrap items-center gap-2.5">
           <a
             href="/api/admin/unidades/plantilla"
-            download="plantilla_padron_qoreliving.xlsx"
+            download="plantilla_padron_qoreliving.csv"
             className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200/80 bg-white px-4 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
           >
             <Download className="h-4 w-4 text-slate-500" />
-            <span>Descargar Plantilla Excel</span>
+            <span>Descargar Plantilla CSV</span>
           </a>
 
           <MassImportDialog />
