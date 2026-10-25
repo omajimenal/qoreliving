@@ -5,27 +5,31 @@ import * as schema from './schema';
 
 const globalForDb = globalThis as unknown as { conn: Pool | undefined };
 
-// Remover posibles parámetros de sslmode en la URL que causen conflicto con verify-full en pg
 const rawConnectionString =
   process.env.DATABASE_URL ||
   'postgresql://qoreadmin:qoresecret@localhost:5432/qoreliving_db';
 
-const connectionString = rawConnectionString.replace(/[\?&]sslmode=[^&]+/g, '');
+// Detectar si explícitamente se solicita deshabilitar SSL
+const isSslDisabled =
+  process.env.PGSSLMODE === 'disable' ||
+  rawConnectionString.includes('sslmode=disable') ||
+  rawConnectionString.includes('localhost') ||
+  rawConnectionString.includes('127.0.0.1') ||
+  rawConnectionString.includes('@postgres:') ||
+  rawConnectionString.includes('host.docker.internal');
 
-const isLocalhost =
-  connectionString.includes('localhost') ||
-  connectionString.includes('127.0.0.1') ||
-  connectionString.includes('host.docker.internal');
+// Remover parámetros de query conflictivos para pg-pool
+const connectionString = rawConnectionString.replace(/[\?&]sslmode=[^&]+/g, '');
 
 export const pool =
   globalForDb.conn ??
   new Pool({
     connectionString,
-    ssl: isLocalhost
-      ? undefined
+    ssl: isSslDisabled
+      ? false
       : {
-          rejectUnauthorized: false,
-        },
+        rejectUnauthorized: false,
+      },
     max: 5,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 10000,
