@@ -134,23 +134,9 @@ export async function getUserAssignedClusters(
   fallbackRole?: SessionRole
 ): Promise<AssignedCluster[]> {
   try {
-    // Si el usuario es SUPERUSER, tiene visibilidad y conmutación a todos los clústeres de la plataforma
+    // Si el usuario es SUPERUSER, opera a nivel macro (Plataforma Global) sin privadas asignadas
     if (fallbackRole === 'SUPERUSER') {
-      const allClusters = await db
-        .select({ cluster: clusters, developmentName: developments.name })
-        .from(clusters)
-        .leftJoin(developments, eq(developments.id, clusters.developmentId))
-        .orderBy(clusters.name);
-
-      if (allClusters.length > 0) {
-        return allClusters.map(({ cluster, developmentName }) => ({
-          id: cluster.id,
-          name: cluster.name,
-          developmentName: developmentName || 'Desarrollo Residencial',
-          tenantId: fallbackTenantId ?? '10000000-0000-4000-8000-000000000001',
-          role: 'SUPERUSER' as SessionRole,
-        }));
-      }
+      return [];
     }
 
     // Si el usuario es TENANT_ADMIN, tiene visibilidad y conmutación a los clústeres de su organización
@@ -396,46 +382,30 @@ export async function getCurrentClusterContext(
     redirect('/auth/change-password');
   }
 
-  // PRINCIPIO DE SEGURIDAD 2: PERMISOS DEL SELECTOR DE CLÚSTERES
-  // - SUPERUSER: Puede conmutar el contexto a CUALQUIER cluster registrado en la plataforma.
-  // - TENANT_ADMIN: Solo puede conmutar a clústeres pertenecientes a su tenant/desarrollos.
+  // SUPERUSER (Platform Owner):
+  // Opera a nivel macro (Tenants SaaS, Desarrollos y Configuración Global).
+  // No pertenece a ningún clúster condominal ni depende forzosamente de cookies active_cluster_id.
+  if (context.role === 'SUPERUSER') {
+    const superuserContext: ClusterContext = {
+      ...context,
+      clusterId: context.clusterId || '00000000-0000-0000-0000-000000000000',
+      clusterName: 'Infraestructura Global',
+      role: 'SUPERUSER',
+    };
+    return getLiveFeatureFlagContext(superuserContext);
+  }
+
+  // PERMISOS DEL SELECTOR DE CLÚSTERES:
+  // - TENANT_ADMIN: Puede conmutar entre los clústeres de su organización/desarrollos.
   // - LOCAL_ADMIN, SECURITY_GUARD, CLUBHOUSE_STAFF, RESIDENT_OWNER: Contexto FIJO y RESTRINGIDO a su asignación oficial.
   //   Cualquier cookie con ID foráneo es estrictamente ignorada para evitar usurpación o inconsistencias.
-  const canSwitchContext = context.role === 'SUPERUSER' || context.role === 'TENANT_ADMIN';
+  const canSwitchContext = context.role === 'TENANT_ADMIN';
 
   let selectedCluster: AssignedCluster | undefined;
 
   if (canSwitchContext) {
-    // 1. Buscar en la lista autorizada de clústeres asignados
+    // Buscar en la lista autorizada de clústeres asignados a la organización
     selectedCluster = context.assignedClusters.find((cluster) => cluster.id === activeClusterId);
-
-    // 2. Si es SUPERUSER y activeClusterId está en cookie pero no vino en assignedClusters, consultar en DB
-    if (!selectedCluster && activeClusterId && context.role === 'SUPERUSER') {
-      try {
-        const [dbCluster] = await db
-          .select({
-            cluster: clusters,
-            developmentName: developments.name,
-          })
-          .from(clusters)
-          .leftJoin(developments, eq(developments.id, clusters.developmentId))
-          .where(eq(clusters.id, activeClusterId))
-          .limit(1);
-
-        if (dbCluster) {
-          selectedCluster = {
-            id: dbCluster.cluster.id,
-            name: dbCluster.cluster.name,
-            developmentName: dbCluster.developmentName || 'Desarrollo Residencial',
-            tenantId: context.tenantId,
-            role: 'SUPERUSER',
-          };
-          context.assignedClusters.push(selectedCluster);
-        }
-      } catch (err) {
-        console.warn('Advertencia al consultar clúster para SUPERUSER:', err);
-      }
-    }
   }
 
   // Si no se encontró un clúster válido (o el rol no tiene conmutación permitida),

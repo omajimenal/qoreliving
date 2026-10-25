@@ -30,12 +30,15 @@ export function ClusterSwitcher({
   const currentCluster =
     clusters.find((c) => c.id === activeClusterId) || clusters[0];
 
-  // PRINCIPIO DE SEGURIDAD 2: Permisos del Selector de Clústeres
-  // - SUPERUSER: Puede conmutar el contexto a cualquier privada de la plataforma.
+  // SUPERUSER opera a nivel macro (Consola Global) y no utiliza el selector de privadas
+  if (role === 'SUPERUSER') {
+    return null;
+  }
+
+  // Permisos del Selector de Clústeres:
   // - TENANT_ADMIN: Puede conmutar si su organización cuenta con más de un clúster.
   // - LOCAL_ADMIN, SECURITY_GUARD, CLUBHOUSE_STAFF, RESIDENT_OWNER: Contexto fijado a su privada asignada.
-  const canSwitch =
-    role === 'SUPERUSER' || (role === 'TENANT_ADMIN' && clusters.length > 1);
+  const canSwitch = role === 'TENANT_ADMIN' && clusters.length > 1;
 
   // Si el usuario no tiene permisos de conmutación o solo tiene 1 cluster fijo,
   // mostrar únicamente la píldora informativa estática (sin dropdown interactivo).
@@ -114,7 +117,7 @@ export function ClusterSwitcher({
         className="w-64 p-1.5 rounded-2xl border border-slate-200/80 bg-white/95 shadow-xl backdrop-blur-xl"
       >
         <DropdownMenuLabel className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-          {role === 'SUPERUSER' ? 'Todas las Privadas (Plataforma)' : 'Clústeres de tu Organización'}
+          Clústeres de tu Organización
         </DropdownMenuLabel>
         <DropdownMenuSeparator className="my-1 bg-slate-100" />
 
