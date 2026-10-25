@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
-import { clusters, developments, userAssignments, clusterMemberships } from '@/shared/db/schema';
+import { clusters, developments, userAssignments, clusterMemberships, users } from '@/shared/db/schema';
 import { featureFlagsSchema, type FeatureFlags } from '@/shared/types/core';
 
 export type SessionRole = 'SUPERUSER' | 'TENANT_ADMIN' | 'LOCAL_ADMIN' | 'RESIDENT_OWNER' | 'RESIDENT_TENANT' | 'CLUBHOUSE_STAFF' | 'SECURITY_GUARD';
@@ -14,6 +14,7 @@ export type ClusterContext = {
   userId: string;
   tenantId: string;
   clusterId: string;
+  clusterName?: string;
   unitId?: string;
   role: SessionRole;
   displayName: string;
@@ -56,6 +57,22 @@ export async function getClusterContext(req: NextRequest): Promise<ClusterContex
   if (!parsedFlags.success) throw new Error('Session contains invalid feature flags');
   const unitId = typeof payload.unit_id === 'string' ? payload.unit_id : undefined;
   const mustChangePassword = Boolean(payload.must_change_password);
+  // Verificación en base de datos: rechazar sesión si el usuario fue desactivado
+  try {
+    const [dbUser] = await db
+      .select({ isActive: users.isActive })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    if (dbUser && dbUser.isActive === false) {
+      throw new Error('Esta cuenta ha sido desactivada por la administración.');
+    }
+  } catch (dbErr) {
+    if (dbErr instanceof Error && dbErr.message.includes('desactivada')) {
+      throw dbErr;
+    }
+  }
+
   const assignedClusters = await getUserAssignedClusters(userId, clusterId, tenantId, role);
   return { userId, tenantId, clusterId, unitId, role, displayName, email, featureFlags: parsedFlags.data, assignedClusters, mustChangePassword };
 }
@@ -117,12 +134,13 @@ export async function getUserAssignedClusters(
   fallbackRole?: SessionRole
 ): Promise<AssignedCluster[]> {
   try {
-    // Si el usuario es SUPERUSER, tiene visibilidad y acceso a todos los clústeres registrados
+    // Si el usuario es SUPERUSER, tiene visibilidad y conmutación a todos los clústeres de la plataforma
     if (fallbackRole === 'SUPERUSER') {
       const allClusters = await db
         .select({ cluster: clusters, developmentName: developments.name })
         .from(clusters)
-        .leftJoin(developments, eq(developments.id, clusters.developmentId));
+        .leftJoin(developments, eq(developments.id, clusters.developmentId))
+        .orderBy(clusters.name);
 
       if (allClusters.length > 0) {
         return allClusters.map(({ cluster, developmentName }) => ({
@@ -135,13 +153,14 @@ export async function getUserAssignedClusters(
       }
     }
 
-    // Si el usuario es TENANT_ADMIN, tiene visibilidad y administración de todos los clústeres de su tenant
+    // Si el usuario es TENANT_ADMIN, tiene visibilidad y conmutación a los clústeres de su organización
     if (fallbackRole === 'TENANT_ADMIN' && fallbackTenantId) {
       const tenantClusters = await db
         .select({ cluster: clusters, developmentName: developments.name })
         .from(clusters)
         .innerJoin(developments, eq(developments.id, clusters.developmentId))
-        .where(eq(developments.tenantId, fallbackTenantId));
+        .where(eq(developments.tenantId, fallbackTenantId))
+        .orderBy(clusters.name);
 
       if (tenantClusters.length > 0) {
         return tenantClusters.map(({ cluster, developmentName }) => ({
@@ -156,7 +175,7 @@ export async function getUserAssignedClusters(
 
     const clustersMap = new Map<string, AssignedCluster>();
 
-    // 1. Consultar tabla puente cluster_memberships
+    // 1. Consultar tabla puente cluster_memberships para usuarios con asignación local
     const membershipRows = await db
       .select({
         cluster: clusters,
@@ -202,43 +221,39 @@ export async function getUserAssignedClusters(
     if (clustersMap.size > 0) {
       return Array.from(clustersMap.values());
     }
+
+    // Si no tiene registros en DB, intentar consultar su clúster asignado específico
+    if (fallbackClusterId) {
+      const [singleCluster] = await db
+        .select({ cluster: clusters, developmentName: developments.name })
+        .from(clusters)
+        .leftJoin(developments, eq(developments.id, clusters.developmentId))
+        .where(eq(clusters.id, fallbackClusterId))
+        .limit(1);
+
+      if (singleCluster) {
+        return [
+          {
+            id: singleCluster.cluster.id,
+            name: singleCluster.cluster.name,
+            developmentName: singleCluster.developmentName || 'Desarrollo Residencial',
+            tenantId: fallbackTenantId ?? '10000000-0000-4000-8000-000000000001',
+            role: fallbackRole ?? 'LOCAL_ADMIN',
+          },
+        ];
+      }
+    }
   } catch (err) {
     console.warn('Advertencia DB al obtener clusters asignados:', err);
   }
 
-  // Fallback defensivo para que la sesión de usuario nunca quede huérfana de clúster
+  // Fallback defensivo para que la sesión de usuario nunca quede huérfana de clúster.
+  // IMPORTANTE: Para roles no-superusuario/no-tenant-admin, SIEMPRE retornar exactamente UN clúster.
+  const defaultFallbackId = fallbackClusterId || '10000000-0000-4000-8000-000000000003';
   return [
     {
-      id: '10000000-0000-4000-8000-000000000003',
+      id: defaultFallbackId,
       name: 'Senderos Mz 18 Lt 1',
-      developmentName: 'Los Héroes Tecámac',
-      tenantId: fallbackTenantId ?? '10000000-0000-4000-8000-000000000001',
-      role: fallbackRole ?? 'LOCAL_ADMIN',
-    },
-    {
-      id: '10000000-0000-4000-8000-000000000004',
-      name: 'Senderos Mz 18 Lt 2',
-      developmentName: 'Los Héroes Tecámac',
-      tenantId: fallbackTenantId ?? '10000000-0000-4000-8000-000000000001',
-      role: fallbackRole ?? 'LOCAL_ADMIN',
-    },
-    {
-      id: '10000000-0000-4000-8000-000000000005',
-      name: 'Senderos Mz 23 Lt 1',
-      developmentName: 'Los Héroes Tecámac',
-      tenantId: fallbackTenantId ?? '10000000-0000-4000-8000-000000000001',
-      role: fallbackRole ?? 'LOCAL_ADMIN',
-    },
-    {
-      id: '160bb261-9e92-4877-89c7-166a27d05bc2',
-      name: 'Senderos Mz 23 Lt 4',
-      developmentName: 'Los Héroes Tecámac',
-      tenantId: fallbackTenantId ?? '10000000-0000-4000-8000-000000000001',
-      role: fallbackRole ?? 'LOCAL_ADMIN',
-    },
-    {
-      id: '2f0a554a-3ba7-472e-9f13-22c355eec7c4',
-      name: 'Senderos Mz 24 Lt 1',
       developmentName: 'Los Héroes Tecámac',
       tenantId: fallbackTenantId ?? '10000000-0000-4000-8000-000000000001',
       role: fallbackRole ?? 'LOCAL_ADMIN',
@@ -269,32 +284,22 @@ export async function switchActiveCluster(clusterId: string): Promise<{ ok: true
           .where(eq(clusters.id, clusterId))
           .limit(1);
 
-        // Consultar membresía para el rol en el clúster destino
-        const [membership] = await db
-          .select()
-          .from(clusterMemberships)
-          .where(and(eq(clusterMemberships.userId, userId), eq(clusterMemberships.clusterId, clusterId)))
-          .limit(1);
-
-        // Consultar assignment para unit_id o rol fallback
+        // Consultar assignment para unit_id si existe
         const [assignment] = await db
           .select()
           .from(userAssignments)
           .where(and(eq(userAssignments.userId, userId), eq(userAssignments.clusterId, clusterId)))
           .limit(1);
 
-        const isSuperUser = payload.role === 'SUPERUSER';
-        const isTenantAdmin = payload.role === 'TENANT_ADMIN';
-        const role = isSuperUser
-          ? 'SUPERUSER'
-          : isTenantAdmin
-          ? 'TENANT_ADMIN'
-          : (membership?.role as SessionRole) || (assignment?.role as SessionRole) || (payload.role as SessionRole) || 'LOCAL_ADMIN';
+        // PRINCIPIO DE SEGURIDAD 1: INMUTABILIDAD DEL ROL EN SESIÓN
+        // El rol de un usuario proviene de su verificación inicial en DB/JWT y es rigurosamente INMUTABLE.
+        // Conmutar el clúster activo JAMÁS debe degradar ni alterar el rol del usuario.
+        const role = payload.role as SessionRole;
 
         const tenantId =
-          targetCluster?.development?.tenantId ||
-          assignment?.tenantId ||
-          (typeof payload.tenant_id === 'string' ? payload.tenant_id : '10000000-0000-4000-8000-000000000001');
+          role === 'SUPERUSER'
+            ? (targetCluster?.development?.tenantId || (payload.tenant_id as string))
+            : (payload.tenant_id as string);
 
         let parsedFlags = fallbackFlags;
         if (targetCluster?.cluster?.featureFlags) {
@@ -308,7 +313,7 @@ export async function switchActiveCluster(clusterId: string): Promise<{ ok: true
           tenant_id: tenantId,
           cluster_id: clusterId,
           unit_id: assignment?.unitId ?? (payload.unit_id as string | undefined),
-          role,
+          role, // ROL ESTRICTAMENTE INMUTABLE
           email: payload.email,
           display_name: payload.display_name,
           feature_flags: parsedFlags,
@@ -351,7 +356,7 @@ export async function switchActiveCluster(clusterId: string): Promise<{ ok: true
 }
 
 export async function getCurrentClusterContext(
-  route: 'admin' | 'resident' | 'protected' | 'primer-ingreso' = 'protected'
+  route: 'admin' | 'resident' | 'protected' | 'primer-ingreso' | 'change-password' = 'protected'
 ): Promise<ClusterContext> {
   const cookieStore = await cookies();
   const sessionToken =
@@ -370,89 +375,103 @@ export async function getCurrentClusterContext(
       const effectiveContext: ClusterContext = {
         ...fallbackAdminContext,
         clusterId: selectedCluster.id,
+        clusterName: selectedCluster.name,
       };
       return getLiveFeatureFlagContext(effectiveContext);
     }
     redirect('/login');
   }
 
-  const context = await getClusterContext(new NextRequest('http://localhost', { headers: { authorization: `Bearer ${sessionToken}` } }));
-  if (context.mustChangePassword && (route as string) !== 'primer-ingreso') {
-    redirect('/primer-ingreso');
+  let context: ClusterContext;
+  try {
+    context = await getClusterContext(new NextRequest('http://localhost', { headers: { authorization: `Bearer ${sessionToken}` } }));
+  } catch (sessionErr) {
+    if (sessionErr instanceof Error && sessionErr.message.includes('desactivada')) {
+      redirect('/login?error=' + encodeURIComponent('Tu cuenta ha sido desactivada por la administración.'));
+    }
+    redirect('/login');
   }
 
-  // Buscar clúster activo en los clústeres asignados o autorizados
-  let selectedCluster = context.assignedClusters.find((cluster) => cluster.id === activeClusterId);
+  if (context.mustChangePassword && !['primer-ingreso', 'change-password'].includes(route as string)) {
+    redirect('/auth/change-password');
+  }
 
-  // Si activeClusterId está en cookie pero no se encontró en assignedClusters, verificar en DB
-  if (!selectedCluster && activeClusterId && context.userId) {
-    try {
-      const [membership] = await db
-        .select({
-          cluster: clusters,
-          developmentName: developments.name,
-          membership: clusterMemberships,
-        })
-        .from(clusterMemberships)
-        .innerJoin(clusters, eq(clusters.id, clusterMemberships.clusterId))
-        .leftJoin(developments, eq(developments.id, clusters.developmentId))
-        .where(
-          and(
-            eq(clusterMemberships.userId, context.userId),
-            eq(clusterMemberships.clusterId, activeClusterId)
-          )
-        )
-        .limit(1);
+  // PRINCIPIO DE SEGURIDAD 2: PERMISOS DEL SELECTOR DE CLÚSTERES
+  // - SUPERUSER: Puede conmutar el contexto a CUALQUIER cluster registrado en la plataforma.
+  // - TENANT_ADMIN: Solo puede conmutar a clústeres pertenecientes a su tenant/desarrollos.
+  // - LOCAL_ADMIN, SECURITY_GUARD, CLUBHOUSE_STAFF, RESIDENT_OWNER: Contexto FIJO y RESTRINGIDO a su asignación oficial.
+  //   Cualquier cookie con ID foráneo es estrictamente ignorada para evitar usurpación o inconsistencias.
+  const canSwitchContext = context.role === 'SUPERUSER' || context.role === 'TENANT_ADMIN';
 
-      if (membership) {
-        selectedCluster = {
-          id: membership.cluster.id,
-          name: membership.cluster.name,
-          developmentName: membership.developmentName || 'Desarrollo',
-          tenantId: context.tenantId,
-          role: (membership.membership.role as SessionRole) || context.role,
-        };
-        context.assignedClusters.push(selectedCluster);
+  let selectedCluster: AssignedCluster | undefined;
+
+  if (canSwitchContext) {
+    // 1. Buscar en la lista autorizada de clústeres asignados
+    selectedCluster = context.assignedClusters.find((cluster) => cluster.id === activeClusterId);
+
+    // 2. Si es SUPERUSER y activeClusterId está en cookie pero no vino en assignedClusters, consultar en DB
+    if (!selectedCluster && activeClusterId && context.role === 'SUPERUSER') {
+      try {
+        const [dbCluster] = await db
+          .select({
+            cluster: clusters,
+            developmentName: developments.name,
+          })
+          .from(clusters)
+          .leftJoin(developments, eq(developments.id, clusters.developmentId))
+          .where(eq(clusters.id, activeClusterId))
+          .limit(1);
+
+        if (dbCluster) {
+          selectedCluster = {
+            id: dbCluster.cluster.id,
+            name: dbCluster.cluster.name,
+            developmentName: dbCluster.developmentName || 'Desarrollo Residencial',
+            tenantId: context.tenantId,
+            role: 'SUPERUSER',
+          };
+          context.assignedClusters.push(selectedCluster);
+        }
+      } catch (err) {
+        console.warn('Advertencia al consultar clúster para SUPERUSER:', err);
       }
-    } catch (err) {
-      console.warn('Advertencia al consultar membresía para activeClusterId:', err);
     }
   }
 
-  // Si no existe la cookie o no es válida para este usuario, seleccionar el primer clúster y setear cookie
+  // Si no se encontró un clúster válido (o el rol no tiene conmutación permitida),
+  // fijar al primer clúster asignado legítimo
   if (!selectedCluster && context.assignedClusters.length > 0) {
     selectedCluster = context.assignedClusters[0];
-    try {
-      const cookieOptions = {
-        httpOnly: true,
-        sameSite: 'lax' as const,
-        secure: process.env.NODE_ENV === 'production',
-        path: '/',
-        maxAge: 60 * 60 * 24 * 7,
-      };
-      cookieStore.set(ACTIVE_CLUSTER_COOKIE, selectedCluster.id, cookieOptions);
-      cookieStore.set(LEGACY_ACTIVE_CLUSTER_COOKIE, selectedCluster.id, cookieOptions);
-    } catch {
-      // Ignorar si se invoca durante la fase de renderizado estricto del server component
+    if (canSwitchContext) {
+      try {
+        const cookieOptions = {
+          httpOnly: true,
+          sameSite: 'lax' as const,
+          secure: process.env.NODE_ENV === 'production',
+          path: '/',
+          maxAge: 60 * 60 * 24 * 7,
+        };
+        cookieStore.set(ACTIVE_CLUSTER_COOKIE, selectedCluster.id, cookieOptions);
+        cookieStore.set(LEGACY_ACTIVE_CLUSTER_COOKIE, selectedCluster.id, cookieOptions);
+      } catch {
+        // Ignorar si se invoca durante la fase de renderizado estricto del server component
+      }
     }
   }
 
-  const activeRole: SessionRole =
-    context.role === 'SUPERUSER'
-      ? 'SUPERUSER'
-      : context.role === 'TENANT_ADMIN'
-      ? 'TENANT_ADMIN'
-      : (selectedCluster?.role as SessionRole) || context.role;
+  const targetClusterId = selectedCluster?.id || context.clusterId;
+  const targetClusterName = selectedCluster?.name;
 
-  const activeContext = selectedCluster
-    ? {
-        ...context,
-        clusterId: selectedCluster.id,
-        tenantId: selectedCluster.tenantId || context.tenantId,
-        unitId: selectedCluster.unitId ?? context.unitId,
-        role: activeRole,
-      }
-    : context;
+  // PRINCIPIO DE SEGURIDAD 1: INMUTABILIDAD DEL ROL
+  // role es ESTRICTAMENTE context.role (conserva siempre SUPERUSER, TENANT_ADMIN o LOCAL_ADMIN)
+  const activeContext: ClusterContext = {
+    ...context,
+    clusterId: targetClusterId,
+    clusterName: targetClusterName,
+    tenantId: selectedCluster?.tenantId || context.tenantId,
+    unitId: selectedCluster?.unitId ?? context.unitId,
+    role: context.role, // ESTRICTAMENTE INMUTABLE
+  };
 
   return getLiveFeatureFlagContext(activeContext);
 }
@@ -460,11 +479,18 @@ export async function getCurrentClusterContext(
 async function getLiveFeatureFlagContext(context: ClusterContext): Promise<ClusterContext> {
   try {
     const [cluster] = await db
-      .select({ featureFlags: clusters.featureFlags })
+      .select({ featureFlags: clusters.featureFlags, name: clusters.name })
       .from(clusters)
       .where(eq(clusters.id, context.clusterId))
       .limit(1);
-    return cluster ? { ...context, featureFlags: featureFlagsSchema.parse(cluster.featureFlags) } : context;
+    if (cluster) {
+      return {
+        ...context,
+        clusterName: context.clusterName || cluster.name,
+        featureFlags: featureFlagsSchema.parse(cluster.featureFlags),
+      };
+    }
+    return context;
   } catch (err) {
     console.warn('Advertencia DB al consultar feature flags (usando flags del contexto):', err);
     return context;

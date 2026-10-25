@@ -120,7 +120,7 @@ export default async function AdminHubPage() {
             Centro de Operación
           </h1>
           <p className="mt-1.5 text-xs md:text-sm text-slate-500">
-            Resumen en tiempo real de {context.assignedClusters[0]?.name ?? 'tu privada'}.
+            Resumen en tiempo real de {context.clusterName || context.assignedClusters.find((c) => c.id === context.clusterId)?.name || 'tu privada'}.
           </p>
         </div>
       </header>

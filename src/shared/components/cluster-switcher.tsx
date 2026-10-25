@@ -30,32 +30,41 @@ export function ClusterSwitcher({
   const currentCluster =
     clusters.find((c) => c.id === activeClusterId) || clusters[0];
 
-  // Si el usuario es TENANT_ADMIN, no mostrar selector de privada (opera a nivel corporativo)
-  if (role === 'TENANT_ADMIN') {
-    return null;
-  }
+  // PRINCIPIO DE SEGURIDAD 2: Permisos del Selector de Clústeres
+  // - SUPERUSER: Puede conmutar el contexto a cualquier privada de la plataforma.
+  // - TENANT_ADMIN: Puede conmutar si su organización cuenta con más de un clúster.
+  // - LOCAL_ADMIN, SECURITY_GUARD, CLUBHOUSE_STAFF, RESIDENT_OWNER: Contexto fijado a su privada asignada.
+  const canSwitch =
+    role === 'SUPERUSER' || (role === 'TENANT_ADMIN' && clusters.length > 1);
 
-  const isMultiCluster = clusters.length > 1 || role === 'SUPERUSER';
-
-  // Si solo administra 1 clúster (y no es SUPERUSER), mostrar únicamente el texto con el nombre de su privada
-  if (!isMultiCluster) {
+  // Si el usuario no tiene permisos de conmutación o solo tiene 1 cluster fijo,
+  // mostrar únicamente la píldora informativa estática (sin dropdown interactivo).
+  if (!canSwitch) {
     return (
-      <div className="hidden sm:flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white/70 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur-xl">
-        <Building2 size={13} className="text-slate-400 shrink-0" />
-        <span className="truncate max-w-[150px] md:max-w-[200px]">
-          {currentCluster?.name || 'Privada'}
+      <div className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/70 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur-xl">
+        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-slate-100 text-slate-500 shrink-0">
+          <Building2 size={13} />
         </span>
+        <div className="flex flex-col text-left min-w-0 pr-1">
+          <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 leading-none">
+            Privada
+          </span>
+          <span className="truncate max-w-[120px] sm:max-w-[160px] md:max-w-[210px] text-xs font-bold text-slate-800 leading-tight mt-0.5">
+            {currentCluster?.name || 'Privada Activa'}
+          </span>
+        </div>
       </div>
     );
   }
 
+  // PRINCIPIO DE SEGURIDAD 3: Ruteo al Cambiar Cluster
+  // NO hacer redirect('/admin') fijo. Actualizar cookie y refrescar la ruta actual con router.refresh().
   const handleSelectCluster = (targetClusterId: string) => {
     if (targetClusterId === activeClusterId) return;
 
     startTransition(async () => {
       try {
         await switchActiveClusterAction(targetClusterId);
-        router.push('/admin');
         router.refresh();
       } catch (err) {
         console.error('Error al alternar de clúster:', err);
@@ -73,7 +82,7 @@ export function ClusterSwitcher({
             'group flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur-xl transition-all',
             'hover:bg-white hover:border-slate-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500/20 active:scale-95 disabled:opacity-60 cursor-pointer'
           )}
-          aria-label="Cambiar clúster o privada activa"
+          aria-label="Conmutar clúster o privada activa"
         >
           <div className="flex items-center gap-2 min-w-0">
             <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition-colors group-hover:bg-blue-100/80 shrink-0">
@@ -105,7 +114,7 @@ export function ClusterSwitcher({
         className="w-64 p-1.5 rounded-2xl border border-slate-200/80 bg-white/95 shadow-xl backdrop-blur-xl"
       >
         <DropdownMenuLabel className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-          {role === 'SUPERUSER' ? 'Todas las Privadas (Plataforma)' : 'Tus Clústeres Asignados'}
+          {role === 'SUPERUSER' ? 'Todas las Privadas (Plataforma)' : 'Clústeres de tu Organización'}
         </DropdownMenuLabel>
         <DropdownMenuSeparator className="my-1 bg-slate-100" />
 
@@ -142,3 +151,4 @@ export function ClusterSwitcher({
     </DropdownMenu>
   );
 }
+

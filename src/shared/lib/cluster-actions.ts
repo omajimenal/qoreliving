@@ -1,77 +1,47 @@
 'use server';
 
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
-import { clusterMemberships, userAssignments } from '@/shared/db/schema';
+import { clusters, developments } from '@/shared/db/schema';
 import {
   getCurrentClusterContext,
   switchActiveCluster as switchActiveClusterInternal,
 } from '@/shared/lib/cluster-context';
-
-const adminRoles = ['LOCAL_ADMIN', 'TENANT_ADMIN', 'SUPERUSER'] as const;
 
 export async function switchActiveClusterAction(
   targetClusterId: string
 ): Promise<{ ok: true; clusterId: string }> {
   const context = await getCurrentClusterContext('protected');
 
-  let isAuthorized = context.role === 'SUPERUSER';
-
-  if (!isAuthorized) {
-    // 1. Validar si el cluster está presente en assignedClusters con rol administrativo
-    const matchingAssigned = context.assignedClusters.find((c) => c.id === targetClusterId);
-    if (matchingAssigned && adminRoles.includes(matchingAssigned.role as any)) {
-      isAuthorized = true;
-    }
+  // PRINCIPIO DE SEGURIDAD 2: Solo SUPERUSER y TENANT_ADMIN pueden conmutar de clúster
+  // LOCAL_ADMIN, SECURITY_GUARD, CLUBHOUSE_STAFF, RESIDENT_OWNER tienen su contexto fijado y restringido
+  if (context.role !== 'SUPERUSER' && context.role !== 'TENANT_ADMIN') {
+    throw new Error('Acceso Denegado (403): Tu rol no tiene permisos para conmutar entre clústeres.');
   }
 
-  if (!isAuthorized) {
-    // 2. Validar directamente en cluster_memberships con roles administrativos
-    try {
-      const [membership] = await db
-        .select({ id: clusterMemberships.id, role: clusterMemberships.role })
-        .from(clusterMemberships)
-        .where(
-          and(
-            eq(clusterMemberships.userId, context.userId),
-            eq(clusterMemberships.clusterId, targetClusterId)
-          )
-        )
-        .limit(1);
+  if (context.role === 'SUPERUSER') {
+    // SUPERUSER puede conmutar a cualquier clúster existente en la plataforma
+    const [target] = await db
+      .select({ id: clusters.id })
+      .from(clusters)
+      .where(eq(clusters.id, targetClusterId))
+      .limit(1);
 
-      if (membership && adminRoles.includes(membership.role as any)) {
-        isAuthorized = true;
-      }
-    } catch (err) {
-      console.warn('Advertencia DB al validar membresía en switchActiveClusterAction:', err);
+    if (!target) {
+      throw new Error('Clúster no encontrado en la plataforma.');
     }
-  }
+  } else if (context.role === 'TENANT_ADMIN') {
+    // TENANT_ADMIN solo puede conmutar a clústeres pertenecientes a su desarrollo / organización
+    const [target] = await db
+      .select({ id: clusters.id })
+      .from(clusters)
+      .innerJoin(developments, eq(developments.id, clusters.developmentId))
+      .where(and(eq(clusters.id, targetClusterId), eq(developments.tenantId, context.tenantId)))
+      .limit(1);
 
-  if (!isAuthorized) {
-    // 3. Validar en user_assignments para compatibilidad legacy
-    try {
-      const [assignment] = await db
-        .select({ id: userAssignments.id })
-        .from(userAssignments)
-        .where(
-          and(
-            eq(userAssignments.userId, context.userId),
-            eq(userAssignments.clusterId, targetClusterId),
-            inArray(userAssignments.role, [...adminRoles])
-          )
-        )
-        .limit(1);
-
-      if (assignment) {
-        isAuthorized = true;
-      }
-    } catch (err) {
-      console.warn('Advertencia DB al validar user_assignments en switchActiveClusterAction:', err);
+    if (!target) {
+      throw new Error('Acceso Denegado (403): El clúster seleccionado no pertenece a tu organización.');
     }
-  }
-
-  if (!isAuthorized) {
-    throw new Error('Acceso Restringido (403): Tu usuario no cuenta con privilegios administrativos para este clúster.');
   }
 
   return switchActiveClusterInternal(targetClusterId);
@@ -80,3 +50,4 @@ export async function switchActiveClusterAction(
 export async function switchActiveCluster(clusterId: string): Promise<{ ok: true; clusterId: string }> {
   return switchActiveClusterAction(clusterId);
 }
+

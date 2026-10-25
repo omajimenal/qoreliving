@@ -36,10 +36,10 @@ export function UserAccountMenu({ context }: { context: ClusterContext }) {
   const activeCluster = context.assignedClusters.find((c) => c.id === context.clusterId);
   const scopeLabel =
     context.role === 'SUPERUSER'
-      ? 'Plataforma Global'
+      ? (activeCluster?.name ? `Global · ${activeCluster.name}` : 'Plataforma Global')
       : context.role === 'TENANT_ADMIN'
-      ? 'Desarrollador Inmobiliario'
-      : activeCluster?.name ?? 'Senderos Mz 18';
+      ? (activeCluster?.name || 'Desarrollador Inmobiliario')
+      : (activeCluster?.name ?? context.clusterName ?? 'Senderos Mz 18');
 
   return (
     <DropdownMenu>
