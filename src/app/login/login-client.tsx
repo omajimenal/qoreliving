@@ -61,6 +61,28 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
     return () => clearInterval(timer);
   }, []);
 
+  // Asegura restablecer el estado de carga si el servidor devuelve un error vía props
+  useEffect(() => {
+    if (errorMessage || isForbidden) {
+      setIsSubmitting(false);
+    }
+  }, [errorMessage, isForbidden]);
+
+  // Manejo de envío con try/finally para no bloquear el botón
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    const formData = new FormData(e.currentTarget);
+
+    try {
+      await loginAction(formData);
+    } catch (error) {
+      console.error('Error al procesar el inicio de sesión:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   // Shared Form Component for DRY code
   const renderFormContent = (isMobile: boolean) => (
     <>
@@ -98,8 +120,7 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
 
       {/* Main Credentials Form */}
       <form
-        action={loginAction}
-        onSubmit={() => setIsSubmitting(true)}
+        onSubmit={handleSubmit}
         className="space-y-4 sm:space-y-5"
       >
         {/* User / Email Field */}
@@ -188,9 +209,8 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
               <span>Acceso Rápido de Prueba (Demo)</span>
             </span>
             <ChevronDown
-              className={`w-4 h-4 transition-transform duration-200 ${
-                showDemos ? 'rotate-180' : ''
-              }`}
+              className={`w-4 h-4 transition-transform duration-200 ${showDemos ? 'rotate-180' : ''
+                }`}
             />
           </button>
 
@@ -291,9 +311,8 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
           {slides.map((slide, index) => (
             <div
               key={slide.image}
-              className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-                index === currentSlide ? 'opacity-100 z-0' : 'opacity-0 -z-10'
-              }`}
+              className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${index === currentSlide ? 'opacity-100 z-0' : 'opacity-0 -z-10'
+                }`}
             >
               <Image
                 src={slide.image}
@@ -333,11 +352,10 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
                   type="button"
                   onClick={() => setCurrentSlide(idx)}
                   aria-label={`Ver diapositiva ${idx + 1}`}
-                  className={`transition-all duration-300 rounded-full h-2 min-h-[8px] ${
-                    idx === currentSlide
+                  className={`transition-all duration-300 rounded-full h-2 min-h-[8px] ${idx === currentSlide
                       ? 'w-8 bg-[#00875a]'
                       : 'w-2 bg-white/40 hover:bg-white/70'
-                  }`}
+                    }`}
                 />
               ))}
             </div>
