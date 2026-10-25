@@ -14,6 +14,7 @@ import {
 import { QRCodeSVG } from 'qrcode.react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { QoreLogo } from '@/components/ui/qore-logo';
 
 export type ReceiptData = {
   receiptFolio: string;
@@ -79,6 +80,31 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
     maximumFractionDigits: 2,
   });
 
+  // Jerarquía territorial y datos de emisor
+  const razonSocial = receipt.tenantLegalName || receipt.tenantTradeName || 'SADASI S.A. de C.V.';
+  const administracion =
+    receipt.issuerName ||
+    (receipt.clusterName
+      ? (receipt.clusterName.toLowerCase().startsWith('administración')
+        ? receipt.clusterName
+        : `Administración ${receipt.clusterName}`)
+      : 'Administración Condominal');
+  const ubicacion =
+    receipt.developmentName && receipt.locationState
+      ? `${receipt.developmentName}, ${receipt.locationState}`
+      : receipt.issuerAddress ||
+        `${receipt.locationCity || 'Tecámac'}, ${receipt.locationState || 'Estado de México'}`;
+
+  const unitTitle = receipt.unitNumber.toLowerCase().startsWith('casa')
+    ? receipt.unitNumber
+    : `Casa ${receipt.unitNumber}`;
+
+  const clusterTitle = receipt.clusterName.toLowerCase().startsWith('privada')
+    ? receipt.clusterName
+    : `Privada ${receipt.clusterName}`;
+
+  const subtextoTerritorial = `${clusterTitle} · ${receipt.developmentName || receipt.locationCity}`;
+
   return (
     <div className="min-h-screen bg-slate-100/70 p-4 font-sans text-slate-900 print:bg-white print:p-0">
       {/* Barra de Acciones Superior (Oculta al Imprimir) */}
@@ -112,7 +138,7 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
           <Button
             type="button"
             onClick={handlePrint}
-            className="h-10 rounded-xl bg-[#0284C7] px-4 text-xs font-semibold text-white shadow-sm hover:bg-[#0369A1]"
+            className="h-10 rounded-xl bg-[#00875a] px-4 text-xs font-semibold text-white shadow-sm hover:bg-[#00734c] active:scale-95 transition-all"
           >
             <Printer size={15} className="mr-1.5" />
             Descargar / Imprimir Recibo
@@ -124,36 +150,26 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
       <div className="mx-auto max-w-3xl overflow-hidden rounded-3xl border border-slate-200 bg-white p-8 shadow-md print:max-w-none print:rounded-none print:border-none print:p-6 print:shadow-none">
         {/* Cabecera del Documento */}
         <div className="flex flex-wrap items-start justify-between gap-6 border-b border-slate-200 pb-6">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#0284C7] text-white font-black text-lg">
-                Q
-              </span>
-              <div>
-                <p className="text-lg font-black tracking-tight text-slate-900 leading-none">
-                  QoreLiving
-                </p>
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-[#0284C7] mt-0.5">
-                  Operating System Condominal
-                </p>
-              </div>
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <QoreLogo variant="dark" layout="horizontal" className="h-10 w-auto" />
             </div>
 
-            <div className="mt-4 text-xs text-slate-600 space-y-0.5">
-              <p className="font-bold text-slate-900 text-sm">
-                {receipt.issuerName || receipt.tenantLegalName}
-              </p>
-              {receipt.adminName && (
-                <p>
-                  Responsable: <span className="font-medium text-slate-700">{receipt.adminName}</span>
-                </p>
-              )}
-              <p>
-                {receipt.developmentName} · {receipt.clusterName}
-              </p>
-              <p>{receipt.issuerAddress || `${receipt.locationCity}, ${receipt.locationState}`}</p>
+            <div className="text-xs text-slate-600 space-y-1">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Razón Social</p>
+                <p className="font-bold text-slate-900 text-sm leading-tight">{razonSocial}</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Administración</p>
+                <p className="font-semibold text-slate-800 leading-tight">{administracion}</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Ubicación</p>
+                <p className="text-slate-600 leading-tight">{ubicacion}</p>
+              </div>
               {(receipt.contactEmail || receipt.contactPhone) && (
-                <p className="text-slate-500 pt-0.5">
+                <p className="text-slate-500 pt-0.5 text-[11px]">
                   Contacto: {receipt.contactEmail} {receipt.contactPhone ? `· Tel: ${receipt.contactPhone}` : ''}
                 </p>
               )}
@@ -175,28 +191,28 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
         </div>
 
         {/* Datos de la Vivienda y Residente */}
-        <div className="mt-6 grid grid-cols-2 gap-4 rounded-2xl border border-slate-100 bg-slate-50/80 p-5">
-          <div>
+        <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-2xl border border-slate-100 bg-slate-50/80 p-5">
+          <div className="space-y-1">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Inmueble / Vivienda
             </p>
-            <p className="mt-1 text-base font-bold text-slate-900">
-              Casa / Lote {receipt.unitNumber}
+            <p className="text-lg font-bold text-slate-900 leading-tight">
+              {unitTitle}
             </p>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {receipt.clusterName} ({receipt.developmentName})
+            <p className="text-xs font-medium text-slate-600">
+              {subtextoTerritorial}
             </p>
           </div>
 
-          <div>
+          <div className="space-y-1 border-t sm:border-t-0 sm:border-l border-slate-200/60 pt-3 sm:pt-0 sm:pl-4">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Titular / Residente
             </p>
-            <p className="mt-1 text-base font-bold text-slate-900">
+            <p className="text-lg font-bold text-slate-900 leading-tight">
               {receipt.residentName}
             </p>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Emitido por: {receipt.adminName}
+            <p className="text-xs text-slate-500">
+              Emitido por: <span className="font-medium text-slate-700">{receipt.adminName || 'Administración Condominal'}</span>
             </p>
           </div>
         </div>
@@ -246,7 +262,7 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
         <div className="mt-8 flex flex-col-reverse items-center justify-between gap-6 rounded-2xl border border-slate-200 bg-slate-50/50 p-5 sm:flex-row">
           <div className="flex-1 space-y-1.5 text-xs text-slate-600">
             <div className="flex items-center gap-1.5 font-bold text-slate-900">
-              <FileCheck2 size={16} className="text-[#0284C7]" />
+              <FileCheck2 size={16} className="text-[#00875a]" />
               Sello Digital de Autenticidad (SHA-256)
             </div>
             <p className="font-mono text-[11px] text-slate-700 break-all select-all bg-white rounded-lg border border-slate-200 p-2">

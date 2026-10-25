@@ -73,7 +73,7 @@ export function QoreLogo({
           width={180}
           height={109}
           priority
-          className="object-contain"
+          className="object-contain h-full w-auto max-h-12"
         />
       </div>
     );

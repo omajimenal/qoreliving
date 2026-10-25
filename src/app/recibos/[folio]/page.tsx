@@ -211,7 +211,7 @@ export default async function ReciboFolioPage({
           month: 'long',
           day: 'numeric',
         }),
-        unitNumber: '01',
+        unitNumber: 'Casa 01',
         clusterName: 'Senderos Mz 18 Lt 1',
         developmentName: 'Los Héroes Tecámac',
         locationCity: 'Tecámac',
@@ -219,7 +219,7 @@ export default async function ReciboFolioPage({
         tenantTradeName: 'SADASI',
         tenantLegalName: 'SADASI S.A. de C.V.',
         tenantTaxId: 'SAD850101XYZ',
-        adminName: 'Administrador Local Senderos',
+        adminName: 'Administración Senderos Mz 18 Lt 1',
         residentName: 'Residente Casa 01',
       };
     }

@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { getUnitDetail } from '@/modules/residents/actions';
 import { ResidentEditDialog } from '@/modules/residents/resident-edit-dialog';
 import { InvoicePaymentDialog } from '@/modules/residents/invoice-payment-dialog';
+import { ResetPasswordDialog } from '@/modules/auth/components/reset-password-dialog';
+import { UserStatusActionDialog } from '@/modules/auth/components/user-status-action-dialog';
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
 
 export const dynamic = 'force-dynamic';
@@ -15,7 +17,7 @@ export default async function ResidentDetailPage({
 }: {
   params: { id: string };
 }) {
-  await requireFinanceAdminContext(true);
+  const context = await requireFinanceAdminContext(true);
   const unit = await getUnitDetail(params.id);
   const balance = parseFloat(unit.currentBalance) || 0;
   const isSolvent = unit.solvencyStatus === 'SOLVENT';
@@ -46,6 +48,14 @@ export default async function ResidentDetailPage({
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-3xl font-extrabold text-slate-900">{unit.unitNumber}</h1>
+              {unit.isOccupied && unit.isActive === false && (
+                <Badge
+                  variant="outline"
+                  className="border-slate-300 bg-slate-100 text-slate-600 font-semibold"
+                >
+                  Inactivo
+                </Badge>
+              )}
               {unit.isOccupied ? (
                 <Badge
                   variant="outline"
@@ -72,7 +82,35 @@ export default async function ResidentDetailPage({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {unit.isOccupied && unit.residentId && (
+            <>
+              <UserStatusActionDialog
+                targetUserId={unit.residentId}
+                targetUserName={`${unit.firstName} ${unit.lastName}`}
+                targetUserEmail={unit.email}
+                targetUserRole={unit.occupantType || 'RESIDENT_OWNER'}
+                targetIsActive={unit.isActive ?? true}
+                clusterId={unit.clusterId}
+                currentUserRole={context.role}
+                currentUserClusterId={context.clusterId}
+                showStatusBadge={false}
+                triggerSize="default"
+              />
+              <ResetPasswordDialog
+                targetUserId={unit.residentId}
+                targetUserName={`${unit.firstName} ${unit.lastName}`}
+                targetUserEmail={unit.email}
+                targetUserRole={unit.occupantType || 'RESIDENT_OWNER'}
+                clusterId={unit.clusterId}
+                currentUserRole={context.role}
+                currentUserClusterId={context.clusterId}
+                triggerVariant="outline"
+                triggerSize="default"
+                triggerLabel="Restablecer contraseña"
+              />
+            </>
+          )}
           <ResidentEditDialog
             resident={unit}
             triggerVariant="default"
@@ -98,14 +136,45 @@ export default async function ResidentDetailPage({
                 </div>
               </div>
 
-              {/* BOTÓN DE EDITAR SOBRE LA CARD */}
-              <ResidentEditDialog
-                resident={unit}
-                triggerVariant="outline"
-                triggerSize="sm"
-                triggerLabel={unit.isOccupied ? 'Editar datos' : 'Asignar habitante'}
-                triggerClassName="rounded-xl border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              />
+              {/* BOTÓN DE ESTADO, RESETEAR Y EDITAR SOBRE LA CARD */}
+              <div className="flex flex-wrap items-center gap-2">
+                {unit.isOccupied && unit.residentId && (
+                  <>
+                    <UserStatusActionDialog
+                      targetUserId={unit.residentId}
+                      targetUserName={`${unit.firstName} ${unit.lastName}`}
+                      targetUserEmail={unit.email}
+                      targetUserRole={unit.occupantType || 'RESIDENT_OWNER'}
+                      targetIsActive={unit.isActive ?? true}
+                      clusterId={unit.clusterId}
+                      currentUserRole={context.role}
+                      currentUserClusterId={context.clusterId}
+                      showStatusBadge={false}
+                      triggerSize="sm"
+                    />
+                    <ResetPasswordDialog
+                      targetUserId={unit.residentId}
+                      targetUserName={`${unit.firstName} ${unit.lastName}`}
+                      targetUserEmail={unit.email}
+                      targetUserRole={unit.occupantType || 'RESIDENT_OWNER'}
+                      clusterId={unit.clusterId}
+                      currentUserRole={context.role}
+                      currentUserClusterId={context.clusterId}
+                      triggerVariant="outline"
+                      triggerSize="sm"
+                      triggerLabel="Restablecer contraseña"
+                      triggerClassName="rounded-xl border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    />
+                  </>
+                )}
+                <ResidentEditDialog
+                  resident={unit}
+                  triggerVariant="outline"
+                  triggerSize="sm"
+                  triggerLabel={unit.isOccupied ? 'Editar datos' : 'Asignar habitante'}
+                  triggerClassName="rounded-xl border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                />
+              </div>
             </div>
             <CardTitle className="mt-4 text-xl">Datos del Habitante</CardTitle>
             <CardDescription>Información del titular responsable para contacto y notificaciones.</CardDescription>
@@ -313,11 +382,13 @@ export default async function ResidentDetailPage({
                         </Badge>
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <InvoicePaymentDialog
-                          invoice={inv}
-                          unitId={unit.unitId}
-                          unitNumber={unit.unitNumber}
-                        />
+                        <div className="flex items-center justify-end">
+                          <InvoicePaymentDialog
+                            invoice={inv}
+                            unitId={unit.unitId}
+                            unitNumber={unit.unitNumber}
+                          />
+                        </div>
                       </td>
                     </tr>
                   );

@@ -87,12 +87,12 @@ export function InvoicePaymentDialog({
   // VISTA PARA CUOTAS EN ESTADO PAGADO:
   if (isPaid) {
     return (
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-end gap-2 min-w-[140px]">
         <a
           href={`/recibos/${encodeURIComponent(receiptFolio)}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/80 shadow-xs active:scale-95 transition-all cursor-pointer min-h-[36px]"
+          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/80 shadow-xs active:scale-95 transition-all cursor-pointer min-h-[36px]"
           title="Ver o descargar comprobante oficial foliado en PDF"
         >
           <FileText size={14} className="text-emerald-600" />
@@ -105,7 +105,7 @@ export function InvoicePaymentDialog({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-[36px] w-[36px] p-0 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+              className="h-[36px] w-[36px] shrink-0 p-0 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
               title="Detalles y reversión de pago"
             >
               <RotateCcw size={14} />
@@ -216,18 +216,19 @@ export function InvoicePaymentDialog({
 
   // VISTA PARA CUOTAS PENDIENTES / VENCIDAS (REGISTRAR PAGO):
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          type="button"
-          variant="default"
-          size="sm"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#00875a] text-white hover:bg-[#00734c] shadow-xs active:scale-95 transition-all cursor-pointer min-h-[36px]"
-        >
-          <DollarSign size={14} />
-          <span>Registrar Pago</span>
-        </Button>
-      </DialogTrigger>
+    <div className="flex items-center justify-end gap-2 min-w-[140px]">
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+          <Button
+            type="button"
+            variant="default"
+            size="sm"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#00875a] text-white hover:bg-[#00734c] shadow-xs active:scale-95 transition-all cursor-pointer min-h-[36px]"
+          >
+            <DollarSign size={14} />
+            <span>Registrar Pago</span>
+          </Button>
+        </DialogTrigger>
 
       <DialogContent className="max-w-md rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xl">
         <DialogHeader className="text-left">
@@ -351,5 +352,7 @@ export function InvoicePaymentDialog({
         </form>
       </DialogContent>
     </Dialog>
+    <div className="h-[36px] w-[36px] shrink-0" aria-hidden="true" />
+  </div>
   );
 }
