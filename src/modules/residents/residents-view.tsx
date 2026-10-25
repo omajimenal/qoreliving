@@ -24,16 +24,22 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ResidentEditDialog } from './resident-edit-dialog';
 import { MassImportDialog } from './mass-import-dialog';
+import { ResetPasswordDialog } from '@/modules/auth/components/reset-password-dialog';
+import { UserStatusActionDialog } from '@/modules/auth/components/user-status-action-dialog';
 import type { ResidentItem } from './actions';
 
 export function ResidentsView({
   residents,
   clusterName,
   totalHousesProjected = 30,
+  currentUserRole,
+  currentUserClusterId,
 }: {
   residents: ResidentItem[];
   clusterName: string;
   totalHousesProjected?: number;
+  currentUserRole?: string;
+  currentUserClusterId?: string;
 }) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'ALL' | 'OCCUPIED' | 'VACANT' | 'SOLVENT' | 'DELINQUENT'>('ALL');
@@ -306,6 +312,14 @@ export function ResidentsView({
                   </div>
 
                   <div className="flex items-center gap-2">
+                    {isOccupied && item.isActive === false && (
+                      <Badge
+                        variant="outline"
+                        className="rounded-full border-rose-200/80 bg-rose-50/80 px-2.5 py-1 text-xs font-semibold text-rose-700"
+                      >
+                        Inactivo
+                      </Badge>
+                    )}
                     {isOccupied ? (
                       <Badge
                         variant="outline"
@@ -377,23 +391,43 @@ export function ResidentsView({
                   )}
                 </div>
 
-                {/* BALANCE CHIP */}
-                <div className="mt-4 flex items-center justify-between rounded-xl bg-slate-100/60 px-3.5 py-2.5">
-                  <span className="text-xs font-medium text-slate-500">Saldo actual</span>
-                  <span
-                    className={`text-base font-bold ${
-                      !isOccupied
-                        ? 'text-slate-500 font-semibold text-sm'
-                        : balance > 0
-                        ? 'text-rose-600'
-                        : 'text-emerald-600'
-                    }`}
+                {/* ACCIÓN DE ADMINISTRACIÓN: GESTIÓN DE CUENTA Y CONTRASEÑA */}
+                {isOccupied && item.residentId && currentUserRole && (
+                  <div
+                    className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-end gap-1.5"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }}
                   >
-                    {isOccupied
-                      ? `$${balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`
-                      : '$0.00 MXN · Al corriente'}
-                  </span>
-                </div>
+                    <UserStatusActionDialog
+                      targetUserId={item.residentId}
+                      targetUserName={`${item.firstName} ${item.lastName}`}
+                      targetUserEmail={item.email}
+                      targetUserRole={item.occupantType || 'RESIDENT_OWNER'}
+                      targetIsActive={item.isActive ?? true}
+                      clusterId={item.clusterId}
+                      currentUserRole={currentUserRole}
+                      currentUserClusterId={currentUserClusterId}
+                      showStatusBadge={false}
+                      triggerSize="sm"
+                      triggerClassName="h-8 px-2.5 text-[11px]"
+                    />
+                    <ResetPasswordDialog
+                      targetUserId={item.residentId}
+                      targetUserName={`${item.firstName} ${item.lastName}`}
+                      targetUserEmail={item.email}
+                      targetUserRole={item.occupantType || 'RESIDENT_OWNER'}
+                      clusterId={item.clusterId}
+                      currentUserRole={currentUserRole}
+                      currentUserClusterId={currentUserClusterId}
+                      triggerVariant="outline"
+                      triggerSize="sm"
+                      triggerLabel="Restablecer Acceso"
+                      triggerClassName="h-8 px-2.5 text-[11px] font-semibold border-slate-200 text-slate-700 hover:border-amber-400 hover:bg-amber-50 hover:text-amber-800"
+                    />
+                  </div>
+                )}
               </div>
             </Link>
           );

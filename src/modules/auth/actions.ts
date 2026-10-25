@@ -303,7 +303,9 @@ async function issueSession(email: string, expectedRole?: SessionRole) {
     redirect(demoDestinations[demo.role] ?? '/');
   }
 
-  if (!record || !record.user.isActive) throw new Error('La cuenta no está disponible.');
+  if (!record || !record.user.isActive) {
+    throw new Error('Esta cuenta ha sido desactivada por la administración. Contacta a tu comité o soporte.');
+  }
   let cluster = record.cluster;
 
   // 1. Si no tiene clúster en user_assignments, buscar en cluster_memberships
@@ -460,7 +462,7 @@ export async function loginWithCredentials(
       console.warn(`[AUTH] Intento de acceso a cuenta desactivada: "${email}"`);
       return {
         success: false,
-        error: 'Tu cuenta ha sido desactivada por la administración. Comunícate con tu administrador para solicitar la reactivación.',
+        error: 'Esta cuenta ha sido desactivada por la administración. Contacta a tu comité o soporte.',
       };
     }
 

@@ -51,7 +51,7 @@ export default async function ResidentDetailPage({
               {unit.isOccupied && unit.isActive === false && (
                 <Badge
                   variant="outline"
-                  className="border-slate-300 bg-slate-100 text-slate-600 font-semibold"
+                  className="rounded-full border-rose-200/80 bg-rose-50/80 text-rose-700 font-semibold px-2.5 py-0.5"
                 >
                   Inactivo
                 </Badge>
@@ -107,7 +107,7 @@ export default async function ResidentDetailPage({
                 currentUserClusterId={context.clusterId}
                 triggerVariant="outline"
                 triggerSize="default"
-                triggerLabel="Restablecer contraseña"
+                triggerLabel="Restablecer Acceso"
               />
             </>
           )}
@@ -129,10 +129,18 @@ export default async function ResidentDetailPage({
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-blue-700">
                   <User size={20} />
                 </span>
-                <div>
+                <div className="flex items-center gap-1.5">
                   <Badge variant="outline" className="text-xs text-slate-500">
                     {unit.isOccupied ? (unit.occupantType === 'RESIDENT_OWNER' ? 'Propietario Titular' : 'Inquilino Titular') : 'Sin Habitante'}
                   </Badge>
+                  {unit.isOccupied && unit.isActive === false && (
+                    <Badge
+                      variant="outline"
+                      className="rounded-full border-rose-200/80 bg-rose-50/80 text-rose-700 font-semibold text-xs px-2 py-0.5"
+                    >
+                      Inactivo
+                    </Badge>
+                  )}
                 </div>
               </div>
 
@@ -162,7 +170,7 @@ export default async function ResidentDetailPage({
                       currentUserClusterId={context.clusterId}
                       triggerVariant="outline"
                       triggerSize="sm"
-                      triggerLabel="Restablecer contraseña"
+                      triggerLabel="Restablecer Acceso"
                       triggerClassName="rounded-xl border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                     />
                   </>
