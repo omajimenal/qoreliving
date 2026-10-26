@@ -49,7 +49,7 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
   const receiptUrl =
     typeof window !== 'undefined'
       ? window.location.href
-      : `https://qoreliving.vercel.app/recibos/${receipt.receiptFolio}`;
+      : `https://app.qoreliving.xyz/recibos/${receipt.receiptFolio}`;
 
   const copyLink = () => {
     if (typeof window !== 'undefined') {

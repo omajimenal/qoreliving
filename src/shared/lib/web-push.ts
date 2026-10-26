@@ -1,7 +1,7 @@
 import webpush from 'web-push';
 
 const VAPID_SUBJECT =
-  process.env.VAPID_SUBJECT || 'mailto:contacto@qoreliving.com';
+  process.env.VAPID_SUBJECT || 'mailto:contacto@notificaciones.qoreliving.xyz';
 const VAPID_PUBLIC_KEY =
   process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ||
   'BAP1l5GK1I0Jn9S66W7d42JZMQdccwJX5esxgi5b94NxpK1SpTC0lfytArG8Y2A6_wiFbZpARGUNocsjKNWB6b0';

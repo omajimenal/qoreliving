@@ -64,13 +64,19 @@ export function resolveSenderEmail(explicitFrom?: string): string {
 }
 
 export function getAppUrl(): string {
-  const envUrl = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL;
-  if (envUrl) {
-    return envUrl.replace(/\/+$/, '');
+  const envUrl =
+    process.env.NEXTAUTH_URL ||
+    process.env.APP_URL ||
+    process.env.NEXT_PUBLIC_APP_URL;
+
+  if (envUrl?.trim()) {
+    const cleaned = envUrl.trim().replace(/\/+$/, '');
+    return cleaned.replace(/qoreliving\.com/gi, 'qoreliving.xyz');
   }
-  return process.env.NODE_ENV === 'production'
-    ? 'https://app.qoreliving.com'
-    : 'http://localhost:3000';
+
+  return process.env.NODE_ENV === 'development'
+    ? 'http://localhost:3000'
+    : 'https://app.qoreliving.xyz';
 }
 
 /**

@@ -15,8 +15,9 @@ export function renderWelcomeCredentialsEmail({
   unitAddress,
   appUrl = getAppUrl(),
 }: WelcomeCredentialsEmailProps): { subject: string; html: string; text: string } {
+  const safeAppUrl = (appUrl || getAppUrl()).replace(/qoreliving\.com/gi, 'qoreliving.xyz');
   const subject = `Bienvenido a Qore Living · Tus credenciales de acceso (${unitAddress})`;
-  const loginUrl = `${appUrl}/login`;
+  const loginUrl = `${safeAppUrl}/login`;
 
   const html = `
 <!DOCTYPE html>
