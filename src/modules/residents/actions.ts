@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { db } from '@/shared/db/client';
 import {
   clusterBillingProfiles,
+  clusterMemberships,
   clusters,
   developments,
   financialAuditLogs,
@@ -13,6 +14,7 @@ import {
   units,
   userAssignments,
   users,
+  type CommitteeRole,
 } from '@/shared/db/schema';
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
@@ -39,6 +41,8 @@ export type ResidentItem = {
   pendingInvoicesCount: number;
   isOccupied: boolean;
   isActive?: boolean;
+  committeeRole?: CommitteeRole;
+  canHostCommunityEvents?: boolean;
 };
 
 export type UnitInvoice = {
@@ -261,6 +265,8 @@ let inMemoryFallbackResidents: ResidentItem[] = [
     occupantType: 'RESIDENT_OWNER',
     pendingInvoicesCount: 0,
     isOccupied: true,
+    committeeRole: 'PRESIDENTE',
+    canHostCommunityEvents: true,
   },
   {
     unitId: '10000000-0000-4000-8000-000000000012',
@@ -397,6 +403,7 @@ export async function getClusterUnitsWithResidents(clusterId?: string): Promise<
         cluster: clusters,
         user: users,
         assignment: userAssignments,
+        membership: clusterMemberships,
         pendingCount: sql<number>`count(distinct case when ${maintenanceInvoices.status} in ('PENDING', 'OVERDUE') then ${maintenanceInvoices.id} else null end)::int`,
       })
       .from(units)
@@ -409,13 +416,20 @@ export async function getClusterUnitsWithResidents(clusterId?: string): Promise<
         )
       )
       .leftJoin(users, eq(users.id, userAssignments.userId))
+      .leftJoin(
+        clusterMemberships,
+        and(
+          eq(clusterMemberships.userId, users.id),
+          eq(clusterMemberships.clusterId, units.clusterId)
+        )
+      )
       .leftJoin(maintenanceInvoices, eq(maintenanceInvoices.unitId, units.id))
       .where(eq(units.clusterId, targetClusterId))
-      .groupBy(units.id, clusters.id, users.id, userAssignments.id)
+      .groupBy(units.id, clusters.id, users.id, userAssignments.id, clusterMemberships.id)
       .orderBy(units.unitNumber);
 
     if (rows.length > 0) {
-      rows.forEach(({ unit, cluster, user, assignment, pendingCount }) => {
+      rows.forEach(({ unit, cluster, user, assignment, membership, pendingCount }) => {
         const hasUser = Boolean(user && user.firstName && user.firstName !== 'Sin habitante');
         const existingIdx = inMemoryFallbackResidents.findIndex((r) => r.unitId === unit.id);
         const item: ResidentItem = {
@@ -434,6 +448,8 @@ export async function getClusterUnitsWithResidents(clusterId?: string): Promise<
           pendingInvoicesCount: Number(pendingCount ?? 0),
           isOccupied: hasUser,
           isActive: user?.isActive ?? true,
+          committeeRole: membership?.committeeRole ?? 'NONE',
+          canHostCommunityEvents: membership?.canHostCommunityEvents ?? false,
         };
         if (existingIdx >= 0) {
           inMemoryFallbackResidents[existingIdx] = { ...item, ...inMemoryFallbackResidents[existingIdx] };
@@ -467,6 +483,7 @@ export async function getUnitDetail(unitId: string): Promise<UnitDetail> {
         cluster: clusters,
         user: users,
         assignment: userAssignments,
+        membership: clusterMemberships,
       })
       .from(units)
       .innerJoin(clusters, eq(clusters.id, units.clusterId))
@@ -478,6 +495,13 @@ export async function getUnitDetail(unitId: string): Promise<UnitDetail> {
         )
       )
       .leftJoin(users, eq(users.id, userAssignments.userId))
+      .leftJoin(
+        clusterMemberships,
+        and(
+          eq(clusterMemberships.userId, users.id),
+          eq(clusterMemberships.clusterId, units.clusterId)
+        )
+      )
       .where(unitScope)
       .limit(1);
 
@@ -508,6 +532,8 @@ export async function getUnitDetail(unitId: string): Promise<UnitDetail> {
         pendingInvoicesCount: invoiceRows.filter((i) => i.invoice.status === 'PENDING' || i.invoice.status === 'OVERDUE').length,
         isOccupied: Boolean(row.user && row.user.firstName && row.user.firstName !== 'Sin habitante'),
         isActive: row.user?.isActive ?? true,
+        committeeRole: row.membership?.committeeRole ?? 'NONE',
+        canHostCommunityEvents: row.membership?.canHostCommunityEvents ?? false,
       };
 
       if (invoiceRows.length > 0) {

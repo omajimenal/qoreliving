@@ -8,11 +8,13 @@ import {
   clusterMemberships,
   clusters,
   developments,
+  units,
   userAssignments,
   users,
 } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
 import { canManageUserLifecycle, canResetUserPassword, ROLE_HIERARCHY } from '@/modules/auth/hierarchy';
+import { sendWelcomeCredentialsEmail } from '@/modules/email';
 
 export type ResetPasswordResult = {
   success: boolean;
@@ -221,6 +223,36 @@ export async function resetSubordinatePasswordAction(
     revalidatePath('/admin/residentes');
     revalidatePath('/admin/residentes/[id]', 'page');
     revalidatePath('/tenant/administradores');
+
+    // 9. Despachar notificación por correo transaccional en segundo plano
+    if (targetUser.email) {
+      (async () => {
+        let unitAddress = 'Privada Residencial';
+        try {
+          const [assignment] = await db
+            .select({ unitNumber: units.unitNumber })
+            .from(userAssignments)
+            .innerJoin(units, eq(units.id, userAssignments.unitId))
+            .where(
+              and(
+                eq(userAssignments.userId, targetUserId),
+                eq(userAssignments.clusterId, clusterId)
+              )
+            )
+            .limit(1);
+          if (assignment?.unitNumber) {
+            unitAddress = assignment.unitNumber;
+          }
+        } catch {}
+
+        void sendWelcomeCredentialsEmail({
+          to: targetUser.email,
+          name: `${targetUser.firstName} ${targetUser.lastName}`.trim(),
+          unitAddress,
+          tempPassword,
+        });
+      })();
+    }
 
     return {
       success: true,

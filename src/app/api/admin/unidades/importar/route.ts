@@ -13,6 +13,7 @@ import {
 } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
 import { syncResidentInMemory } from '@/modules/residents/actions';
+import { sendWelcomeCredentialsEmail } from '@/modules/email';
 
 export const dynamic = 'force-dynamic';
 
@@ -107,9 +108,16 @@ export async function POST(req: NextRequest) {
     let creados = 0;
     let actualizados = 0;
     const errores: string[] = [];
+    const newResidentsToNotify: Array<{
+      to: string;
+      name: string;
+      unitAddress: string;
+      tempPassword: string;
+    }> = [];
 
     // Pre-hashear contraseña estándar 'QoreLiving2026!' una sola vez para rendimiento óptimo
-    const defaultPasswordHash = await bcrypt.hash('QoreLiving2026!', 10);
+    const defaultPassword = 'QoreLiving2026!';
+    const defaultPasswordHash = await bcrypt.hash(defaultPassword, 10);
     const todayStr = new Date().toISOString().split('T')[0];
 
     // 4. Ejecución atómica en transacción PostgreSQL
@@ -258,6 +266,15 @@ export async function POST(req: NextRequest) {
                 })
                 .returning();
               userId = newUser.id;
+
+              if (email) {
+                newResidentsToNotify.push({
+                  to: email,
+                  name: `${firstName} ${lastName}`.trim(),
+                  unitAddress: unitNumber,
+                  tempPassword: defaultPassword,
+                });
+              }
             }
 
             // Asignación de rol RESIDENT_OWNER a la unidad
@@ -357,6 +374,11 @@ export async function POST(req: NextRequest) {
 
     revalidatePath('/admin/residentes');
     revalidatePath('/admin/finanzas');
+
+    // 5. Despachar correos de bienvenida en segundo plano de manera no bloqueante
+    for (const resident of newResidentsToNotify) {
+      void sendWelcomeCredentialsEmail(resident);
+    }
 
     return NextResponse.json({
       totalProcesados,

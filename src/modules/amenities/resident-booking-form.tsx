@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -11,10 +11,15 @@ import {
   Clock,
   Loader2,
   Send,
+  ShieldCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BookingDateField } from '@/modules/amenities/booking-date-field';
 import { createReservation } from '@/modules/amenities/actions';
+import {
+  buildBookingDateOptions,
+  type BuildBookingDateOptionsInput,
+} from '@/modules/amenities/booking-dates';
 
 interface ResidentBookingFormProps {
   amenityId: string;
@@ -25,9 +30,8 @@ interface ResidentBookingFormProps {
     is_full_day?: boolean;
     capacity: number;
   };
-  availableDays: number[];
-  bookedDates: string[];
-  today: string;
+  dateOptionsInput: BuildBookingDateOptionsInput;
+  canHostCommunityEvents?: boolean;
   blocked: boolean;
 }
 
@@ -35,16 +39,21 @@ export function ResidentBookingForm({
   amenityId,
   amenityName,
   rules,
-  availableDays,
-  bookedDates,
-  today,
+  dateOptionsInput,
+  canHostCommunityEvents = false,
   blocked,
 }: ResidentBookingFormProps) {
   const router = useRouter();
 
+  const [isOfficialEvent, setIsOfficialEvent] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Generar opciones dinámicamente según si se activó evento oficial
+  const dateOptions = useMemo(() => {
+    return buildBookingDateOptions(dateOptionsInput, isOfficialEvent);
+  }, [dateOptionsInput, isOfficialEvent]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -57,21 +66,25 @@ export function ResidentBookingForm({
     const form = e.currentTarget;
     const formData = new FormData(form);
     formData.set('amenityId', amenityId);
+    if (isOfficialEvent) {
+      formData.set('isOfficialEvent', 'true');
+    }
 
     try {
       const res = await createReservation(formData);
 
       if (res.success) {
         setSuccessMessage(
-          '¡Solicitud enviada con éxito! Tu reservación está pendiente de aprobación por la administración.'
+          '¡Solicitud enviada con éxito! Tu reservación está pendiente de confirmación por la administración.'
         );
         setErrorMessage(null);
         form.reset();
+        setIsOfficialEvent(false);
         router.refresh();
       } else {
         setErrorMessage(
           res.error ||
-            'Ya existe una reservación registrada para este horario o tu solicitud ya fue enviada previamente.'
+            'No fue posible procesar la reservación debido a políticas condominales.'
         );
         setSuccessMessage(null);
       }
@@ -79,7 +92,7 @@ export function ResidentBookingForm({
       console.error('Error al enviar reservación:', err);
       setErrorMessage(
         err?.message ||
-          'Ya existe una reservación registrada para este horario o tu solicitud ya fue enviada previamente.'
+          'Ocurrió un error inesperado al procesar tu solicitud.'
       );
     } finally {
       setIsSubmitting(false);
@@ -89,7 +102,7 @@ export function ResidentBookingForm({
   return (
     <div className="mt-8 border-t border-slate-100 pt-6">
       <div className="flex items-center gap-2">
-        <Calendar className="h-5 w-5 text-blue-600" />
+        <Calendar className="h-5 w-5 text-[#00875a]" />
         <h2 className="text-xl font-bold text-slate-900">Solicitar reservación</h2>
       </div>
 
@@ -100,7 +113,7 @@ export function ResidentBookingForm({
           className="mt-4 animate-in fade-in zoom-in-95 duration-200 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-emerald-950 shadow-xs"
         >
           <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#00875a]" />
             <div className="flex-1">
               <h4 className="text-sm font-bold text-emerald-900">
                 ¡Solicitud de reservación enviada!
@@ -111,7 +124,7 @@ export function ResidentBookingForm({
               <div className="mt-3">
                 <Link
                   href="/residente/amenidades#reservaciones"
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-emerald-800"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#00875a] hover:bg-[#00734c] px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition"
                 >
                   <span>Ver mis reservaciones</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -122,7 +135,7 @@ export function ResidentBookingForm({
         </div>
       )}
 
-      {/* BANNER DE ERROR / CONFLICTO */}
+      {/* BANNER DE ERROR / AVISO CLARO */}
       {errorMessage && (
         <div
           role="alert"
@@ -140,15 +153,37 @@ export function ResidentBookingForm({
 
       {/* FORMULARIO */}
       <form onSubmit={handleSubmit} className="mt-5 space-y-5">
-        <BookingDateField
-          availableDays={availableDays}
-          bookedDates={bookedDates}
-          minDate={today}
-        />
+        {/* PRIVILEGIO DE COMITÉ: EVENTO OFICIAL / ASAMBLEA COMUNAL */}
+        {canHostCommunityEvents && (
+          <div className="rounded-2xl border border-emerald-200/90 bg-emerald-50/70 p-4 transition-colors">
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                name="isOfficialEvent"
+                checked={isOfficialEvent}
+                onChange={(e) => setIsOfficialEvent(e.target.checked)}
+                disabled={isSubmitting || blocked}
+                className="mt-0.5 h-5 w-5 rounded border-emerald-300 text-[#00875a] focus:ring-[#00875a]"
+              />
+              <div className="space-y-1">
+                <span className="text-sm font-bold text-emerald-950 flex items-center gap-1.5">
+                  <ShieldCheck size={16} className="text-[#00875a]" />
+                  Evento Oficial / Asamblea Comunal
+                </span>
+                <p className="text-xs text-emerald-800 leading-relaxed">
+                  Facultad de Mesa Directiva: Desbloquea los días entre semana (lunes a viernes) para actividades oficiales, mesas de trabajo y asambleas de colonos.
+                </p>
+              </div>
+            </label>
+          </div>
+        )}
+
+        {/* SELECTOR DE FECHAS DINÁMICAS */}
+        <BookingDateField options={dateOptions} disabled={isSubmitting || blocked} />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block text-sm font-medium text-slate-700">
-            <span className="flex items-center gap-1.5 text-xs text-slate-500 uppercase tracking-wider mb-1">
+            <span className="flex items-center gap-1.5 text-xs text-slate-500 uppercase tracking-wider mb-1 font-semibold">
               <Clock className="h-3.5 w-3.5 text-slate-400" />
               Hora de inicio
             </span>
@@ -158,12 +193,12 @@ export function ResidentBookingForm({
               type="time"
               defaultValue={rules.open_time ?? '09:00'}
               disabled={isSubmitting || blocked || rules.is_full_day}
-              className="h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-900 shadow-2xs transition focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-400 min-h-[44px]"
+              className="h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-900 shadow-2xs transition focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 disabled:bg-slate-100 disabled:text-slate-400 min-h-[44px]"
             />
           </label>
 
           <label className="block text-sm font-medium text-slate-700">
-            <span className="flex items-center gap-1.5 text-xs text-slate-500 uppercase tracking-wider mb-1">
+            <span className="flex items-center gap-1.5 text-xs text-slate-500 uppercase tracking-wider mb-1 font-semibold">
               <Clock className="h-3.5 w-3.5 text-slate-400" />
               Hora de término
             </span>
@@ -173,13 +208,13 @@ export function ResidentBookingForm({
               type="time"
               defaultValue={rules.close_time ?? '18:00'}
               disabled={isSubmitting || blocked || rules.is_full_day}
-              className="h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-900 shadow-2xs transition focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-400 min-h-[44px]"
+              className="h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-900 shadow-2xs transition focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 disabled:bg-slate-100 disabled:text-slate-400 min-h-[44px]"
             />
           </label>
         </div>
 
         <label className="block text-sm font-medium text-slate-700">
-          <span className="text-xs text-slate-500 uppercase tracking-wider mb-1 block">
+          <span className="text-xs text-slate-500 uppercase tracking-wider mb-1 block font-semibold">
             Notas opcionales para la administración
           </span>
           <textarea
@@ -187,15 +222,16 @@ export function ResidentBookingForm({
             maxLength={1000}
             rows={3}
             disabled={isSubmitting || blocked}
-            placeholder="Ej. Evento familiar pequeño, requerimos acceso para 10 personas..."
-            className="w-full rounded-2xl border border-slate-200 bg-white p-3.5 text-sm text-slate-900 shadow-2xs placeholder:text-slate-400 transition focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100 disabled:bg-slate-100 disabled:text-slate-400 min-h-[80px]"
+            placeholder="Ej. Evento familiar pequeño, asamblea de vecinos, requerimos acceso para 10 personas..."
+            className="w-full rounded-2xl border border-slate-200 bg-white p-3.5 text-sm text-slate-900 shadow-2xs placeholder:text-slate-400 transition focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 disabled:bg-slate-100 disabled:text-slate-400 min-h-[80px]"
           />
         </label>
 
+        {/* BOTÓN PRIMARIO CON BRANDING VERDE ESMERALDA */}
         <Button
           type="submit"
           disabled={blocked || isSubmitting}
-          className="min-h-[48px] w-full rounded-2xl bg-blue-600 px-5 text-sm font-semibold text-white shadow-md shadow-blue-500/20 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+          className="min-h-[48px] w-full rounded-2xl bg-[#00875a] hover:bg-[#00734c] px-5 text-sm font-semibold text-white shadow-md shadow-emerald-700/20 transition-all disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
         >
           {isSubmitting ? (
             <div className="flex items-center justify-center gap-2">

@@ -8,6 +8,7 @@ import { ResidentEditDialog } from '@/modules/residents/resident-edit-dialog';
 import { InvoicePaymentDialog } from '@/modules/residents/invoice-payment-dialog';
 import { ResetPasswordDialog } from '@/modules/auth/components/reset-password-dialog';
 import { UserStatusActionDialog } from '@/modules/auth/components/user-status-action-dialog';
+import { ResidentCommitteeCard } from '@/modules/admin/resident-committee-card';
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
 
 export const dynamic = 'force-dynamic';
@@ -310,6 +311,17 @@ export default async function ResidentDetailPage({
           </CardContent>
         </Card>
       </div>
+
+      {/* SECCIÓN CARGOS DE COMITÉ Y DELEGACIÓN */}
+      {unit.isOccupied && unit.residentId && (
+        <ResidentCommitteeCard
+          targetUserId={unit.residentId}
+          clusterId={unit.clusterId}
+          residentName={`${unit.firstName} ${unit.lastName}`}
+          initialCommitteeRole={unit.committeeRole}
+          initialCanHostEvents={unit.canHostCommunityEvents}
+        />
+      )}
 
       {/* HISTORIAL DE CUOTAS Y CONTROL DE PAGOS */}
       <Card className="rounded-3xl border-slate-200/80 bg-white shadow-sm overflow-hidden">

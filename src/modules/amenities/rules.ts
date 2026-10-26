@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
-import { amenityBookings, amenities, units } from '@/shared/db/schema';
+import { amenityBookings, amenities, clusterMemberships, units } from '@/shared/db/schema';
 import {
   amenityRulesConfigSchema,
   bookingPoliciesSchema,
@@ -207,10 +207,14 @@ export async function validateBookingEligibility({
   unitId,
   amenityId,
   requestedDate,
+  isOfficialEvent = false,
+  userId,
 }: {
   unitId: string;
   amenityId: string;
   requestedDate: string | Date;
+  isOfficialEvent?: boolean;
+  userId?: string;
 }): Promise<BookingEligibility> {
   const [record] = await db
     .select({ unit: units, amenity: amenities })
@@ -252,8 +256,30 @@ export async function validateBookingEligibility({
 
   // Ventana clásica y disponibilidad semanal
   validateWindow(rules, requested, isoToday());
-  if (!availableDays.includes(isoDayOfWeek(requested))) {
-    throw new Error('La amenidad no está disponible el día seleccionado.');
+  const requestedDay = isoDayOfWeek(requested);
+  const isWeekday = requestedDay >= 1 && requestedDay <= 5;
+
+  if (!availableDays.includes(requestedDay)) {
+    if (isOfficialEvent && isWeekday) {
+      // Verificar si el usuario o unidad tiene facultades de comité
+      const [membership] = await db
+        .select({ canHostCommunityEvents: clusterMemberships.canHostCommunityEvents })
+        .from(clusterMemberships)
+        .where(
+          and(
+            eq(clusterMemberships.clusterId, record.unit.clusterId),
+            userId ? eq(clusterMemberships.userId, userId) : sql`true`,
+            eq(clusterMemberships.canHostCommunityEvents, true)
+          )
+        )
+        .limit(1);
+
+      if (!membership?.canHostCommunityEvents) {
+        throw new Error('Solo los integrantes autorizados de la Mesa Directiva pueden reservar eventos entre semana.');
+      }
+    } else {
+      throw new Error('La amenidad no está disponible el día seleccionado.');
+    }
   }
 
   // Límite de reservaciones activas concurrentes

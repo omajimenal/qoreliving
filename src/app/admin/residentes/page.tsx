@@ -17,6 +17,8 @@ export default async function AdminResidentsPage() {
         residents={residents}
         clusterName={settings.clusterName || 'Senderos Mz 18 Lt 1'}
         totalHousesProjected={settings.totalHousesInCluster}
+        currentUserRole={context.role}
+        currentUserClusterId={context.clusterId}
       />
     </main>
   );

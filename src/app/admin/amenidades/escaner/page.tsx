@@ -20,7 +20,7 @@ export default async function AdminAmenityScannerPage() {
   const activeCluster =
     context.assignedClusters.find((c) => c.id === context.clusterId) ??
     context.assignedClusters[0];
-  const clusterName = activeCluster?.name ?? 'Senderos Mz 18 Lt 1';
+  const clusterName = context.clusterName || activeCluster?.name || 'Senderos Mz 18 Lt 1';
 
   const initialCheckIns = await getTodayAmenityCheckIns();
 

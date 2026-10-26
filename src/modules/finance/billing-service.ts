@@ -14,6 +14,7 @@ import {
   users,
   type IssuerSnapshot,
 } from '@/shared/db/schema';
+import { sendPaymentReceiptEmail } from '@/modules/email';
 
 export function normalizeClusterCode(clusterName: string): string {
   const match = /mz\s*(\d+)\s*lt\s*(\d+)/i.exec(clusterName);
@@ -210,8 +211,14 @@ export async function processPaymentInDb(
 
   // Buscar titular residente de la vivienda si existe
   const [residentAssignment] = await tx
-    .select({ userId: userAssignments.userId })
+    .select({
+      userId: userAssignments.userId,
+      email: users.email,
+      firstName: users.firstName,
+      lastName: users.lastName,
+    })
     .from(userAssignments)
+    .innerJoin(users, eq(users.id, userAssignments.userId))
     .where(
       and(
         eq(userAssignments.unitId, unit.id),
@@ -270,6 +277,26 @@ export async function processPaymentInDb(
     reason: options.reason,
     receiptFolio,
   });
+
+  // Despachar comprobante de pago foliado por correo en segundo plano
+  if (residentAssignment?.email) {
+    void sendPaymentReceiptEmail({
+      to: residentAssignment.email,
+      name: `${residentAssignment.firstName} ${residentAssignment.lastName}`.trim(),
+      unitAddress: unit.unitNumber,
+      receiptFolio,
+      amount: options.amount,
+      paymentMethod: options.paymentMethod,
+      paymentDate: new Date().toLocaleDateString('es-MX', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      }),
+      concept,
+      issuerName: issuerSnapshot.issuerName,
+      verificationHash,
+    });
+  }
 
   return { receiptFolio, verificationHash };
 }

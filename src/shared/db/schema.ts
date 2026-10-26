@@ -40,6 +40,8 @@ export const users = pgTable(
   (t) => [uniqueIndex('users_email_idx').on(t.email)]
 );
 export const userAssignments = pgTable('user_assignments', { id: uuid('id').defaultRandom().primaryKey(), userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }), role: assignmentRole('role').notNull(), tenantId: uuid('tenant_id').references(() => tenants.id, { onDelete: 'cascade' }), clusterId: uuid('cluster_id').references(() => clusters.id, { onDelete: 'cascade' }), unitId: uuid('unit_id').references(() => units.id, { onDelete: 'cascade' }) }, (t) => [index('assignments_user_idx').on(t.userId), index('assignments_cluster_idx').on(t.clusterId), index('assignments_tenant_idx').on(t.tenantId)]);
+export type CommitteeRole = 'PRESIDENTE' | 'SECRETARIO' | 'TESORERO' | 'VOCAL' | 'NONE';
+
 export const clusterMemberships = pgTable(
   'cluster_memberships',
   {
@@ -51,6 +53,8 @@ export const clusterMemberships = pgTable(
       .notNull()
       .references(() => clusters.id, { onDelete: 'cascade' }),
     role: text('role').notNull().default('LOCAL_ADMIN'),
+    committeeRole: text('committee_role').$type<CommitteeRole>().notNull().default('NONE'),
+    canHostCommunityEvents: boolean('can_host_community_events').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

@@ -39,14 +39,20 @@ import {
   syncAdminClusterMembershipsAction,
   createLocalAdminAction,
 } from '@/modules/tenancy/admin-actions';
+import { ResetPasswordDialog } from '@/modules/auth/components/reset-password-dialog';
+import { UserStatusActionDialog } from '@/modules/auth/components/user-status-action-dialog';
 import { cn } from '@/lib/utils';
 
 export function AdminMembershipsClient({
   initialAdministrators,
   availableClusters,
+  currentUserRole,
+  currentUserClusterId,
 }: {
   initialAdministrators: AdminUserItem[];
   availableClusters: AvailableClusterItem[];
+  currentUserRole?: string;
+  currentUserClusterId?: string;
 }) {
   const router = useRouter();
   const [administrators, setAdministrators] = useState<AdminUserItem[]>(initialAdministrators);
@@ -293,12 +299,22 @@ export function AdminMembershipsClient({
                       <p className="truncate text-xs text-slate-500">{admin.email}</p>
                     </div>
                   </div>
-                  <Badge
-                    variant="outline"
-                    className="shrink-0 rounded-xl border-slate-200 bg-slate-50/80 text-[11px] font-semibold text-slate-700"
-                  >
-                    {getRoleLabel(admin.role)}
-                  </Badge>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {admin.isActive === false && (
+                      <Badge
+                        variant="outline"
+                        className="rounded-xl border-slate-300 bg-slate-100 text-[11px] font-semibold text-slate-500"
+                      >
+                        Inactivo
+                      </Badge>
+                    )}
+                    <Badge
+                      variant="outline"
+                      className="rounded-xl border-slate-200 bg-slate-50/80 text-[11px] font-semibold text-slate-700"
+                    >
+                      {getRoleLabel(admin.role)}
+                    </Badge>
+                  </div>
                 </div>
 
                 {/* CLÚSTERES ASIGNADOS */}
@@ -330,8 +346,47 @@ export function AdminMembershipsClient({
                 </div>
               </div>
 
-              {/* ACCIÓN: EDITAR ASIGNACIONES */}
-              <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-end">
+              {/* ACCIÓN: EDITAR ASIGNACIONES, ESTADO Y RESETEAR CONTRASEÑA */}
+              <div className="mt-5 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
+                {currentUserRole && (
+                  <>
+                    <UserStatusActionDialog
+                      targetUserId={admin.id}
+                      targetUserName={admin.fullName}
+                      targetUserEmail={admin.email}
+                      targetUserRole={admin.role}
+                      targetIsActive={admin.isActive ?? true}
+                      clusterId={
+                        admin.assignedClusterIds[0] ||
+                        availableClusters[0]?.id ||
+                        currentUserClusterId ||
+                        ''
+                      }
+                      currentUserRole={currentUserRole}
+                      currentUserClusterId={currentUserClusterId}
+                      showStatusBadge={false}
+                      triggerSize="sm"
+                    />
+                    <ResetPasswordDialog
+                      targetUserId={admin.id}
+                      targetUserName={admin.fullName}
+                      targetUserEmail={admin.email}
+                      targetUserRole={admin.role}
+                      clusterId={
+                        admin.assignedClusterIds[0] ||
+                        availableClusters[0]?.id ||
+                        currentUserClusterId ||
+                        ''
+                      }
+                      currentUserRole={currentUserRole}
+                      currentUserClusterId={currentUserClusterId}
+                      triggerVariant="outline"
+                      triggerSize="sm"
+                      triggerLabel="Restablecer clave"
+                      triggerClassName="min-h-[40px] rounded-xl border-slate-200 text-xs font-semibold text-slate-700 hover:border-amber-400 hover:bg-amber-50 hover:text-amber-800"
+                    />
+                  </>
+                )}
                 <Button
                   type="button"
                   onClick={() => handleOpenAssignModal(admin)}

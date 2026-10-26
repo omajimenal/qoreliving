@@ -1,12 +1,13 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import Link from 'next/link';
 import { ArrowLeft, CalendarDays, Clock, Coins, Scale, ShieldCheck, Users } from 'lucide-react';
 import { db } from '@/shared/db/client';
-import { units } from '@/shared/db/schema';
+import { clusterMemberships, units } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
-import { getAmenityDetails, getBookedDatesForAmenity } from '@/modules/amenities/actions';
+import { getAmenityDetails, getBookingsWithStatusForAmenity } from '@/modules/amenities/actions';
 import { ResidentBookingForm } from '@/modules/amenities/resident-booking-form';
 import { defaultBookingPolicies, type AmenityRulesConfig, type BookingPolicies } from '@/shared/types/core';
+import type { BuildBookingDateOptionsInput } from '@/modules/amenities/booking-dates';
 
 export const dynamic = 'force-dynamic';
 const dayNames = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -66,24 +67,42 @@ export default async function AmenityDetailsPage({ params }: { params: { id: str
   const isDelinquent =
     !unit[0] || unit[0].solvencyStatus === 'DELINQUENT' || Number(unit[0].currentBalance) > 0;
   const blocked = requiresSolvency && isDelinquent;
-  const today = new Date().toISOString().slice(0, 10);
-  const todayDate = new Date(`${today}T00:00:00.000Z`);
 
-  const months = Array.from({ length: 13 }, (_, index) => {
-    const date = new Date(todayDate);
-    date.setUTCMonth(todayDate.getUTCMonth() + index);
-    return { month: date.getUTCMonth() + 1, year: date.getUTCFullYear() };
-  });
-
-  const bookedDates = [
-    ...new Set(
-      (
-        await Promise.all(
-          months.map(({ month, year }) => getBookedDatesForAmenity(params.id, month, year))
+  // Consultar facultades comunitarias / comité de la sesión actual
+  let canHostCommunityEvents = false;
+  if (context.userId && context.clusterId) {
+    try {
+      const [membership] = await db
+        .select({
+          canHostCommunityEvents: clusterMemberships.canHostCommunityEvents,
+          committeeRole: clusterMemberships.committeeRole,
+        })
+        .from(clusterMemberships)
+        .where(
+          and(
+            eq(clusterMemberships.userId, context.userId),
+            eq(clusterMemberships.clusterId, context.clusterId)
+          )
         )
-      ).flat()
-    ),
-  ];
+        .limit(1);
+      canHostCommunityEvents = membership?.canHostCommunityEvents ?? false;
+    } catch (err) {
+      console.warn('Advertencia DB al consultar membresía comunitaria:', err);
+    }
+  }
+
+  // Consultar reservaciones activas (con estatus CONFIRMED, PENDING_APPROVAL, PENDING)
+  const activeBookings = await getBookingsWithStatusForAmenity(params.id);
+
+  const dateOptionsInput: BuildBookingDateOptionsInput = {
+    policies,
+    rules: {
+      available_days: availableDays,
+    },
+    activeBookings,
+    currentUnitId: unit[0]?.id,
+    canHostCommunityEvents,
+  };
 
   return (
     <main className="min-h-screen bg-[#F4F6F9] p-4 text-slate-900 md:p-8">
@@ -228,9 +247,8 @@ export default async function AmenityDetailsPage({ params }: { params: { id: str
             amenityId={params.id}
             amenityName={amenity.name}
             rules={rules}
-            availableDays={availableDays}
-            bookedDates={bookedDates}
-            today={today}
+            dateOptionsInput={dateOptionsInput}
+            canHostCommunityEvents={canHostCommunityEvents}
             blocked={blocked}
           />
         </section>

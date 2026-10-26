@@ -34,6 +34,8 @@ export default async function TenantAdministradoresPage() {
         <AdminMembershipsClient
           initialAdministrators={administrators}
           availableClusters={clusters}
+          currentUserRole={context.role}
+          currentUserClusterId={context.clusterId}
         />
       </section>
     </AppShell>

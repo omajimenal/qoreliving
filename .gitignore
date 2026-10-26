@@ -7,3 +7,4 @@ drizzle/meta
 .env.local
 tsconfig.tsbuildinfo
 .venv
+tsconfig.tsbuildinfo

@@ -14,6 +14,7 @@ import {
   Mail,
   Phone,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
   User,
   Users,
@@ -354,20 +355,35 @@ export function ResidentsView({
                       : 'border-dashed border-slate-200 bg-white/70'
                   }`}
                 >
-                  <div className="flex items-center gap-2 text-sm font-semibold">
-                    <User
-                      size={15}
-                      className={isOccupied ? 'text-blue-600' : 'text-slate-400'}
-                    />
-                    <span
-                      className={`truncate ${
-                        isOccupied ? 'text-slate-800' : 'text-slate-500 font-medium'
-                      }`}
-                    >
-                      {isOccupied
-                        ? `${item.firstName} ${item.lastName}`
-                        : 'Sin habitante registrado'}
-                    </span>
+                  <div className="flex items-center justify-between gap-2 text-sm font-semibold">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <User
+                        size={15}
+                        className={isOccupied ? 'text-blue-600 shrink-0' : 'text-slate-400 shrink-0'}
+                      />
+                      <span
+                        className={`truncate ${
+                          isOccupied ? 'text-slate-800' : 'text-slate-500 font-medium'
+                        }`}
+                      >
+                        {isOccupied
+                          ? `${item.firstName} ${item.lastName}`
+                          : 'Sin habitante registrado'}
+                      </span>
+                    </div>
+
+                    {isOccupied && item.committeeRole && item.committeeRole !== 'NONE' && (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200/90 bg-emerald-50/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                        <ShieldCheck size={11} className="text-emerald-700" />
+                        {item.committeeRole === 'PRESIDENTE'
+                          ? 'Presidente'
+                          : item.committeeRole === 'SECRETARIO'
+                          ? 'Secretario'
+                          : item.committeeRole === 'TESORERO'
+                          ? 'Tesorero'
+                          : 'Vocal'}
+                      </span>
+                    )}
                   </div>
 
                   {isOccupied && item.phone && (

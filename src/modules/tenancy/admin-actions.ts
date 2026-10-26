@@ -20,6 +20,7 @@ export type AdminUserItem = {
   email: string;
   role: string;
   assignedClusterIds: string[];
+  isActive?: boolean;
 };
 
 export type AvailableClusterItem = {
@@ -96,7 +97,7 @@ export async function getAdministratorsAndClustersData(): Promise<{
     // Deduplicar usuarios por ID
     const userMap = new Map<
       string,
-      { id: string; fullName: string; email: string; role: string }
+      { id: string; fullName: string; email: string; role: string; isActive: boolean }
     >();
 
     for (const { user, assignment } of userRows) {
@@ -106,6 +107,7 @@ export async function getAdministratorsAndClustersData(): Promise<{
           fullName: `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || user.email,
           email: user.email,
           role: assignment.role,
+          isActive: user.isActive ?? true,
         });
       }
     }
@@ -135,6 +137,7 @@ export async function getAdministratorsAndClustersData(): Promise<{
         fullName: 'Admin Local Senderos',
         email: 'admin@senderos18.com',
         role: 'LOCAL_ADMIN',
+        isActive: true,
         assignedClusterIds: [
           '10000000-0000-4000-8000-000000000003',
           '10000000-0000-4000-8000-000000000004',
