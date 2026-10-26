@@ -152,7 +152,11 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
         <div className="flex flex-wrap items-start justify-between gap-6 border-b border-slate-200 pb-6">
           <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <QoreLogo variant="dark" layout="horizontal" className="h-10 w-auto" />
+              <QoreLogo
+                variant="dark"
+                layout="horizontal"
+                className="h-14 max-h-[56px] w-auto print:h-14 print:max-h-[56px]"
+              />
             </div>
 
             <div className="text-xs text-slate-600 space-y-1">

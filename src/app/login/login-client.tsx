@@ -258,12 +258,9 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
           {/* Dark Overlay */}
           <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/55 to-black/85 backdrop-blur-[1px]" />
 
-          {/* Centered Mobile Logo & Kicker */}
+          {/* Centered Mobile Logo */}
           <div className="relative z-10 flex flex-col items-center justify-center">
             <QoreLogo variant="light" size="md" layout="vertical" />
-            <span className="text-white/90 text-[10px] font-bold tracking-[0.28em] uppercase mt-2.5 drop-shadow-md">
-              Q O R E &nbsp; L I V I N G
-            </span>
           </div>
         </div>
 
@@ -373,11 +370,8 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
             <div className="flex flex-col items-center justify-center text-center">
               <QoreLogo variant="dark" size="lg" layout="vertical" />
 
-              <div className="mt-4">
-                <span className="text-[#00875a] text-[11px] font-bold tracking-[0.26em] uppercase">
-                  Q O R E &nbsp; L I V I N G
-                </span>
-                <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-1">
+              <div className="mt-5">
+                <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
                   Acceso residencial
                 </h1>
                 <p className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-[0.18em] mt-2">

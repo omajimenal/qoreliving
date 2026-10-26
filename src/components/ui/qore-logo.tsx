@@ -70,10 +70,10 @@ export function QoreLogo({
         <Image
           src="/images/logo/qore-living-horizontal.png"
           alt="Qore Living"
-          width={180}
-          height={109}
+          width={492}
+          height={184}
           priority
-          className="object-contain h-full w-auto max-h-12"
+          className="object-contain h-full w-auto"
         />
       </div>
     );

@@ -4,17 +4,18 @@ import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
   title: {
-    default: 'QoreLiving',
-    template: '%s · QoreLiving',
+    default: 'Qore Living',
+    template: '%s · Qore Living',
   },
   description: 'Sistema Integral de Gestión Residencial, Caseta y Casa Club',
-  applicationName: 'QoreLiving',
+  applicationName: 'Qore Living',
   manifest: '/manifest.json',
   icons: {
     icon: [
-      { url: '/favicon.ico', sizes: '32x32' },
+      { url: '/favicon.ico', sizes: 'any' },
       { url: '/icons/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
       { url: '/icons/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
       { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
     ],
     apple: [
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'QoreLiving',
+    title: 'Qore Living',
   },
 };
 
@@ -36,7 +37,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   interactiveWidget: 'resizes-content',
-  themeColor: '#059669',
+  themeColor: '#00875a',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

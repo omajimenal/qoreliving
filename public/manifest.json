@@ -1,13 +1,13 @@
 {
-  "name": "QoreLiving - Gestión Residencial",
-  "short_name": "QoreLiving",
+  "name": "Qore Living",
+  "short_name": "Qore Living",
   "description": "Sistema Integral de Gestión Residencial, Caseta y Casa Club",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#ffffff",
-  "theme_color": "#059669",
+  "theme_color": "#00875a",
   "icons": [
     {
       "src": "/icons/icon-192.png",
@@ -22,7 +22,13 @@
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/apple-touch-icon.png",
+      "src": "/icons/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/apple-touch-icon.png",
       "sizes": "180x180",
       "type": "image/png"
     }
