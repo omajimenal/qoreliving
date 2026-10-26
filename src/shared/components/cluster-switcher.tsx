@@ -30,21 +30,31 @@ export function ClusterSwitcher({
   const currentCluster =
     clusters.find((c) => c.id === activeClusterId) || clusters[0];
 
-  // SUPERUSER opera a nivel macro (Consola Global) y no utiliza el selector de privadas
+  // SUPERUSER opera a nivel macro (Consola Global en AppShell) y no utiliza el selector de privadas
   if (role === 'SUPERUSER') {
     return null;
   }
 
-  // Permisos del Selector de Clústeres:
-  // - TENANT_ADMIN: Puede conmutar si su organización cuenta con más de un clúster.
-  // - LOCAL_ADMIN, SECURITY_GUARD, CLUBHOUSE_STAFF, RESIDENT_OWNER: Contexto fijado a su privada asignada.
-  const canSwitch = role === 'TENANT_ADMIN' && clusters.length > 1;
+  // Reglas de Negocio Estrictas para el Selector de Privada:
+  // 1. Habitantes (RESIDENT_OWNER / RESIDENT_TENANT):
+  //    NUNCA deben ver selector interactivo ni dropdown. Solo indicador estático solo-lectura sin chevron.
+  // 2. Administradores (TENANT_ADMIN / LOCAL_ADMIN):
+  //    - Si tienen 1 sola privada asignada (clusters <= 1): Mostrar únicamente indicador informativo fijo.
+  //    - Si gestionan 2 o más privadas (clusters > 1): Selector interactivo funcional con DropdownMenu.
+  // 3. Staff operativo (SECURITY_GUARD / CLUBHOUSE_STAFF):
+  //    Indicador informativo fijo a su privada de trabajo asignada.
+  const isAdministrative = role === 'TENANT_ADMIN' || role === 'LOCAL_ADMIN';
+  const hasMultipleClusters = Boolean(clusters && clusters.length > 1);
+  const canSwitch = isAdministrative && hasMultipleClusters;
 
-  // Si el usuario no tiene permisos de conmutación o solo tiene 1 cluster fijo,
-  // mostrar únicamente la píldora informativa estática (sin dropdown interactivo).
+  // Si el usuario es habitante, staff o administrador con 1 sola privada:
+  // Renderizar indicador estático (solo lectura), sin chevron, sin hover interactivo ni menú desplegable.
   if (!canSwitch) {
     return (
-      <div className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/70 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur-xl">
+      <div
+        className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/70 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur-xl select-none"
+        title={currentCluster?.name || 'Privada'}
+      >
         <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-slate-100 text-slate-500 shrink-0">
           <Building2 size={13} />
         </span>
@@ -117,7 +127,7 @@ export function ClusterSwitcher({
         className="w-64 p-1.5 rounded-2xl border border-slate-200/80 bg-white/95 shadow-xl backdrop-blur-xl"
       >
         <DropdownMenuLabel className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-          Clústeres de tu Organización
+          Privadas Asignadas
         </DropdownMenuLabel>
         <DropdownMenuSeparator className="my-1 bg-slate-100" />
 

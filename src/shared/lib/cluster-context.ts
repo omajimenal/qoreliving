@@ -338,6 +338,8 @@ export async function switchActiveCluster(clusterId: string): Promise<{ ok: true
   cookieStore.set(ACTIVE_CLUSTER_COOKIE, clusterId, cookieOptions);
   cookieStore.set(LEGACY_ACTIVE_CLUSTER_COOKIE, clusterId, cookieOptions);
   revalidatePath('/', 'layout');
+  revalidatePath('/admin', 'layout');
+  revalidatePath('/residente', 'layout');
   return { ok: true, clusterId };
 }
 
