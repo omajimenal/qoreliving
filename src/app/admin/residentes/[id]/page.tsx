@@ -84,6 +84,34 @@ export default async function ResidentDetailPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {unit.isOccupied && unit.residentId && (
+            <>
+              <UserStatusActionDialog
+                targetUserId={unit.residentId}
+                targetUserName={`${unit.firstName} ${unit.lastName}`}
+                targetUserEmail={unit.email}
+                targetUserRole={unit.occupantType || 'RESIDENT_OWNER'}
+                targetIsActive={unit.isActive ?? true}
+                clusterId={unit.clusterId}
+                currentUserRole={context.role}
+                currentUserClusterId={context.clusterId}
+                showStatusBadge={false}
+                triggerSize="default"
+              />
+              <ResetPasswordDialog
+                targetUserId={unit.residentId}
+                targetUserName={`${unit.firstName} ${unit.lastName}`}
+                targetUserEmail={unit.email}
+                targetUserRole={unit.occupantType || 'RESIDENT_OWNER'}
+                clusterId={unit.clusterId}
+                currentUserRole={context.role}
+                currentUserClusterId={context.clusterId}
+                triggerVariant="outline"
+                triggerSize="default"
+                triggerLabel="Restablecer Acceso"
+              />
+            </>
+          )}
           <ResidentEditDialog
             resident={unit}
             triggerVariant="default"
@@ -117,37 +145,8 @@ export default async function ResidentDetailPage({
                 </div>
               </div>
 
-              {/* BOTÓN DE ESTADO, RESETEAR Y EDITAR SOBRE LA CARD */}
+              {/* BOTÓN DE EDITAR SOBRE LA CARD */}
               <div className="flex flex-wrap items-center gap-2">
-                {unit.isOccupied && unit.residentId && (
-                  <>
-                    <UserStatusActionDialog
-                      targetUserId={unit.residentId}
-                      targetUserName={`${unit.firstName} ${unit.lastName}`}
-                      targetUserEmail={unit.email}
-                      targetUserRole={unit.occupantType || 'RESIDENT_OWNER'}
-                      targetIsActive={unit.isActive ?? true}
-                      clusterId={unit.clusterId}
-                      currentUserRole={context.role}
-                      currentUserClusterId={context.clusterId}
-                      showStatusBadge={false}
-                      triggerSize="sm"
-                    />
-                    <ResetPasswordDialog
-                      targetUserId={unit.residentId}
-                      targetUserName={`${unit.firstName} ${unit.lastName}`}
-                      targetUserEmail={unit.email}
-                      targetUserRole={unit.occupantType || 'RESIDENT_OWNER'}
-                      clusterId={unit.clusterId}
-                      currentUserRole={context.role}
-                      currentUserClusterId={context.clusterId}
-                      triggerVariant="outline"
-                      triggerSize="sm"
-                      triggerLabel="Restablecer Acceso"
-                      triggerClassName="rounded-xl border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                    />
-                  </>
-                )}
                 <ResidentEditDialog
                   resident={unit}
                   triggerVariant="outline"

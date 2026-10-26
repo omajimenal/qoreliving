@@ -136,8 +136,10 @@ async function generate() {
   // 3c. apple-touch-icon.png (180x180 sobre fondo verde corporativo #00875a para evitar fondo blanco/negro en iOS)
   const appleTouchIcon = await makeEmeraldIcon(180, 116);
   fs.writeFileSync(path.resolve(__dirname, '../public/apple-touch-icon.png'), appleTouchIcon);
+  fs.writeFileSync(path.resolve(__dirname, '../public/apple-touch-icon-precomposed.png'), appleTouchIcon);
   fs.writeFileSync(path.resolve(__dirname, '../public/icons/apple-touch-icon.png'), appleTouchIcon);
-  console.log('✅ apple-touch-icon.png generado (180x180 sólido #00875a con Q blanca centrada)');
+  fs.writeFileSync(path.resolve(__dirname, '../public/icons/apple-touch-icon-precomposed.png'), appleTouchIcon);
+  console.log('✅ apple-touch-icon.png y apple-touch-icon-precomposed.png generados (180x180 sólido #00875a con Q blanca centrada)');
 
   // 3d. icon-maskable.png (512x512 sobre fondo verde corporativo #00875a dentro de zona segura del 80%)
   const iconMaskable = await makeEmeraldIcon(512, 330);
