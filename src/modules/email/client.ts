@@ -16,21 +16,51 @@ export interface SendEmailResult {
 }
 
 // Configuración de variables de entorno y fallbacks seguros
-const RESEND_API_KEY = process.env.RESEND_API_KEY?.trim() || '';
-const DEFAULT_EMAIL_FROM =
-  process.env.EMAIL_FROM?.trim() || 'Qore Living <notificaciones@qoreliving.com>';
-const DEV_FALLBACK_FROM = 'Qore Living <onboarding@resend.dev>';
+// Fallback oficial seguro: NUNCA usar .com debido a que no está verificado en Resend
+export const SAFE_DEFAULT_EMAIL_FROM = 'Qore Living <notificaciones@notificaciones.qoreliving.xyz>';
 
 let resendClient: Resend | null = null;
 
 function getResendClient(): Resend | null {
-  if (!RESEND_API_KEY || RESEND_API_KEY === 'mock' || RESEND_API_KEY === 'placeholder') {
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  if (!apiKey || apiKey === 'mock' || apiKey === 'placeholder') {
     return null;
   }
   if (!resendClient) {
-    resendClient = new Resend(RESEND_API_KEY);
+    resendClient = new Resend(apiKey);
   }
   return resendClient;
+}
+
+/**
+ * Resuelve el remitente autorizado para envíos con Resend.
+ * Prioridad estricta:
+ * 1. process.env.RESEND_FROM (remitente oficial configurado en el entorno)
+ * 2. from explícito en opciones (si fue provisto y NO contiene el dominio no verificado .com)
+ * 3. process.env.EMAIL_FROM (si NO contiene .com)
+ * 4. SAFE_DEFAULT_EMAIL_FROM ("Qore Living <notificaciones@notificaciones.qoreliving.xyz>")
+ */
+export function resolveSenderEmail(explicitFrom?: string): string {
+  // 1. process.env.RESEND_FROM
+  const resendFrom = process.env.RESEND_FROM?.trim();
+  if (resendFrom && !resendFrom.toLowerCase().includes('@qoreliving.com')) {
+    return resendFrom;
+  }
+
+  // 2. Remitente explícito provisto en la llamada
+  const candidate = explicitFrom?.trim();
+  if (candidate && !candidate.toLowerCase().includes('@qoreliving.com')) {
+    return candidate;
+  }
+
+  // 3. process.env.EMAIL_FROM
+  const emailFrom = process.env.EMAIL_FROM?.trim();
+  if (emailFrom && !emailFrom.toLowerCase().includes('@qoreliving.com')) {
+    return emailFrom;
+  }
+
+  // 4. Fallback seguro garantizado (NUNCA .com)
+  return SAFE_DEFAULT_EMAIL_FROM;
 }
 
 export function getAppUrl(): string {
@@ -64,11 +94,13 @@ export async function sendEmail({
   }
 
   const client = getResendClient();
+  const fromAddress = resolveSenderEmail(from);
 
   // Modo Mock Seguro si no hay API key configurada
   if (!client) {
     console.log(
       `[EMAIL MOCK] Simulación de correo en desarrollo:\n` +
+      `  ➤ De: ${fromAddress}\n` +
       `  ➤ Para: ${validRecipients.join(', ')}\n` +
       `  ➤ Asunto: "${subject}"\n` +
       `  ➤ Longitud HTML: ${html.length} caracteres`
@@ -80,10 +112,6 @@ export async function sendEmail({
     };
   }
 
-  // Si estamos usando la API key de onboarding por defecto, usar el remitente verificado de Resend
-  const fromAddress =
-    from || (RESEND_API_KEY.startsWith('re_') ? DEFAULT_EMAIL_FROM : DEV_FALLBACK_FROM);
-
   try {
     const result = await client.emails.send({
       from: fromAddress,
@@ -94,7 +122,11 @@ export async function sendEmail({
     });
 
     if (result.error) {
-      console.error('[EMAIL RESEND ERROR]', result.error);
+      console.error('[EMAIL RESEND ERROR]', {
+        error: result.error,
+        from: fromAddress,
+        to: validRecipients,
+      });
       return {
         success: false,
         error: result.error.message || 'Error al enviar correo con Resend.',
