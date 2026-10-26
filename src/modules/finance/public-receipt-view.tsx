@@ -36,6 +36,8 @@ export type ReceiptData = {
   adminName: string;
   residentName: string;
   issuerName?: string;
+  businessName?: string;
+  rfc?: string;
   contactEmail?: string;
   contactPhone?: string;
   issuerAddress?: string;
@@ -81,7 +83,8 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
   });
 
   // Jerarquía territorial y datos de emisor
-  const razonSocial = receipt.tenantLegalName || receipt.tenantTradeName || 'SADASI S.A. de C.V.';
+  const razonSocial = receipt.businessName || receipt.tenantLegalName || receipt.tenantTradeName || 'SADASI S.A. de C.V.';
+  const rfc = receipt.rfc || receipt.tenantTaxId;
   const administracion =
     receipt.issuerName ||
     (receipt.clusterName
@@ -90,10 +93,10 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
         : `Administración ${receipt.clusterName}`)
       : 'Administración Condominal');
   const ubicacion =
-    receipt.developmentName && receipt.locationState
+    receipt.issuerAddress ||
+    (receipt.developmentName && receipt.locationState
       ? `${receipt.developmentName}, ${receipt.locationState}`
-      : receipt.issuerAddress ||
-        `${receipt.locationCity || 'Tecámac'}, ${receipt.locationState || 'Estado de México'}`;
+      : `${receipt.locationCity || 'Tecámac'}, ${receipt.locationState || 'Estado de México'}`);
 
   const unitTitle = receipt.unitNumber.toLowerCase().startsWith('casa')
     ? receipt.unitNumber
@@ -163,6 +166,9 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Razón Social</p>
                 <p className="font-bold text-slate-900 text-sm leading-tight">{razonSocial}</p>
+                {rfc && (
+                  <p className="text-[11px] font-mono text-slate-500 font-medium">RFC: {rfc}</p>
+                )}
               </div>
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Administración</p>

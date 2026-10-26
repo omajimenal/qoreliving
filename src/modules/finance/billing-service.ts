@@ -13,8 +13,10 @@ import {
   userAssignments,
   users,
   type IssuerSnapshot,
+  type PayerSnapshot,
 } from '@/shared/db/schema';
 import { sendPaymentReceiptEmail } from '@/modules/email';
+import { getFallbackResidentByUnit } from '@/modules/residents/actions';
 
 export function normalizeClusterCode(clusterName: string): string {
   const match = /mz\s*(\d+)\s*lt\s*(\d+)/i.exec(clusterName);
@@ -32,20 +34,7 @@ export async function getClusterBillingProfile(clusterId: string): Promise<Issue
       .where(eq(clusterBillingProfiles.clusterId, clusterId))
       .limit(1);
 
-    if (profile) {
-      let prefix = (profile.receiptPrefix || 'REC-S18-').trim().toUpperCase();
-      if (!prefix.endsWith('-')) prefix += '-';
-      return {
-        issuerName: profile.issuerName,
-        managerName: profile.managerName || 'Administración Condominal',
-        email: profile.email || 'contacto@qoreliving.com',
-        phone: profile.phone || '55 8765 4321',
-        address: profile.address || 'Privada Residencial',
-        receiptPrefix: prefix,
-      };
-    }
-
-    // Fallback consultando clúster y desarrollo
+    // Consultar jerarquía territorial y datos de la empresa / razón social
     const [clusterRow] = await db
       .select({
         cluster: clusters,
@@ -58,14 +47,37 @@ export async function getClusterBillingProfile(clusterId: string): Promise<Issue
       .where(eq(clusters.id, clusterId))
       .limit(1);
 
+    const businessName = clusterRow?.tenant.legalName || clusterRow?.tenant.tradeName || 'SADASI S.A. de C.V.';
+    const rfc = clusterRow?.tenant.taxId || 'SAD850101XYZ';
+    const fallbackAddress = clusterRow
+      ? `${clusterRow.development.name}, ${clusterRow.development.locationCity}, ${clusterRow.development.locationState}`
+      : 'Bosques de Chapultepec Mz 18 Lt 1, Los Héroes Tecámac, Estado de México';
+
+    if (profile) {
+      let prefix = (profile.receiptPrefix || 'REC-S18-').trim().toUpperCase();
+      if (!prefix.endsWith('-')) prefix += '-';
+      return {
+        issuerName: profile.issuerName,
+        businessName,
+        managerName: profile.managerName || 'Administración Condominal',
+        email: profile.email || 'contacto@qoreliving.com',
+        phone: profile.phone || '55 8765 4321',
+        address: profile.address || fallbackAddress,
+        rfc,
+        receiptPrefix: prefix,
+      };
+    }
+
     if (clusterRow) {
       const code = normalizeClusterCode(clusterRow.cluster.name);
       return {
         issuerName: `Administración ${clusterRow.cluster.name}`,
+        businessName,
         managerName: 'Administración Local',
         email: 'administracion@qoreliving.com',
         phone: '55 8765 4321',
-        address: `${clusterRow.development.name}, ${clusterRow.development.locationCity}, ${clusterRow.development.locationState}`,
+        address: fallbackAddress,
+        rfc,
         receiptPrefix: `REC-${code}-`,
       };
     }
@@ -75,10 +87,12 @@ export async function getClusterBillingProfile(clusterId: string): Promise<Issue
 
   return {
     issuerName: 'Administración Condominal QoreLiving',
+    businessName: 'SADASI S.A. de C.V.',
     managerName: 'Administración General',
     email: 'administracion@qoreliving.com',
     phone: '55 8765 4321',
-    address: 'Los Héroes Tecámac, Estado de México',
+    address: 'Bosques de Chapultepec Mz 18 Lt 1, Los Héroes Tecámac, Estado de México',
+    rfc: 'SAD850101XYZ',
     receiptPrefix: 'REC-S18-',
   };
 }
@@ -198,6 +212,7 @@ export async function processPaymentInDb(
     .where(eq(maintenanceInvoices.id, invoice.id));
 
   // Obtener perfil emisor configurable
+  // 1. Obtener perfil emisor congelado
   const issuerSnapshot = await getClusterBillingProfile(options.clusterId);
   const receiptFolio = await generateSequentialFolio(
     tx,
@@ -205,17 +220,14 @@ export async function processPaymentInDb(
     issuerSnapshot.receiptPrefix || 'REC-S18-'
   );
 
-  const verificationHash = createHash('sha256')
-    .update(`${receiptFolio}:${invoice.id}:${options.amount}:${unit.id}:${options.adminId}`)
-    .digest('hex');
-
-  // Buscar titular residente de la vivienda si existe
+  // 2. Buscar titular residente asignado a la vivienda en este instante
   const [residentAssignment] = await tx
     .select({
       userId: userAssignments.userId,
       email: users.email,
       firstName: users.firstName,
       lastName: users.lastName,
+      phone: users.phone,
     })
     .from(userAssignments)
     .innerJoin(users, eq(users.id, userAssignments.userId))
@@ -227,9 +239,46 @@ export async function processPaymentInDb(
     )
     .limit(1);
 
+  let payerFullName = residentAssignment
+    ? `${residentAssignment.firstName} ${residentAssignment.lastName}`.trim()
+    : '';
+
+  const fallbackResident = await getFallbackResidentByUnit(unit.id, unit.unitNumber);
+  if (
+    (!payerFullName ||
+      /^residente\s+casa\s+\d+$/i.test(payerFullName) ||
+      payerFullName === 'Sin habitante registrado') &&
+    fallbackResident &&
+    fallbackResident.firstName &&
+    fallbackResident.firstName !== 'Sin habitante'
+  ) {
+    payerFullName = `${fallbackResident.firstName} ${fallbackResident.lastName}`.trim();
+  }
+
+  if (!payerFullName) {
+    payerFullName = 'Propietario / Residente Registrado';
+  }
+
+  // Snapshot inmutable del pagador
+  const payerSnapshot: PayerSnapshot = {
+    fullName: payerFullName,
+    unitNumber: unit.unitNumber,
+    unitId: unit.id,
+    userId: residentAssignment?.userId || fallbackResident?.residentId || null,
+    email: residentAssignment?.email || fallbackResident?.email || null,
+    phone: residentAssignment?.phone || fallbackResident?.phone || null,
+  };
+
+  // 3. Sellar criptográficamente todos los datos congelados del recibo con SHA-256
+  const verificationHash = createHash('sha256')
+    .update(
+      `${receiptFolio}:${invoice.id}:${options.amount}:${unit.id}:${options.adminId}:${payerSnapshot.fullName}:${payerSnapshot.unitNumber}:${issuerSnapshot.issuerName}:${issuerSnapshot.businessName || ''}:${issuerSnapshot.address || ''}:${issuerSnapshot.rfc || ''}`
+    )
+    .digest('hex');
+
   const concept = options.conceptOverride || invoice.concept;
 
-  // Insertar recibo formal inmutable en payment_receipts
+  // 4. Insertar recibo formal inmutable en payment_receipts
   await tx.insert(paymentReceipts).values({
     invoiceId: invoice.id,
     issuedByAdmin: options.adminId,
@@ -239,10 +288,11 @@ export async function processPaymentInDb(
     verificationHash,
     clusterId: options.clusterId,
     unitId: unit.id,
-    userId: residentAssignment?.userId || null,
+    userId: payerSnapshot.userId || null,
     paymentMethod: options.paymentMethod,
     concept,
     issuerSnapshot,
+    payerSnapshot,
   });
 
   // Recalcular saldo deudor y solvencia
@@ -279,11 +329,12 @@ export async function processPaymentInDb(
   });
 
   // Despachar comprobante de pago foliado por correo en segundo plano
-  if (residentAssignment?.email) {
+  const recipientEmail = payerSnapshot.email;
+  if (recipientEmail) {
     void sendPaymentReceiptEmail({
-      to: residentAssignment.email,
-      name: `${residentAssignment.firstName} ${residentAssignment.lastName}`.trim(),
-      unitAddress: unit.unitNumber,
+      to: recipientEmail,
+      name: payerSnapshot.fullName,
+      unitAddress: payerSnapshot.unitNumber,
       receiptFolio,
       amount: options.amount,
       paymentMethod: options.paymentMethod,

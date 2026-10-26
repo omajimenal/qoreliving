@@ -4,6 +4,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { jwtVerify } from 'jose';
 import { db } from '@/shared/db/client';
 import {
+  clusterBillingProfiles,
   clusters,
   developments,
   financialAuditLogs,
@@ -14,6 +15,7 @@ import {
   userAssignments,
   users,
 } from '@/shared/db/schema';
+import { getFallbackResidentByUnit } from '@/modules/residents/actions';
 import { getSessionSecretForAuth, isDevFallbackAllowed } from '@/shared/lib/cluster-context';
 import { PublicReceiptView, type ReceiptData } from '@/modules/finance/public-receipt-view';
 
@@ -67,6 +69,7 @@ export default async function ReciboFolioPage({
         development: developments,
         tenant: tenants,
         admin: users,
+        billingProfile: clusterBillingProfiles,
       })
       .from(paymentReceipts)
       .innerJoin(maintenanceInvoices, eq(maintenanceInvoices.id, paymentReceipts.invoiceId))
@@ -75,6 +78,7 @@ export default async function ReciboFolioPage({
       .innerJoin(developments, eq(developments.id, clusters.developmentId))
       .innerJoin(tenants, eq(tenants.id, developments.tenantId))
       .leftJoin(users, eq(users.id, paymentReceipts.issuedByAdmin))
+      .leftJoin(clusterBillingProfiles, eq(clusterBillingProfiles.clusterId, clusters.id))
       .where(eq(paymentReceipts.receiptFolio, folio))
       .limit(1);
 
@@ -133,18 +137,65 @@ export default async function ReciboFolioPage({
         .where(eq(financialAuditLogs.receiptFolio, folio))
         .limit(1);
 
-      // Consultar residente asignado a la vivienda
-      const [residentRow] = await db
-        .select({ user: users })
-        .from(userAssignments)
-        .innerJoin(users, eq(users.id, userAssignments.userId))
-        .where(
-          and(
-            eq(userAssignments.unitId, row.unit.id),
-            inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT'])
-          )
-        )
-        .limit(1);
+      // PRECEDENCIA ESTRICTA PARA INMUTABILIDAD CONTABLE:
+      const issuerSnap = (row.receipt.issuerSnapshot as any) || null;
+      const payerSnap = (row.receipt.payerSnapshot as any) || null;
+
+      // 1. Si existe snapshot del pagador congelado, se toma directamente sin sobreescribir con datos vivos
+      let resolvedResidentName = payerSnap?.fullName?.trim() || '';
+      let resolvedUnitNumber = payerSnap?.unitNumber || row.unit.unitNumber;
+
+      // 2. Si es un folio histórico sin snapshot del pagador, aplicar fallback relacional en vivo:
+      if (!resolvedResidentName) {
+        let residentUser: { firstName: string; lastName: string } | null = null;
+        if (row.receipt.userId) {
+          const [directUser] = await db
+            .select({ firstName: users.firstName, lastName: users.lastName })
+            .from(users)
+            .where(eq(users.id, row.receipt.userId))
+            .limit(1);
+          if (directUser) {
+            residentUser = directUser;
+          }
+        }
+
+        if (!residentUser) {
+          const [residentAssignment] = await db
+            .select({ user: users })
+            .from(userAssignments)
+            .innerJoin(users, eq(users.id, userAssignments.userId))
+            .where(
+              and(
+                eq(userAssignments.unitId, row.unit.id),
+                inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT'])
+              )
+            )
+            .limit(1);
+          if (residentAssignment) {
+            residentUser = residentAssignment.user;
+          }
+        }
+
+        resolvedResidentName = residentUser
+          ? `${residentUser.firstName} ${residentUser.lastName}`.trim()
+          : '';
+
+        const fallbackResident = await getFallbackResidentByUnit(row.unit.id, row.unit.unitNumber);
+        if (
+          (!resolvedResidentName ||
+            /^residente\s+casa\s+\d+$/i.test(resolvedResidentName) ||
+            resolvedResidentName === 'Sin habitante registrado') &&
+          fallbackResident &&
+          fallbackResident.firstName &&
+          fallbackResident.firstName !== 'Sin habitante'
+        ) {
+          resolvedResidentName = `${fallbackResident.firstName} ${fallbackResident.lastName}`.trim();
+        }
+
+        if (!resolvedResidentName) {
+          resolvedResidentName = 'Propietario / Residente Registrado';
+        }
+      }
 
       const issuedDate = auditRow?.createdAt
         ? new Date(auditRow.createdAt).toLocaleDateString('es-MX', {
@@ -158,7 +209,38 @@ export default async function ReciboFolioPage({
             day: 'numeric',
           });
 
-      const snapshot = (row.receipt.issuerSnapshot as any) || {};
+      // PRECEDENCIA ESTRICTA DEL EMISOR:
+      // 1. Datos inmutables congelados en issuerSnapshot
+      // 2. Fallback secundario a perfil de facturación en vivo o datos del clúster/desarrollo
+      const businessName =
+        issuerSnap?.businessName ||
+        row.tenant.legalName ||
+        row.tenant.tradeName ||
+        'SADASI S.A. de C.V.';
+      const rfc =
+        issuerSnap?.rfc ||
+        row.tenant.taxId ||
+        'SAD850101XYZ';
+      const issuerName =
+        issuerSnap?.issuerName ||
+        row.billingProfile?.issuerName ||
+        `Administración ${row.cluster.name}`;
+      const adminName =
+        issuerSnap?.managerName ||
+        row.billingProfile?.managerName ||
+        (row.admin ? `${row.admin.firstName} ${row.admin.lastName}` : 'Administración Condominal QoreLiving');
+      const contactEmail =
+        issuerSnap?.email ||
+        row.billingProfile?.email ||
+        'administracion@senderos18.com';
+      const contactPhone =
+        issuerSnap?.phone ||
+        row.billingProfile?.phone ||
+        '55 8765 4321';
+      const issuerAddress =
+        issuerSnap?.address ||
+        row.billingProfile?.address ||
+        `${row.development.name}, ${row.development.locationCity}, ${row.development.locationState}`;
 
       receiptData = {
         receiptFolio: row.receipt.receiptFolio,
@@ -169,7 +251,7 @@ export default async function ReciboFolioPage({
         paymentMethod: row.receipt.paymentMethod || auditRow?.paymentMethod || 'TRANSFERENCIA',
         referenceFolio: auditRow?.referenceFolio || null,
         issuedAt: issuedDate,
-        unitNumber: row.unit.unitNumber,
+        unitNumber: resolvedUnitNumber,
         clusterName: row.cluster.name,
         developmentName: row.development.name,
         locationCity: row.development.locationCity,
@@ -177,18 +259,14 @@ export default async function ReciboFolioPage({
         tenantTradeName: row.tenant.tradeName,
         tenantLegalName: row.tenant.legalName,
         tenantTaxId: row.tenant.taxId,
-        adminName:
-          snapshot.managerName ||
-          (row.admin ? `${row.admin.firstName} ${row.admin.lastName}` : 'Administración Condominal QoreLiving'),
-        residentName: residentRow
-          ? `${residentRow.user.firstName} ${residentRow.user.lastName}`
-          : 'Propietario / Residente Registrado',
-        issuerName: snapshot.issuerName || `Administración ${row.cluster.name}`,
-        contactEmail: snapshot.email || 'administracion@senderos18.com',
-        contactPhone: snapshot.phone || '55 8765 4321',
-        issuerAddress:
-          snapshot.address ||
-          `${row.development.name}, ${row.development.locationCity}, ${row.development.locationState}`,
+        businessName,
+        rfc,
+        adminName,
+        residentName: resolvedResidentName,
+        issuerName,
+        contactEmail,
+        contactPhone,
+        issuerAddress,
       };
     }
   } catch (error) {
@@ -219,8 +297,14 @@ export default async function ReciboFolioPage({
         tenantTradeName: 'SADASI',
         tenantLegalName: 'SADASI S.A. de C.V.',
         tenantTaxId: 'SAD850101XYZ',
+        businessName: 'SADASI S.A. de C.V.',
+        rfc: 'SAD850101XYZ',
         adminName: 'Administración Senderos Mz 18 Lt 1',
-        residentName: 'Residente Casa 01',
+        residentName: 'Juan Carlos Pérez Morales',
+        issuerName: 'Administración Senderos Mz 18 Lt 1',
+        contactEmail: 'administracion@senderos18.com',
+        contactPhone: '55 8765 4321',
+        issuerAddress: 'Bosques de Chapultepec Mz 18 Lt 1, Los Héroes Tecámac, Estado de México',
       };
     }
   }

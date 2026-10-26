@@ -68,11 +68,22 @@ export const maintenanceInvoices = pgTable('maintenance_invoices', { id: uuid('i
 export const paymentProofs = pgTable('payment_proofs', { id: uuid('id').defaultRandom().primaryKey(), invoiceId: uuid('invoice_id').notNull().references(() => maintenanceInvoices.id, { onDelete: 'cascade' }), uploadedBy: uuid('uploaded_by').notNull().references(() => users.id), amountReported: numeric('amount_reported', { precision: 12, scale: 2 }).notNull(), referenceFolio: text('reference_folio'), proofFileUrl: text('proof_file_url').notNull(), status: proofStatus('status').notNull().default('PENDING_REVIEW'), adminNotes: text('admin_notes') }, (t) => [index('proofs_invoice_idx').on(t.invoiceId)]);
 export type IssuerSnapshot = {
   issuerName: string;
+  businessName?: string;
   managerName?: string;
   email?: string;
   phone?: string;
   address?: string;
+  rfc?: string;
   receiptPrefix?: string;
+};
+
+export type PayerSnapshot = {
+  fullName: string;
+  unitNumber: string;
+  unitId?: string;
+  userId?: string;
+  email?: string;
+  phone?: string;
 };
 
 export const clusterBillingProfiles = pgTable(
@@ -110,6 +121,7 @@ export const paymentReceipts = pgTable(
     paymentMethod: text('payment_method').default('TRANSFERENCIA'),
     concept: text('concept'),
     issuerSnapshot: jsonb('issuer_snapshot').$type<IssuerSnapshot>(),
+    payerSnapshot: jsonb('payer_snapshot').$type<PayerSnapshot>(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
   },
   (t) => [

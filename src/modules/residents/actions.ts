@@ -1103,3 +1103,14 @@ export async function updateClusterSettings(
 
   return { ok: true, message: 'Parámetros y perfil de facturación actualizados correctamente.' };
 }
+
+export async function getFallbackResidentByUnit(
+  unitId: string,
+  unitNumber?: string
+): Promise<ResidentItem | null> {
+  const normalizedNum = unitNumber?.trim().toLowerCase();
+  const match = inMemoryFallbackResidents.find(
+    (r) => r.unitId === unitId || (normalizedNum ? r.unitNumber.toLowerCase() === normalizedNum : false)
+  );
+  return match || null;
+}
