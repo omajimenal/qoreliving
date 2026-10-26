@@ -78,7 +78,8 @@ export function ResidentBookingForm({
     } catch (err: any) {
       console.error('Error al enviar reservación:', err);
       setErrorMessage(
-        'Ya existe una reservación registrada para este horario o tu solicitud ya fue enviada previamente.'
+        err?.message ||
+          'Ya existe una reservación registrada para este horario o tu solicitud ya fue enviada previamente.'
       );
     } finally {
       setIsSubmitting(false);

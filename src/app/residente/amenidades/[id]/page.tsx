@@ -1,12 +1,12 @@
 import { eq } from 'drizzle-orm';
 import Link from 'next/link';
-import { ArrowLeft, CalendarDays, Clock, Users } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Clock, Coins, Scale, ShieldCheck, Users } from 'lucide-react';
 import { db } from '@/shared/db/client';
 import { units } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
 import { getAmenityDetails, getBookedDatesForAmenity } from '@/modules/amenities/actions';
 import { ResidentBookingForm } from '@/modules/amenities/resident-booking-form';
-import type { AmenityRulesConfig } from '@/shared/types/core';
+import { defaultBookingPolicies, type AmenityRulesConfig, type BookingPolicies } from '@/shared/types/core';
 
 export const dynamic = 'force-dynamic';
 const dayNames = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -61,8 +61,11 @@ export default async function AmenityDetailsPage({ params }: { params: { id: str
     }
   }
 
-  const blocked =
+  const policies = (amenity.bookingPolicies as BookingPolicies | null) ?? defaultBookingPolicies;
+  const requiresSolvency = policies.requirements?.requireSolvency ?? true;
+  const isDelinquent =
     !unit[0] || unit[0].solvencyStatus === 'DELINQUENT' || Number(unit[0].currentBalance) > 0;
+  const blocked = requiresSolvency && isDelinquent;
   const today = new Date().toISOString().slice(0, 10);
   const todayDate = new Date(`${today}T00:00:00.000Z`);
 
@@ -170,6 +173,53 @@ export default async function AmenityDetailsPage({ params }: { params: { id: str
           {blocked && (
             <div className="mt-7 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-700">
               Para apartar amenidades debes encontrarte al corriente con tus cuotas de mantenimiento.
+            </div>
+          )}
+
+          {/* POLÍTICAS DE RESERVA Y ASIGNACIÓN EQUITATIVA */}
+          {(policies.bookingWindow?.enabled ||
+            policies.fairUsage?.maxPerMonth ||
+            policies.fairUsage?.maxPerYear ||
+            policies.fairUsage?.cooldownMonths ||
+            policies.requirements?.depositRequired ||
+            Number(policies.requirements?.rentalFee ?? 0) > 0) && (
+            <div className="mt-6 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50/50 via-slate-50/50 to-white p-4 text-xs text-slate-700">
+              <div className="flex items-center gap-2 font-bold text-slate-900 mb-2.5">
+                <Scale className="h-4 w-4 text-blue-600" />
+                <span>Políticas de Reserva y Uso Equitativo</span>
+              </div>
+              <div className="flex flex-wrap gap-2 text-[11px]">
+                {policies.bookingWindow?.enabled && (
+                  <span className="rounded-lg border border-blue-200 bg-blue-50/90 px-2.5 py-1 text-blue-800 font-medium">
+                    🗓️ Convocatoria: Abre el día {policies.bookingWindow.openDayOfMonth} a las {policies.bookingWindow.openTime} hrs ({policies.bookingWindow.targetMonth === 'NEXT_MONTH' ? 'mes anterior' : 'mes en curso'})
+                  </span>
+                )}
+                {policies.fairUsage?.maxPerMonth !== null && policies.fairUsage?.maxPerMonth !== undefined && (
+                  <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-slate-700 font-medium">
+                    ⚖️ Máx. {policies.fairUsage.maxPerMonth} evento(s) al mes por casa
+                  </span>
+                )}
+                {policies.fairUsage?.maxPerYear !== null && policies.fairUsage?.maxPerYear !== undefined && (
+                  <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-slate-700 font-medium">
+                    📅 Máx. {policies.fairUsage.maxPerYear} evento(s) al año
+                  </span>
+                )}
+                {policies.fairUsage?.cooldownMonths !== null && policies.fairUsage?.cooldownMonths !== undefined && (
+                  <span className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-amber-800 font-medium">
+                    ⏳ Enfriamiento: {policies.fairUsage.cooldownMonths} mes(es) entre reservaciones
+                  </span>
+                )}
+                {policies.requirements?.depositRequired && (
+                  <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-800 font-medium">
+                    🛡️ Depósito en garantía: ${Number(policies.requirements.depositAmount).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                  </span>
+                )}
+                {Number(policies.requirements?.rentalFee ?? 0) > 0 && (
+                  <span className="rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1 text-purple-800 font-medium">
+                    💳 Cuota de recuperación: ${Number(policies.requirements.rentalFee).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                  </span>
+                )}
+              </div>
             </div>
           )}
 

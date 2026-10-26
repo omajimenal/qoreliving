@@ -14,6 +14,49 @@ export const scheduleRulesSchema = z.object({ booking_mode: z.enum(['OPEN', 'APP
 export const amenityRulesConfigSchema = z.object({ booking_mode: z.enum(['day', 'slot']).optional(), window_mode: z.enum(['OPEN_ALWAYS', 'SPECIFIC_DAY_PRIOR_MONTH', 'ROLLING_DAYS']), open_day_of_prior_month: z.number().int().min(1).max(31).optional(), rolling_days_advance: z.number().int().positive().optional(), available_days: z.array(z.number().int().min(1).max(7)).min(1), max_active_bookings: z.number().int().positive().default(1), is_full_day: z.boolean().default(false), open_time: z.string().regex(/^\d{2}:\d{2}$/).optional(), close_time: z.string().regex(/^\d{2}:\d{2}$/).optional(), description: z.string().trim().max(2000).optional() }).strict().superRefine((value, ctx) => { if (value.window_mode === 'SPECIFIC_DAY_PRIOR_MONTH' && value.open_day_of_prior_month === undefined) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['open_day_of_prior_month'], message: 'Required for SPECIFIC_DAY_PRIOR_MONTH' }); if (value.window_mode === 'ROLLING_DAYS' && value.rolling_days_advance === undefined) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['rolling_days_advance'], message: 'Required for ROLLING_DAYS' }); });
 export type AmenityRulesConfig = z.infer<typeof amenityRulesConfigSchema>;
 
+export const bookingPoliciesSchema = z.object({
+  bookingWindow: z.object({
+    enabled: z.boolean().default(false),
+    openDayOfMonth: z.number().int().min(1).max(31).default(20),
+    openTime: z.string().regex(/^\d{2}:\d{2}$/).default('09:00'),
+    targetMonth: z.enum(['NEXT_MONTH', 'CURRENT_MONTH']).default('NEXT_MONTH'),
+  }),
+  fairUsage: z.object({
+    maxPerMonth: z.number().int().positive().nullable().default(null),
+    maxPerYear: z.number().int().positive().nullable().default(null),
+    cooldownMonths: z.number().int().nonnegative().nullable().default(null),
+  }),
+  requirements: z.object({
+    requireSolvency: z.boolean().default(true),
+    depositRequired: z.boolean().default(false),
+    depositAmount: z.number().nonnegative().default(0),
+    rentalFee: z.number().nonnegative().default(0),
+  }),
+  holdDurationMinutes: z.number().int().positive().default(5),
+});
+export type BookingPolicies = z.infer<typeof bookingPoliciesSchema>;
+
+export const defaultBookingPolicies: BookingPolicies = {
+  bookingWindow: {
+    enabled: false,
+    openDayOfMonth: 20,
+    openTime: '09:00',
+    targetMonth: 'NEXT_MONTH',
+  },
+  fairUsage: {
+    maxPerMonth: 1,
+    maxPerYear: 3,
+    cooldownMonths: 1,
+  },
+  requirements: {
+    requireSolvency: true,
+    depositRequired: false,
+    depositAmount: 0,
+    rentalFee: 0,
+  },
+  holdDurationMinutes: 5,
+};
+
 export const tenantSchema = z.object({ id: uuid, trade_name: nonEmpty, legal_name: nonEmpty, tax_id: z.string().trim().regex(/^[A-Z&Ñ]{3,4}\d{6}[A-Z0-9]{3}$/i), is_active: z.boolean(), created_at: isoDateTime }).strict();
 export type Tenant = z.infer<typeof tenantSchema>;
 export const developmentSchema = z.object({ id: uuid, tenant_id: uuid, name: nonEmpty, location_city: nonEmpty, location_state: nonEmpty }).strict();
@@ -30,7 +73,7 @@ export const maintenanceInvoiceSchema = z.object({ id: uuid, unit_id: uuid, conc
 export type MaintenanceInvoice = z.infer<typeof maintenanceInvoiceSchema>;
 export const paymentReceiptSchema = z.object({ id: uuid, invoice_id: uuid, issued_by_admin: uuid, receipt_folio: z.string().regex(/^REC-[A-Z0-9-]+-\d{4}-\d+$/), amount_paid: money, pdf_url: z.string().url().nullable(), verification_hash: nonEmpty }).strict();
 export type PaymentReceipt = z.infer<typeof paymentReceiptSchema>;
-export const amenitySchema = z.object({ id: uuid, cluster_id: uuid, name: nonEmpty, category: nonEmpty, description: z.string().nullable(), capacity: z.number().int().positive(), requires_approval: z.boolean(), is_active: z.boolean(), rules_config: amenityRulesConfigSchema }).strict();
+export const amenitySchema = z.object({ id: uuid, cluster_id: uuid, name: nonEmpty, category: nonEmpty, description: z.string().nullable(), capacity: z.number().int().positive(), requires_approval: z.boolean(), is_active: z.boolean(), rules_config: amenityRulesConfigSchema, booking_policies: bookingPoliciesSchema.optional().nullable() }).strict();
 export type Amenity = z.infer<typeof amenitySchema>;
 export const amenityBookingSchema = z.object({ id: uuid, amenity_id: uuid, unit_id: uuid, reserved_by: uuid, booking_date: isoDate, start_time: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/), end_time: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/), guests_count: z.number().int().nonnegative(), notes: z.string().nullable(), deposit_status: z.enum(['NOT_REQUIRED', 'PENDING', 'PAID', 'REFUNDED']), status: z.enum(['PENDING', 'PENDING_APPROVAL', 'CONFIRMED', 'REJECTED', 'CANCELLED', 'COMPLETED']) }).strict();
 export type AmenityBooking = z.infer<typeof amenityBookingSchema>;

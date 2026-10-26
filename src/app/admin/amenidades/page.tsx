@@ -1,6 +1,6 @@
 import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
-import { Calendar, CheckCircle2, Clock, History, Home, QrCode, Settings2, Sparkles, User, XCircle } from 'lucide-react';
+import { Calendar, CheckCircle2, Clock, Coins, History, Home, QrCode, Scale, Settings2, ShieldCheck, Sparkles, Timer, User, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,7 +17,7 @@ import { getClusterUnitsWithResidents } from '@/modules/residents/actions';
 import { AmenitiesCalendar } from '@/modules/amenities/amenities-calendar';
 import { AdminBookingModal } from '@/modules/amenities/admin-booking-modal';
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
-import type { AmenityRulesConfig } from '@/shared/types/core';
+import { defaultBookingPolicies, type AmenityRulesConfig, type BookingPolicies } from '@/shared/types/core';
 
 export const dynamic = 'force-dynamic';
 
@@ -109,11 +109,39 @@ export default async function AdminAmenitiesPage() {
       close_time: String(formData.get('closeTime') ?? '') || undefined,
       description: String(formData.get('description') ?? '') || undefined,
     };
+
+    const windowEnabled = formData.get('policyWindowEnabled') === 'on';
+    const maxPerMonthRaw = formData.get('policyMaxPerMonth');
+    const maxPerYearRaw = formData.get('policyMaxPerYear');
+    const cooldownMonthsRaw = formData.get('policyCooldownMonths');
+
+    const policies: BookingPolicies = {
+      bookingWindow: {
+        enabled: windowEnabled,
+        openDayOfMonth: Number(formData.get('policyOpenDayOfMonth') ?? 20) || 20,
+        openTime: String(formData.get('policyOpenTime') ?? '09:00') || '09:00',
+        targetMonth: (String(formData.get('policyTargetMonth') ?? 'NEXT_MONTH')) as 'NEXT_MONTH' | 'CURRENT_MONTH',
+      },
+      fairUsage: {
+        maxPerMonth: maxPerMonthRaw && String(maxPerMonthRaw).trim() !== '' ? Number(maxPerMonthRaw) : null,
+        maxPerYear: maxPerYearRaw && String(maxPerYearRaw).trim() !== '' ? Number(maxPerYearRaw) : null,
+        cooldownMonths: cooldownMonthsRaw && String(cooldownMonthsRaw).trim() !== '' ? Number(cooldownMonthsRaw) : null,
+      },
+      requirements: {
+        requireSolvency: formData.get('policyRequireSolvency') === 'on',
+        depositRequired: formData.get('policyDepositRequired') === 'on',
+        depositAmount: Number(formData.get('policyDepositAmount') ?? 0) || 0,
+        rentalFee: Number(formData.get('policyRentalFee') ?? 0) || 0,
+      },
+      holdDurationMinutes: Number(formData.get('policyHoldDurationMinutes') ?? 5) || 5,
+    };
+
     const result = await updateAmenityRules(
       String(formData.get('amenityId')),
       rules,
       Number(formData.get('capacity')),
-      formData.get('requiresApproval') === 'on'
+      formData.get('requiresApproval') === 'on',
+      policies
     );
     if (!result.ok) throw new Error(result.message);
     revalidatePath('/admin/amenidades');
@@ -425,6 +453,7 @@ export default async function AdminAmenitiesPage() {
         <TabsContent value="configuracion" className="space-y-5">
           {amenities.map((amenity) => {
             const availableDays = getAvailableDays(amenity);
+            const policies = (amenity.bookingPolicies as BookingPolicies | null) ?? defaultBookingPolicies;
             return (
               <Card key={amenity.id} className="rounded-3xl border-slate-200/80 bg-white p-6 shadow-sm">
                 <form action={saveRules} className="space-y-4">
@@ -538,12 +567,197 @@ export default async function AdminAmenitiesPage() {
                     </div>
                   </div>
 
+                  {/* MOTOR DE POLÍTICAS DE RESERVA Y ASIGNACIÓN EQUITATIVA */}
+                  <div className="rounded-2xl border border-blue-100 bg-gradient-to-b from-blue-50/40 to-white p-5 space-y-4">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
+                        <Scale className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-900">Políticas de Convocatoria y Asignación Equitativa</h4>
+                        <p className="text-xs text-slate-500">Reglas dinámicas para evitar acaparamiento y asegurar disponibilidad justa.</p>
+                      </div>
+                    </div>
+
+                    {/* 1. Convocatoria Programada */}
+                    <div className="rounded-xl border border-slate-200/70 bg-white p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <label className="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            name="policyWindowEnabled"
+                            defaultChecked={policies.bookingWindow?.enabled ?? false}
+                            className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                          />
+                          <span>Activar Convocatoria Programada (Booking Window)</span>
+                        </label>
+                        <Badge variant="outline" className="border-blue-200 bg-blue-50 text-[10px] text-blue-700 font-semibold">
+                          {policies.bookingWindow?.enabled ? 'Convocatoria Activa' : 'Sin Convocatoria'}
+                        </Badge>
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-3 pt-1">
+                        <label className="text-xs font-semibold text-slate-700">
+                          Mes objetivo de reserva
+                          <select
+                            name="policyTargetMonth"
+                            defaultValue={policies.bookingWindow?.targetMonth ?? 'NEXT_MONTH'}
+                            className="mt-1 flex min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 outline-none focus:border-blue-500"
+                          >
+                            <option value="NEXT_MONTH">Mes siguiente (Abre en mes anterior)</option>
+                            <option value="CURRENT_MONTH">Mes en curso (Abre en mes activo)</option>
+                          </select>
+                        </label>
+
+                        <label className="text-xs font-semibold text-slate-700">
+                          Día de apertura del mes
+                          <input
+                            type="number"
+                            min="1"
+                            max="31"
+                            name="policyOpenDayOfMonth"
+                            defaultValue={policies.bookingWindow?.openDayOfMonth ?? 20}
+                            className="mt-1 flex min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 outline-none focus:border-blue-500"
+                          />
+                        </label>
+
+                        <label className="text-xs font-semibold text-slate-700">
+                          Hora de apertura
+                          <input
+                            type="time"
+                            name="policyOpenTime"
+                            defaultValue={policies.bookingWindow?.openTime ?? '09:00'}
+                            className="mt-1 flex min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 outline-none focus:border-blue-500"
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* 2. Asignación Equitativa (Fair Usage) */}
+                    <div className="rounded-xl border border-slate-200/70 bg-white p-4 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                        <h5 className="text-xs font-bold text-slate-800">Límites de Uso Justo (Fair Usage)</h5>
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <label className="text-xs font-semibold text-slate-700">
+                          Máx. eventos / mes por casa
+                          <input
+                            type="number"
+                            min="1"
+                            placeholder="Ilimitado"
+                            name="policyMaxPerMonth"
+                            defaultValue={policies.fairUsage?.maxPerMonth ?? ''}
+                            className="mt-1 flex min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 outline-none focus:border-blue-500"
+                          />
+                        </label>
+
+                        <label className="text-xs font-semibold text-slate-700">
+                          Máx. eventos / año por casa
+                          <input
+                            type="number"
+                            min="1"
+                            placeholder="Ilimitado"
+                            name="policyMaxPerYear"
+                            defaultValue={policies.fairUsage?.maxPerYear ?? ''}
+                            className="mt-1 flex min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 outline-none focus:border-blue-500"
+                          />
+                        </label>
+
+                        <label className="text-xs font-semibold text-slate-700">
+                          Meses de espera (Cooldown)
+                          <input
+                            type="number"
+                            min="0"
+                            placeholder="Sin espera"
+                            name="policyCooldownMonths"
+                            defaultValue={policies.fairUsage?.cooldownMonths ?? ''}
+                            className="mt-1 flex min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 outline-none focus:border-blue-500"
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* 3. Requisitos y Cuotas */}
+                    <div className="rounded-xl border border-slate-200/70 bg-white p-4 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Coins className="h-4 w-4 text-amber-600" />
+                        <h5 className="text-xs font-bold text-slate-800">Requisitos Financieros y Depósitos</h5>
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="flex flex-col justify-center">
+                          <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              name="policyRequireSolvency"
+                              defaultChecked={policies.requirements?.requireSolvency ?? true}
+                              className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                            />
+                            <span>Exigir solvencia (sin adeudos)</span>
+                          </label>
+                        </div>
+
+                        <div className="flex flex-col justify-center">
+                          <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              name="policyDepositRequired"
+                              defaultChecked={policies.requirements?.depositRequired ?? false}
+                              className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                            />
+                            <span>Requiere depósito en garantía</span>
+                          </label>
+                        </div>
+
+                        <label className="text-xs font-semibold text-slate-700">
+                          Monto depósito ($)
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            name="policyDepositAmount"
+                            defaultValue={policies.requirements?.depositAmount ?? 0}
+                            className="mt-1 flex min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 outline-none focus:border-blue-500"
+                          />
+                        </label>
+
+                        <label className="text-xs font-semibold text-slate-700">
+                          Cuota de renta ($)
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            name="policyRentalFee"
+                            defaultValue={policies.requirements?.rentalFee ?? 0}
+                            className="mt-1 flex min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 outline-none focus:border-blue-500"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="pt-1">
+                        <label className="text-xs font-semibold text-slate-700">
+                          Tiempo de gracia para confirmar (minutos)
+                          <input
+                            type="number"
+                            min="1"
+                            max="60"
+                            name="policyHoldDurationMinutes"
+                            defaultValue={policies.holdDurationMinutes ?? 5}
+                            className="mt-1 flex min-h-[44px] max-w-xs rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-800 outline-none focus:border-blue-500"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
                   <div className="pt-3 border-t border-slate-100 flex justify-end">
                     <Button
                       type="submit"
                       className="min-h-[44px] rounded-xl bg-slate-900 px-5 text-xs font-semibold text-white shadow-xs hover:bg-slate-800"
                     >
-                      Guardar Reglas de {amenity.name}
+                      Guardar Reglas y Políticas de {amenity.name}
                     </Button>
                   </div>
                 </form>

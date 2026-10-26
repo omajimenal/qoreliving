@@ -20,7 +20,13 @@ import { getCurrentClusterContext, getSessionSecretForAuth } from '@/shared/lib/
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
 import { checkScannerRateLimit } from '@/shared/lib/rate-limit';
 import { sanitizeClientError } from '@/shared/lib/errors';
-import { amenityRulesConfigSchema, type AmenityRulesConfig } from '@/shared/types/core';
+import {
+  amenityRulesConfigSchema,
+  bookingPoliciesSchema,
+  defaultBookingPolicies,
+  type AmenityRulesConfig,
+  type BookingPolicies,
+} from '@/shared/types/core';
 import { validateBookingEligibility } from './rules';
 
 const timeSchema = z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/);
@@ -39,9 +45,9 @@ export type AmenityActionResult =
 
 
 const fallbackAmenities = [
-  { id: '10000000-0000-4000-8000-000000000031', clusterId: '10000000-0000-4000-8000-000000000003', name: 'Casa Club', category: 'CLUBHOUSE' as const, description: 'Espacio comunitario para reuniones y eventos.', capacity: '50', requiresApproval: true, isActive: true, rulesConfig: { booking_mode: 'day' as const, window_mode: 'SPECIFIC_DAY_PRIOR_MONTH' as const, open_day_of_prior_month: 20, available_days: [6, 7], max_active_bookings: 1, is_full_day: true, open_time: '10:00', close_time: '22:00' } },
-  { id: '10000000-0000-4000-8000-000000000032', clusterId: '10000000-0000-4000-8000-000000000003', name: 'Asadores', category: 'GRILL' as const, description: 'Área de asadores disponible para convivencias.', capacity: '20', requiresApproval: true, isActive: true, rulesConfig: { booking_mode: 'slot' as const, window_mode: 'ROLLING_DAYS' as const, rolling_days_advance: 15, available_days: [5, 6, 7], max_active_bookings: 1, is_full_day: false, open_time: '09:00', close_time: '18:00' } },
-  { id: '10000000-0000-4000-8000-000000000033', clusterId: '10000000-0000-4000-8000-000000000003', name: 'Alberca', category: 'POOL' as const, description: 'Alberca común con acceso sujeto a solvencia.', capacity: '40', requiresApproval: false, isActive: true, rulesConfig: { booking_mode: 'slot' as const, window_mode: 'OPEN_ALWAYS' as const, available_days: [1, 2, 3, 4, 5, 6, 7], max_active_bookings: 1, is_full_day: false, open_time: '08:00', close_time: '20:00' } }
+  { id: '10000000-0000-4000-8000-000000000031', clusterId: '10000000-0000-4000-8000-000000000003', name: 'Casa Club', category: 'CLUBHOUSE' as const, description: 'Espacio comunitario para reuniones y eventos.', capacity: '50', requiresApproval: true, isActive: true, rulesConfig: { booking_mode: 'day' as const, window_mode: 'SPECIFIC_DAY_PRIOR_MONTH' as const, open_day_of_prior_month: 20, available_days: [6, 7], max_active_bookings: 1, is_full_day: true, open_time: '10:00', close_time: '22:00' }, bookingPolicies: defaultBookingPolicies },
+  { id: '10000000-0000-4000-8000-000000000032', clusterId: '10000000-0000-4000-8000-000000000003', name: 'Asadores', category: 'GRILL' as const, description: 'Área de asadores disponible para convivencias.', capacity: '20', requiresApproval: true, isActive: true, rulesConfig: { booking_mode: 'slot' as const, window_mode: 'ROLLING_DAYS' as const, rolling_days_advance: 15, available_days: [5, 6, 7], max_active_bookings: 1, is_full_day: false, open_time: '09:00', close_time: '18:00' }, bookingPolicies: defaultBookingPolicies },
+  { id: '10000000-0000-4000-8000-000000000033', clusterId: '10000000-0000-4000-8000-000000000003', name: 'Alberca', category: 'POOL' as const, description: 'Alberca común con acceso sujeto a solvencia.', capacity: '40', requiresApproval: false, isActive: true, rulesConfig: { booking_mode: 'slot' as const, window_mode: 'OPEN_ALWAYS' as const, available_days: [1, 2, 3, 4, 5, 6, 7], max_active_bookings: 1, is_full_day: false, open_time: '08:00', close_time: '20:00' }, bookingPolicies: defaultBookingPolicies }
 ];
 
 export async function getAmenitiesForCluster(clusterId: string, allowDevFallback = false) {
@@ -198,7 +204,7 @@ export async function requestBooking(input: {
           endTime,
           guestsCount: '1',
           notes: parsed.data.notes?.trim() || null,
-          depositStatus: 'NOT_REQUIRED',
+          depositStatus: eligibility.policies.requirements.depositRequired ? 'PENDING' : 'NOT_REQUIRED',
           status,
         })
         .returning({ id: amenityBookings.id });
@@ -285,21 +291,108 @@ export async function createReservation(
     return {
       success: false,
       error:
+        error?.message ||
         'Ya existe una reservación registrada para este horario o tu solicitud ya fue enviada previamente.',
     };
   }
 }
 
 
-export async function updateAmenityRules(amenityId: string, rulesConfig: AmenityRulesConfig, capacity?: number, requiresApproval?: boolean): Promise<AmenityActionResult> {
+export async function getAmenityPolicies(amenityId: string): Promise<BookingPolicies> {
+  const context = await getCurrentClusterContext();
+  try {
+    const [amenity] = await db
+      .select({ bookingPolicies: amenities.bookingPolicies })
+      .from(amenities)
+      .where(and(eq(amenities.id, amenityId), eq(amenities.clusterId, context.clusterId)))
+      .limit(1);
+
+    if (amenity?.bookingPolicies) {
+      const parsed = bookingPoliciesSchema.safeParse(amenity.bookingPolicies);
+      if (parsed.success) return parsed.data;
+    }
+  } catch (err) {
+    console.warn('Error al consultar políticas de amenidad:', err);
+  }
+  return defaultBookingPolicies;
+}
+
+export async function updateAmenityPoliciesAction(
+  amenityId: string,
+  policies: BookingPolicies
+): Promise<AmenityActionResult> {
+  try {
+    const context = await requireFinanceAdminContext();
+    const parsed = bookingPoliciesSchema.safeParse(policies);
+    if (!parsed.success) {
+      return {
+        ok: false,
+        message: parsed.error.issues[0]?.message ?? 'Configuración de políticas inválida.',
+      };
+    }
+
+    const [updated] = await db
+      .update(amenities)
+      .set({ bookingPolicies: parsed.data })
+      .where(and(eq(amenities.id, amenityId), eq(amenities.clusterId, context.clusterId)))
+      .returning({ id: amenities.id });
+
+    if (!updated) return { ok: false, message: 'Amenidad no encontrada.' };
+
+    revalidatePath('/admin/amenidades');
+    revalidatePath('/residente/amenidades');
+    revalidatePath(`/residente/amenidades/${amenityId}`);
+
+    return { ok: true, message: 'Políticas de reserva actualizadas correctamente.' };
+  } catch (error) {
+    return { ok: false, message: sanitizeClientError(error, 'No fue posible actualizar las políticas.') };
+  }
+}
+
+export async function updateAmenityRules(
+  amenityId: string,
+  rulesConfig: AmenityRulesConfig,
+  capacity?: number,
+  requiresApproval?: boolean,
+  bookingPolicies?: BookingPolicies
+): Promise<AmenityActionResult> {
   try {
     const context = await requireFinanceAdminContext();
     const parsed = amenityRulesConfigSchema.safeParse(rulesConfig);
     if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? 'Configuración de reglas inválida.' };
     if (capacity !== undefined && (!Number.isInteger(capacity) || capacity < 1)) return { ok: false, message: 'El aforo debe ser un entero positivo.' };
-    const [updated] = await db.update(amenities).set({ rulesConfig: parsed.data, capacity: capacity === undefined ? undefined : String(capacity), requiresApproval }).where(and(eq(amenities.id, amenityId), eq(amenities.clusterId, context.clusterId))).returning({ id: amenities.id });
+
+    let validatedPolicies: BookingPolicies | undefined = undefined;
+    if (bookingPolicies) {
+      const parsedPolicies = bookingPoliciesSchema.safeParse(bookingPolicies);
+      if (!parsedPolicies.success) {
+        return { ok: false, message: parsedPolicies.error.issues[0]?.message ?? 'Configuración de políticas inválida.' };
+      }
+      validatedPolicies = parsedPolicies.data;
+    }
+
+    const updatePayload: Record<string, any> = {
+      rulesConfig: parsed.data,
+      capacity: capacity === undefined ? undefined : String(capacity),
+      requiresApproval,
+    };
+    if (validatedPolicies) {
+      updatePayload.bookingPolicies = validatedPolicies;
+    }
+
+    const [updated] = await db
+      .update(amenities)
+      .set(updatePayload)
+      .where(and(eq(amenities.id, amenityId), eq(amenities.clusterId, context.clusterId)))
+      .returning({ id: amenities.id });
+
     if (!updated) return { ok: false, message: 'Amenidad no encontrada.' };
-    return { ok: true, message: 'Reglas de amenidad actualizadas.' };
+
+    revalidatePath('/admin/amenidades');
+    revalidatePath('/residente/amenidades');
+    revalidatePath(`/residente/amenidades/${amenityId}`);
+
+    return { ok: true, message: 'Reglas y políticas de amenidad actualizadas.' };
   } catch (error) { return { ok: false, message: sanitizeClientError(error, 'No fue posible actualizar las reglas.') }; }
 }
 
