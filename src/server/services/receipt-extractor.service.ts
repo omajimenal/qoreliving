@@ -37,18 +37,17 @@ export class ReceiptExtractionError extends Error {
 }
 
 /**
- * Modelos activos en Google AI Studio (`gemini-flash-latest` primario, con failover rápido
- * a `gemini-flash-lite-latest` y `gemini-3.5-flash` dentro del mismo presupuesto de 11s).
- * Nota: Se ignoran alias retirados (`gemini-2.5-flash`, `gemini-2.0-flash`, `gemini-1.5-flash`)
- * que puedan haber quedado en variables de entorno antiguas y que devuelven HTTP 404.
+ * Modelos activos en Google AI Studio (`gemini-3.1-flash-lite` responde en ~3s con `thinkingLevel: "MINIMAL"`,
+ * seguido de `gemini-flash-latest` y `gemini-3.5-flash-lite`).
+ * Nota: Se ignoran alias retirados (`gemini-2.5-flash`, `gemini-2.0-flash`, `gemini-1.5-flash`).
  */
 const ACTIVE_MODELS = [
+  'gemini-3.1-flash-lite',
   'gemini-flash-latest',
-  'gemini-flash-lite-latest',
-  'gemini-3.5-flash',
+  'gemini-3.5-flash-lite',
 ] as const;
 const RETIRED_MODELS = new Set(['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']);
-const REQUEST_TIMEOUT_MS = 11_000;
+const REQUEST_TIMEOUT_MS = 15_000;
 
 const nullableText = z
   .string()
@@ -81,10 +80,10 @@ const EXTRACTION_PROMPT = `Eres un clasificador y extractor de datos de comproba
 Analiza el documento adjunto y devuelve ÚNICAMENTE un JSON con estos campos:
 - is_valid_receipt: booleano (true si la imagen contiene un comprobante de transferencia SPEI, depósito bancario, recibo o ticket de pago; false si es cualquier otra imagen ajena, como una foto personal, paisaje, objeto, captura de pantalla no bancaria o documento no relacionado con un pago).
 - rejection_reason: texto breve indicando por qué no es un comprobante válido cuando is_valid_receipt es false (o null si is_valid_receipt es true).
-- tracking_key: clave de rastreo SPEI, folio o número de autorización de la operación.
+- tracking_key: clave de rastreo SPEI, Folio (ej. Folio Inbursa, Folio de operación), referencia numérica o número de autorización de la transferencia.
 - amount: monto transferido como número (sin símbolo de moneda ni separadores de miles).
-- date: fecha de la transferencia en formato YYYY-MM-DD.
-- bank: nombre del banco emisor (el que envía el dinero).
+- date: fecha de la transferencia convertida a formato YYYY-MM-DD (ej. "15 oct 2026" -> "2026-10-15").
+- bank: nombre del banco emisor o de la app bancaria (ej. Inbursa, BBVA, Banorte, Santander, Citibanamex, Nu, STP, HSBC, Scotiabank, Azteca).
 - sender_name: nombre del titular que envía la transferencia, si es visible.
 Reglas:
 - Si la imagen NO es un comprobante de pago, establece is_valid_receipt en false, explica en rejection_reason y pon los demás campos en null.
@@ -135,29 +134,17 @@ export async function extractReceiptData(
   }
 
   const envModel = process.env.GEMINI_MODEL?.trim();
-  const preferredModel = envModel && !RETIRED_MODELS.has(envModel) ? envModel : null;
+  const preferredModel =
+    envModel && !RETIRED_MODELS.has(envModel) && envModel !== 'gemini-flash-latest'
+      ? envModel
+      : null;
   const candidateModels = preferredModel
     ? [preferredModel, ...ACTIVE_MODELS.filter((m) => m !== preferredModel)]
     : [...ACTIVE_MODELS];
 
   const base64Data = fileBuffer.toString('base64');
-  const requestBody = JSON.stringify({
-    contents: [
-      {
-        parts: [
-          { text: EXTRACTION_PROMPT },
-          { inlineData: { mimeType, data: base64Data } },
-        ],
-      },
-    ],
-    generationConfig: {
-      temperature: 0,
-      responseMimeType: 'application/json',
-      responseSchema: RESPONSE_JSON_SCHEMA,
-    },
-  });
 
-  // Un único AbortController global de 11 segundos para todo el proceso de extracción
+  // Un único AbortController global de 15 segundos para todo el proceso de extracción
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
@@ -167,6 +154,24 @@ export async function extractReceiptData(
   try {
     for (const model of candidateModels) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      const supportsThinkingLevel = model.startsWith('gemini-3');
+      const requestBody = JSON.stringify({
+        contents: [
+          {
+            parts: [
+              { text: EXTRACTION_PROMPT },
+              { inlineData: { mimeType, data: base64Data } },
+            ],
+          },
+        ],
+        generationConfig: {
+          temperature: 0,
+          responseMimeType: 'application/json',
+          responseSchema: RESPONSE_JSON_SCHEMA,
+          ...(supportsThinkingLevel ? { thinkingConfig: { thinkingLevel: 'MINIMAL' } } : {}),
+        },
+      });
+
       const startedAt = Date.now();
       const attempt = await fetch(endpoint, {
         method: 'POST',
