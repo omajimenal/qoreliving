@@ -79,6 +79,19 @@ export async function getClusterContext(req: NextRequest): Promise<ClusterContex
 
 export const ACTIVE_CLUSTER_COOKIE = 'qore_active_cluster_id';
 export const LEGACY_ACTIVE_CLUSTER_COOKIE = 'qoreliving_active_cluster_id';
+export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60; // 30 días (2,592,000 segundos)
+export const SESSION_JWT_EXPIRATION = '30d';
+
+export function getSessionCookieOptions() {
+  return {
+    httpOnly: true,
+    sameSite: 'lax' as const,
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: SESSION_MAX_AGE_SECONDS,
+    expires: new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000),
+  };
+}
 const fallbackFlags: FeatureFlags = { has_amenities: true, amenities_booking_system: true, has_security_booth: true, has_parcel_management: true, has_developer_warranty: true, enforce_solvency_for_qr: true, enable_voting_module: false };
 export const fallbackAdminContext: ClusterContext = {
   userId: '10000000-0000-4000-8000-000000000022',
@@ -308,16 +321,10 @@ export async function switchActiveCluster(clusterId: string): Promise<{ ok: true
           .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
           .setSubject(userId)
           .setIssuedAt()
-          .setExpirationTime('8h')
+          .setExpirationTime(SESSION_JWT_EXPIRATION)
           .sign(getSessionSecretForAuth());
 
-        const sessionCookieOptions = {
-          httpOnly: true,
-          sameSite: 'lax' as const,
-          secure: process.env.NODE_ENV === 'production',
-          path: '/',
-          maxAge: 60 * 60 * 8, // 8 horas
-        };
+        const sessionCookieOptions = getSessionCookieOptions();
 
         cookieStore.set('qoreliving_session', newToken, sessionCookieOptions);
         cookieStore.set('qore_session', newToken, sessionCookieOptions);
@@ -327,13 +334,7 @@ export async function switchActiveCluster(clusterId: string): Promise<{ ok: true
     }
   }
 
-  const cookieOptions = {
-    httpOnly: true,
-    sameSite: 'lax' as const,
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 60 * 60 * 24 * 7, // 7 días
-  };
+  const cookieOptions = getSessionCookieOptions();
 
   cookieStore.set(ACTIVE_CLUSTER_COOKIE, clusterId, cookieOptions);
   cookieStore.set(LEGACY_ACTIVE_CLUSTER_COOKIE, clusterId, cookieOptions);
@@ -416,13 +417,7 @@ export async function getCurrentClusterContext(
     selectedCluster = context.assignedClusters[0];
     if (canSwitchContext) {
       try {
-        const cookieOptions = {
-          httpOnly: true,
-          sameSite: 'lax' as const,
-          secure: process.env.NODE_ENV === 'production',
-          path: '/',
-          maxAge: 60 * 60 * 24 * 7,
-        };
+        const cookieOptions = getSessionCookieOptions();
         cookieStore.set(ACTIVE_CLUSTER_COOKIE, selectedCluster.id, cookieOptions);
         cookieStore.set(LEGACY_ACTIVE_CLUSTER_COOKIE, selectedCluster.id, cookieOptions);
       } catch {

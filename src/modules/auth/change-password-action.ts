@@ -8,7 +8,11 @@ import { jwtVerify, SignJWT } from 'jose';
 import { eq } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
 import { users } from '@/shared/db/schema';
-import { getSessionSecretForAuth } from '@/shared/lib/cluster-context';
+import {
+  getSessionCookieOptions,
+  getSessionSecretForAuth,
+  SESSION_JWT_EXPIRATION,
+} from '@/shared/lib/cluster-context';
 
 export interface ChangePasswordResult {
   success: boolean;
@@ -124,16 +128,10 @@ export async function updateRequiredPasswordAction(
       .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
       .setSubject(userId)
       .setIssuedAt()
-      .setExpirationTime('8h')
+      .setExpirationTime(SESSION_JWT_EXPIRATION)
       .sign(getSessionSecretForAuth());
 
-    const sessionCookieOpts = {
-      httpOnly: true,
-      sameSite: 'lax' as const,
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 60 * 60 * 8, // 8 horas
-    };
+    const sessionCookieOpts = getSessionCookieOptions();
 
     cookieStore.set('qoreliving_session', newToken, sessionCookieOpts);
     cookieStore.set('qore_session', newToken, sessionCookieOpts);

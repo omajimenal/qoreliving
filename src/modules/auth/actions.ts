@@ -8,7 +8,12 @@ import { redirect } from 'next/navigation';
 import { isRedirectError } from 'next/dist/client/components/redirect';
 import { db } from '@/shared/db/client';
 import { clusters, clusterMemberships, developments, userAssignments, users } from '@/shared/db/schema';
-import { getSessionSecretForAuth, type SessionRole } from '@/shared/lib/cluster-context';
+import {
+  getSessionCookieOptions,
+  getSessionSecretForAuth,
+  SESSION_JWT_EXPIRATION,
+  type SessionRole,
+} from '@/shared/lib/cluster-context';
 import { checkLoginRateLimit, recordFailedLogin, resetLoginRateLimit } from '@/shared/lib/rate-limit';
 
 const demoDestinations: Partial<Record<SessionRole, string>> = {
@@ -16,6 +21,7 @@ const demoDestinations: Partial<Record<SessionRole, string>> = {
   LOCAL_ADMIN: '/admin',
   TENANT_ADMIN: '/tenant',
   RESIDENT_OWNER: '/residente',
+  RESIDENT_TENANT: '/residente',
   SECURITY_GUARD: '/seguridad',
   CLUBHOUSE_STAFF: '/clubhouse',
 };
@@ -270,31 +276,15 @@ async function issueSession(email: string, expectedRole?: SessionRole) {
       .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
       .setSubject(demo.id)
       .setIssuedAt()
-      .setExpirationTime('8h')
+      .setExpirationTime(SESSION_JWT_EXPIRATION)
       .sign(getSessionSecretForAuth());
 
     const cookieStore = await cookies();
-    cookieStore.set('qoreliving_session', token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 60 * 60 * 8,
-    });
-    cookieStore.set('qore_active_cluster_id', demo.clusterId, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 60 * 60 * 8,
-    });
-    cookieStore.set('qoreliving_active_cluster_id', demo.clusterId, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 60 * 60 * 8,
-    });
+    const sessionCookieOpts = getSessionCookieOptions();
+    cookieStore.set('qoreliving_session', token, sessionCookieOpts);
+    cookieStore.set('qore_session', token, sessionCookieOpts);
+    cookieStore.set('qore_active_cluster_id', demo.clusterId, sessionCookieOpts);
+    cookieStore.set('qoreliving_active_cluster_id', demo.clusterId, sessionCookieOpts);
 
     if (demo.mustChangePassword) {
       redirect('/auth/change-password');
@@ -353,31 +343,15 @@ async function issueSession(email: string, expectedRole?: SessionRole) {
     .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
     .setSubject(record.user.id)
     .setIssuedAt()
-    .setExpirationTime('8h')
+    .setExpirationTime(SESSION_JWT_EXPIRATION)
     .sign(getSessionSecretForAuth());
 
   const cookieStore = await cookies();
-  cookieStore.set('qoreliving_session', token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 60 * 60 * 8,
-  });
-  cookieStore.set('qore_active_cluster_id', cluster.id, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 60 * 60 * 8,
-  });
-  cookieStore.set('qoreliving_active_cluster_id', cluster.id, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 60 * 60 * 8,
-  });
+  const sessionCookieOpts = getSessionCookieOptions();
+  cookieStore.set('qoreliving_session', token, sessionCookieOpts);
+  cookieStore.set('qore_session', token, sessionCookieOpts);
+  cookieStore.set('qore_active_cluster_id', cluster.id, sessionCookieOpts);
+  cookieStore.set('qoreliving_active_cluster_id', cluster.id, sessionCookieOpts);
 
   if (record.user.mustChangePassword) {
     redirect('/auth/change-password');
@@ -511,6 +485,7 @@ export async function demoLoginAction(formData: FormData) {
 export async function logoutAction() {
   const cookieStore = await cookies();
   cookieStore.delete('qoreliving_session');
+  cookieStore.delete('qore_session');
   cookieStore.delete('qore_active_cluster_id');
   cookieStore.delete('qoreliving_active_cluster_id');
   redirect('/login');
@@ -674,16 +649,12 @@ export async function completeFirstLoginPassword(
       .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
       .setSubject(userId)
       .setIssuedAt()
-      .setExpirationTime('8h')
+      .setExpirationTime(SESSION_JWT_EXPIRATION)
       .sign(getSessionSecretForAuth());
 
-    cookieStore.set('qoreliving_session', newToken, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 60 * 60 * 8,
-    });
+    const sessionCookieOpts = getSessionCookieOptions();
+    cookieStore.set('qoreliving_session', newToken, sessionCookieOpts);
+    cookieStore.set('qore_session', newToken, sessionCookieOpts);
 
     const role = typeof payload.role === 'string' ? (payload.role as SessionRole) : 'RESIDENT_OWNER';
     const redirectUrl = demoDestinations[role] ?? '/residente';
@@ -785,16 +756,10 @@ export async function updateInitialPasswordAction(
       .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
       .setSubject(userId)
       .setIssuedAt()
-      .setExpirationTime('8h')
+      .setExpirationTime(SESSION_JWT_EXPIRATION)
       .sign(getSessionSecretForAuth());
 
-    const sessionCookieOpts = {
-      httpOnly: true,
-      sameSite: 'lax' as const,
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 60 * 60 * 8,
-    };
+    const sessionCookieOpts = getSessionCookieOptions();
     cookieStore.set('qoreliving_session', newToken, sessionCookieOpts);
     cookieStore.set('qore_session', newToken, sessionCookieOpts);
 
