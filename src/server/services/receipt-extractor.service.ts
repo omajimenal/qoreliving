@@ -37,18 +37,11 @@ export class ReceiptExtractionError extends Error {
 }
 
 /**
- * Modelo principal oficial de Google AI Studio (`gemini-flash-latest`) con modelos de respaldo
- * ante picos de demanda (503) o variaciones de cuenta.
+ * Modelo principal oficial de Google AI Studio (`gemini-flash-latest`) sin reintentos lentos en cascada,
+ * con timeout estricto de 11 segundos mediante `AbortController`.
  */
-const DEFAULT_MODELS = [
-  'gemini-flash-latest',
-  'gemini-flash-lite-latest',
-  'gemini-3.5-flash',
-  'gemini-2.0-flash',
-  'gemini-1.5-flash',
-] as const;
-
-const REQUEST_TIMEOUT_MS = 30_000;
+const DEFAULT_MODEL = 'gemini-flash-latest';
+const REQUEST_TIMEOUT_MS = 11_000;
 
 const nullableText = z
   .string()
@@ -134,10 +127,8 @@ export async function extractReceiptData(
     throw new ReceiptExtractionError('El servicio de lectura de comprobantes no está configurado.', 'NOT_CONFIGURED');
   }
 
-  const configuredModel = process.env.GEMINI_MODEL?.trim();
-  const candidateModels = configuredModel
-    ? [configuredModel, ...DEFAULT_MODELS.filter((m) => m !== configuredModel)]
-    : [...DEFAULT_MODELS];
+  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
   const base64Data = fileBuffer.toString('base64');
   const requestBody = JSON.stringify({
@@ -156,51 +147,40 @@ export async function extractReceiptData(
     },
   });
 
-  let response: Response | null = null;
-  let lastStatus: number | null = null;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  for (const model of candidateModels) {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-    try {
-      const attempt = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-goog-api-key': apiKey,
-        },
-        body: requestBody,
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        cache: 'no-store',
-      });
-
-      if (attempt.ok) {
-        response = attempt;
-        break;
-      }
-
-      lastStatus = attempt.status;
-      const errSnippet = await attempt.text().catch(() => '');
-      console.error(
-        `[analyze-receipt] Error: modelo "${model}" respondió HTTP ${attempt.status}. Detalle:`,
-        errSnippet.slice(0, 300)
-      );
-
-      // Si responde 404 (modelo no disponible) o 503/429 (alta demanda temporal), probar el siguiente modelo
-      if (attempt.status === 404 || attempt.status === 503 || attempt.status === 429) {
-        continue;
-      }
-      break;
-    } catch (error) {
-      console.error(`[analyze-receipt] Error de red al invocar modelo "${model}":`, error);
-      if (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
-        throw new ReceiptExtractionError('La lectura del comprobante tardó demasiado. Intenta de nuevo.', 'TIMEOUT');
-      }
-      throw new ReceiptExtractionError('No fue posible contactar el servicio de lectura de comprobantes.', 'PROVIDER_ERROR');
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-goog-api-key': apiKey,
+      },
+      body: requestBody,
+      signal: controller.signal,
+      cache: 'no-store',
+    });
+  } catch (error) {
+    console.error(`[analyze-receipt] Error o timeout al invocar modelo "${model}":`, error);
+    if (
+      controller.signal.aborted ||
+      (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError'))
+    ) {
+      throw new ReceiptExtractionError('La lectura del comprobante tardó demasiado. Intenta de nuevo.', 'TIMEOUT');
     }
+    throw new ReceiptExtractionError('No fue posible contactar el servicio de lectura de comprobantes.', 'PROVIDER_ERROR');
+  } finally {
+    clearTimeout(timeoutId);
   }
 
-  if (!response || !response.ok) {
-    console.error(`[analyze-receipt] Error: Todos los intentos con Gemini fallaron (último estado: ${lastStatus}).`);
+  if (!response.ok) {
+    const errSnippet = await response.text().catch(() => '');
+    console.error(
+      `[analyze-receipt] Error: modelo "${model}" respondió HTTP ${response.status}. Detalle:`,
+      errSnippet.slice(0, 300)
+    );
     throw new ReceiptExtractionError('El servicio de lectura de comprobantes no está disponible.', 'PROVIDER_ERROR');
   }
 

@@ -1,12 +1,18 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import sharp from 'sharp';
 import { getApiSessionContext, isResidentContext } from '@/server/services/session.service';
 import type { ReceiptApiErrorCode, UploadReceiptResponse } from '@/shared/types/receipts';
 import { isTrackingKeyAlreadyUsed } from '@/server/services/receipt-duplicate.service';
-import { extractReceiptData, ReceiptExtractionError } from '@/server/services/receipt-extractor.service';
+import {
+  extractReceiptData,
+  ReceiptExtractionError,
+  type ExtractedReceiptData,
+} from '@/server/services/receipt-extractor.service';
 import {
   deleteReceipt,
   detectReceiptMimeType,
   RECEIPT_MIME_EXTENSIONS,
+  type ReceiptMimeType,
   saveReceipt,
   StorageError,
 } from '@/server/services/storage.service';
@@ -14,7 +20,28 @@ import {
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB para fotos móviles de alta resolución
+
+const CLIENT_MIME_FALLBACK: Record<string, ReceiptMimeType> = {
+  'image/jpeg': 'image/jpeg',
+  'image/jpg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+  'image/heic': 'image/heic',
+  'image/heif': 'image/heif',
+  'application/pdf': 'application/pdf',
+};
+
+function detectMimeByFilename(name: string): ReceiptMimeType | null {
+  const lower = (name || '').toLowerCase();
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.heic')) return 'image/heic';
+  if (lower.endsWith('.heif')) return 'image/heif';
+  if (lower.endsWith('.pdf')) return 'application/pdf';
+  return null;
+}
 
 function fail(status: number, code: ReceiptApiErrorCode, message: string) {
   return NextResponse.json<UploadReceiptResponse>({ ok: false, code, message }, { status });
@@ -30,36 +57,66 @@ export async function POST(request: NextRequest) {
       return fail(403, 'FORBIDDEN', 'Solo los residentes con una vivienda asignada pueden subir comprobantes.');
     }
 
-    // 2. Validación del archivo (tamaño y tipo real por magic bytes)
+    // 2. Validación del archivo (tamaño y tipo real / normalización iOS HEIC/HEIF -> JPEG)
     const formData = await request.formData();
     const file = formData.get('file');
     if (!(file instanceof File) || file.size === 0) {
       return fail(400, 'INVALID_FILE', 'Adjunta el comprobante de transferencia.');
     }
     if (file.size > MAX_FILE_SIZE_BYTES) {
-      return fail(400, 'INVALID_FILE', 'El archivo excede el tamaño máximo de 5 MB.');
-    }
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const mimeType = detectReceiptMimeType(buffer);
-    if (!mimeType) {
-      return fail(400, 'INVALID_FILE', 'Formato no permitido. Se aceptan JPG, PNG, WEBP y PDF.');
+      return fail(400, 'INVALID_FILE', 'El archivo excede el tamaño máximo permitido (10 MB).');
     }
 
-    // 3. Guardado en disco (la extensión se deriva del tipo real, no del nombre del cliente)
+    let buffer: Buffer = Buffer.from(await file.arrayBuffer());
+    let mimeType: ReceiptMimeType | null =
+      detectReceiptMimeType(buffer) ||
+      CLIENT_MIME_FALLBACK[file.type?.toLowerCase() ?? ''] ||
+      detectMimeByFilename(file.name);
+
+    // Si es una imagen (incluyendo HEIC/HEIF o sin magic bytes estándar), intentar normalizar a JPEG con sharp
+    if (mimeType !== 'application/pdf') {
+      try {
+        if (!mimeType || mimeType === 'image/heic' || mimeType === 'image/heif') {
+          const converted = await sharp(buffer).rotate().jpeg({ quality: 85 }).toBuffer();
+          buffer = Buffer.from(converted);
+          mimeType = 'image/jpeg';
+        }
+      } catch {
+        // Si sharp no tiene decodificador HEIF compilado en el contenedor, mantener el buffer y su mimeType HEIC/HEIF
+      }
+    }
+
+    if (!mimeType) {
+      return fail(400, 'INVALID_FILE', 'Formato no permitido. Se aceptan JPG, PNG, WEBP, HEIC y PDF.');
+    }
+
+    // 3. Guardado en disco (la extensión se deriva del tipo detectado/normalizado)
     savedPath = await saveReceipt(buffer, context.tenantId, `comprobante${RECEIPT_MIME_EXTENSIONS[mimeType]}`);
 
-    // 4. Extracción y clasificación estricta con IA
-    let data;
+    // 4. Extracción y clasificación estricta con IA (con timeout de 11s y fallback inmediato si tarda o falla la red)
+    let data: ExtractedReceiptData = {
+      is_valid_receipt: true,
+      rejection_reason: null,
+      tracking_key: null,
+      amount: null,
+      date: null,
+      bank: null,
+      sender_name: null,
+    };
+    let timedOutOrUnavailable = false;
+
     try {
       data = await extractReceiptData(buffer, mimeType);
     } catch (extractionError) {
       console.error('[analyze-receipt] Error:', extractionError);
-      if (savedPath) {
-        await deleteReceipt(savedPath);
-        savedPath = null;
-      }
 
+      // Si Gemini respondió explícitamente que NO es un comprobante de pago (is_valid_receipt === false),
+      // rechazamos el archivo y mantenemos al usuario en la pantalla de subida.
       if (extractionError instanceof ReceiptExtractionError && extractionError.code === 'NOT_A_RECEIPT') {
+        if (savedPath) {
+          await deleteReceipt(savedPath);
+          savedPath = null;
+        }
         return fail(
           422,
           'EXTRACTION_FAILED',
@@ -67,22 +124,16 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const status =
-        extractionError instanceof ReceiptExtractionError && extractionError.code === 'TIMEOUT'
-          ? 504
-          : 502;
-      const message =
-        extractionError instanceof ReceiptExtractionError
-          ? extractionError.message
-          : 'No fue posible analizar el comprobante. Intenta nuevamente.';
-      return fail(status, 'EXTRACTION_FAILED', message);
+      // Si la llamada excedió el timeout de 10-12s o el proveedor devolvió 503/error de red,
+      // NO bloqueamos al usuario ni borramos el archivo: activamos manualFallback de inmediato.
+      timedOutOrUnavailable = true;
     }
 
-    // Solo activar fallback manual si la imagen SÍ es un comprobante válido (is_valid_receipt === true)
-    // pero algún dato específico (como clave de rastreo, monto o banco) resultó ilegible.
     const hasMissingFields = !data.tracking_key || data.amount === null || !data.bank;
-    const manualFallback = data.is_valid_receipt && hasMissingFields;
-    const warning = manualFallback
+    const manualFallback = timedOutOrUnavailable || (data.is_valid_receipt && hasMissingFields);
+    const warning = timedOutOrUnavailable
+      ? 'El análisis automático tardó más de lo esperado. Tu comprobante ya quedó adjunto; por favor confirma o ingresa monto, banco y clave SPEI manualmente.'
+      : manualFallback
       ? 'El comprobante es válido, pero algunos datos no fueron totalmente legibles. Por favor verifica o completa manualmente los campos faltantes abajo.'
       : undefined;
 

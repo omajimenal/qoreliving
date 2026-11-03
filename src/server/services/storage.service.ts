@@ -14,12 +14,14 @@ export const RECEIPT_MIME_EXTENSIONS = {
   'image/jpeg': '.jpg',
   'image/png': '.png',
   'image/webp': '.webp',
+  'image/heic': '.heic',
+  'image/heif': '.heif',
   'application/pdf': '.pdf',
 } as const;
 
 export type ReceiptMimeType = keyof typeof RECEIPT_MIME_EXTENSIONS;
 
-const ALLOWED_EXTENSIONS = new Set<string>(['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
+const ALLOWED_EXTENSIONS = new Set<string>(['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif', '.pdf']);
 
 export class StorageError extends Error {
   constructor(
@@ -39,7 +41,7 @@ export function getUploadBaseDir(): string {
   return path.resolve(process.cwd(), 'uploads', 'receipts');
 }
 
-/** Identifica el tipo real del archivo por sus magic bytes (no confía en el MIME ni en la extensión del cliente). */
+/** Identifica el tipo real del archivo por sus magic bytes (no confía únicamente en la extensión del cliente). */
 export function detectReceiptMimeType(buffer: Buffer): ReceiptMimeType | null {
   if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'image/jpeg';
   if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
@@ -51,6 +53,16 @@ export function detectReceiptMimeType(buffer: Buffer): ReceiptMimeType | null {
     buffer.subarray(8, 12).toString('ascii') === 'WEBP'
   ) {
     return 'image/webp';
+  }
+  // Soporte ISO Base Media File Format (HEIC / HEIF de cámaras iPhone / iOS)
+  if (buffer.length >= 12 && buffer.subarray(4, 8).toString('ascii') === 'ftyp') {
+    const brand = buffer.subarray(8, 12).toString('ascii').toLowerCase();
+    if (['heic', 'heix', 'hevc', 'heim', 'heis', 'hevm', 'hevs'].includes(brand)) {
+      return 'image/heic';
+    }
+    if (['mif1', 'msf1', 'heif'].includes(brand)) {
+      return 'image/heif';
+    }
   }
   if (buffer.length >= 5 && buffer.subarray(0, 5).toString('ascii') === '%PDF-') return 'application/pdf';
   return null;

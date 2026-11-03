@@ -40,7 +40,23 @@ interface ResidentReceiptConciliatorProps {
 type ModalStep = 'UPLOAD' | 'ANALYZING' | 'CONFIRM' | 'SUCCESS';
 
 async function compressImageIfNeeded(file: File): Promise<File> {
-  if (!file.type.startsWith('image/') || file.size <= 1.2 * 1024 * 1024) {
+  const lowerName = (file.name || '').toLowerCase();
+  const isPdf = file.type === 'application/pdf' || lowerName.endsWith('.pdf');
+  if (isPdf) {
+    return file;
+  }
+
+  const isImageOrHeic =
+    file.type.startsWith('image/') ||
+    lowerName.endsWith('.heic') ||
+    lowerName.endsWith('.heif') ||
+    lowerName.endsWith('.jpg') ||
+    lowerName.endsWith('.jpeg') ||
+    lowerName.endsWith('.png') ||
+    lowerName.endsWith('.webp') ||
+    file.type === '';
+
+  if (!isImageOrHeic) {
     return file;
   }
 
@@ -57,14 +73,17 @@ async function compressImageIfNeeded(file: File): Promise<File> {
         height = Math.round(height * ratio);
       }
       const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
+      canvas.width = width || 1200;
+      canvas.height = height || 1600;
       const ctx = canvas.getContext('2d');
       if (!ctx) {
         resolve(file);
         return;
       }
-      ctx.drawImage(img, 0, 0, width, height);
+      // Fondo blanco para evitar transparencias negras al exportar PNG/HEIC a JPEG
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       canvas.toBlob(
         (blob) => {
           if (!blob) {
@@ -74,7 +93,7 @@ async function compressImageIfNeeded(file: File): Promise<File> {
           resolve(new File([blob], 'comprobante.jpg', { type: 'image/jpeg' }));
         },
         'image/jpeg',
-        0.82
+        0.85
       );
     };
     img.onerror = () => {
@@ -141,12 +160,16 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
 
     const file = await compressImageIfNeeded(rawFile);
 
-    if (file.size > 5 * 1024 * 1024) {
-      setErrorMessage('El archivo excede el tamaño máximo permitido de 5 MB.');
+    if (file.size > 10 * 1024 * 1024) {
+      setErrorMessage('El archivo excede el tamaño máximo permitido de 10 MB.');
       return;
     }
 
-    if (file.type.startsWith('image/')) {
+    if (
+      file.type.startsWith('image/') ||
+      rawFile.name.toLowerCase().endsWith('.heic') ||
+      rawFile.name.toLowerCase().endsWith('.heif')
+    ) {
       setPreviewUrl(URL.createObjectURL(file));
     } else {
       setPreviewUrl(null);
@@ -446,7 +469,7 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
               <input
                 ref={cameraInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/*,.heic,.heif"
                 capture="environment"
                 onChange={handleFileSelected}
                 className="hidden"
@@ -456,7 +479,7 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
               <input
                 ref={galleryInputRef}
                 type="file"
-                accept="image/*,application/pdf"
+                accept="image/*,.heic,.heif,application/pdf"
                 onChange={handleFileSelected}
                 className="hidden"
               />
