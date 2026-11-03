@@ -71,6 +71,9 @@ Estado: implementado e integrado en backend y PWA del residente (`/residente/fin
 - Administrador (`src/app/admin/finanzas/conciliaciones/page.tsx` y `src/modules/finance/admin-conciliation-inbox.tsx`):
   - Bandeja Split-View con cola de comprobantes en `PENDING_REVIEW` / `PRE_CONCILIATED`, visor de comprobante con controles de zoom, comparativa entre datos extraídos por IA y datos de la vivienda/cuota, botones **"Aprobar con 1 Clic"** y **"Rechazar Comprobante"** con motivos rápidos, y estado vacío **"¡Todo al día!"**.
 
+### Generación Automática (Lazy Check) de Cuotas Ordinarias Mensuales (`src/modules/finance/billing-service.ts`)
+- `ensureCurrentMonthInvoiceForUnit(unitId, clusterId, referenceDate)`: al cargar `/residente/finanzas`, `/residente` o el detalle de vivienda en administración (`getUnitDetail`), verifica de forma idempotente si existe en `maintenance_invoices` la cuota ordinaria del mes en curso (`YYYY-MM`). Si no existe, la crea automáticamente con concepto `"Cuota de Mantenimiento - <Mes> <Año>"` (ej. `"Cuota de Mantenimiento - Noviembre 2026"`), fecha de vencimiento el día 10 del mes (`YYYY-MM-10`), monto configurado en `clusters.maintenanceFee` (fallback `850.00`) y estatus `'PENDING'` (o `'OVERDUE'` si ya pasó el día 10), sincronizando `units.currentBalance` con la suma de cuotas pendientes/vencidas.
+
 ## Convenciones de trabajo
 - Antes de cambiar código, revisar CONTEXT.md, README.md, AGENTS.md y `.skills/HALLMARK.md`.
 - Código en TypeScript tipado, Tailwind y componentes de `@/components/ui/*`.

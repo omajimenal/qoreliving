@@ -147,8 +147,21 @@ export function NotificationsPopover() {
       handleMarkAsRead(item.id);
     }
     setOpen(false);
-    if (item.actionUrl) {
-      router.push(item.actionUrl as any);
+    const raw = item.actionUrl?.trim() || '';
+    const isValidRoute =
+      raw.startsWith('/residente') ||
+      raw.startsWith('/admin') ||
+      raw.startsWith('/tenant') ||
+      raw.startsWith('/superuser') ||
+      raw.startsWith('/seguridad') ||
+      raw.startsWith('/clubhouse') ||
+      raw.startsWith('/cuenta') ||
+      raw.startsWith('/pases/') ||
+      raw.startsWith('/recibos/') ||
+      raw.startsWith('https://') ||
+      raw.startsWith('http://');
+    if (isValidRoute) {
+      router.push(raw as any);
     }
   }
 

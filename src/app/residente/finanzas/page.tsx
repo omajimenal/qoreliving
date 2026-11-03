@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { db } from '@/shared/db/client';
 import { maintenanceInvoices, paymentProofs, paymentReceipts, units } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
+import { ensureCurrentMonthInvoiceForUnit } from '@/modules/finance/billing-service';
 import {
   ResidentReceiptConciliator,
   type ResidentInvoiceItem,
@@ -35,6 +36,8 @@ export default async function ResidentFinancePage() {
   }> = [];
 
   try {
+    await ensureCurrentMonthInvoiceForUnit(context.unitId, context.clusterId);
+
     const results = await Promise.all([
       db.select().from(units).where(eq(units.id, context.unitId)).limit(1),
       db
@@ -94,11 +97,15 @@ export default async function ResidentFinancePage() {
   });
 
   const currentUnit = unit[0];
-  const solvent = currentUnit?.solvencyStatus === 'SOLVENT';
   const paidTotal = invoices
     .filter((inv) => inv.status === 'PAID')
     .reduce((sum, inv) => sum + Number(inv.amount || 0), 0);
-  const pendingTotal = Number(currentUnit?.currentBalance || 0);
+  const unpaidInvoicesTotal = invoices
+    .filter((inv) => inv.status === 'PENDING' || inv.status === 'OVERDUE')
+    .reduce((sum, inv) => sum + Number(inv.amount || 0), 0);
+  const pendingTotal = Math.max(Number(currentUnit?.currentBalance || 0), unpaidInvoicesTotal);
+  const displayBalance = pendingTotal.toFixed(2);
+  const solvent = currentUnit?.solvencyStatus === 'SOLVENT' && pendingTotal <= 0;
 
   return (
     <main className="min-h-screen bg-[#F8FAFC] p-4 text-slate-900 md:p-8 pb-16">
@@ -121,7 +128,7 @@ export default async function ResidentFinancePage() {
             </div>
             <div>
               <p className={`text-xl sm:text-2xl font-bold tracking-tight mt-1 ${solvent ? 'text-slate-900' : 'text-rose-700'}`}>
-                ${currentUnit?.currentBalance ?? '0.00'}
+                ${displayBalance}
               </p>
               <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">
                 {solvent ? 'Al corriente en cuotas' : 'Pago pendiente'}

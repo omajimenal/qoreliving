@@ -14,6 +14,7 @@ import {
   units,
 } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
+import { ensureCurrentMonthInvoiceForUnit } from '@/modules/finance/billing-service';
 import { generateResidentDynamicQR } from '@/modules/access-control/qr';
 import { QuickAccessHero } from '@/modules/residents/portal/quick-access-hero';
 import { ResidentAnnouncements, type ResidentAnnouncement } from '@/modules/residents/portal/announcements';
@@ -46,6 +47,8 @@ export default async function ResidentHomePage() {
 
   if (context.unitId) {
     try {
+      await ensureCurrentMonthInvoiceForUnit(context.unitId, context.clusterId);
+
       const results = await Promise.all([
         db
           .select({ cluster: clusters, development: developments })
@@ -122,6 +125,8 @@ export default async function ResidentHomePage() {
           title: notifications.title,
           message: notifications.message,
           actionUrl: notifications.actionUrl,
+          category: notifications.category,
+          createdAt: notifications.createdAt,
           priority: announcements.priority,
         })
         .from(notifications)
@@ -134,6 +139,8 @@ export default async function ResidentHomePage() {
         title: row.title,
         message: row.message,
         actionUrl: row.actionUrl,
+        category: row.category,
+        createdAt: row.createdAt ? row.createdAt.toISOString() : null,
         urgent: row.priority === 'URGENT' || row.priority === 'HIGH',
       }));
     } catch (err) {

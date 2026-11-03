@@ -456,15 +456,21 @@ export function ComunicadosClient({
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Enlace / Acción Opcional
               </label>
-              <input
-                type="text"
+              <select
                 value={actionUrl}
                 onChange={(e) => setActionUrl(e.target.value)}
-                placeholder="Ej. /residente/finanzas o /residente/amenidades"
                 className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 text-base md:text-sm font-medium text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
-              />
+              >
+                <option value="">Solo lectura del comunicado (sin redirección)</option>
+                <option value="/residente/comunicados">Tablero de Comunicados (/residente/comunicados)</option>
+                <option value="/residente/finanzas">Estado de Cuenta y Finanzas (/residente/finanzas)</option>
+                <option value="/residente/amenidades">Amenidades y Reservaciones (/residente/amenidades)</option>
+                <option value="/residente/qr">Accesos y Pases QR (/residente/qr)</option>
+                <option value="/residente/paquetes">Paquetería en Caseta (/residente/paquetes)</option>
+                <option value="/residente/incidencias">Atención y Reportes (/residente/incidencias)</option>
+              </select>
               <p className="mt-1 text-[11px] text-slate-400">
-                Si se especifica, al pulsar la notificación el usuario será redirigido a esta vista.
+                Si se selecciona una sección, el comunicado mostrará un botón directo hacia esa vista.
               </p>
             </div>
 

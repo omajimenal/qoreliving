@@ -20,6 +20,7 @@ import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
 import { sanitizeClientError } from '@/shared/lib/errors';
 import {
+  ensureCurrentMonthInvoiceForUnit,
   getClusterBillingProfile,
   processPaymentInDb,
   upsertClusterBillingProfile,
@@ -506,6 +507,14 @@ export async function getUnitDetail(unitId: string): Promise<UnitDetail> {
       .limit(1);
 
     if (row) {
+      await ensureCurrentMonthInvoiceForUnit(row.unit.id, row.cluster.id);
+
+      const [updatedUnit] = await db
+        .select({ currentBalance: units.currentBalance, solvencyStatus: units.solvencyStatus })
+        .from(units)
+        .where(eq(units.id, unitId))
+        .limit(1);
+
       const invoiceRows = await db
         .select({
           invoice: maintenanceInvoices,
@@ -521,8 +530,8 @@ export async function getUnitDetail(unitId: string): Promise<UnitDetail> {
         unitNumber: row.unit.unitNumber,
         clusterId: row.cluster.id,
         clusterName: row.cluster.name,
-        solvencyStatus: row.unit.solvencyStatus,
-        currentBalance: row.unit.currentBalance,
+        solvencyStatus: updatedUnit?.solvencyStatus ?? row.unit.solvencyStatus,
+        currentBalance: updatedUnit?.currentBalance ?? row.unit.currentBalance,
         residentId: row.user?.id,
         firstName: row.user?.firstName ?? 'Sin habitante',
         lastName: row.user?.lastName ?? 'registrado',

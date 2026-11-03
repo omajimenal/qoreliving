@@ -351,3 +351,135 @@ export async function processPaymentInDb(
 
   return { receiptFolio, verificationHash };
 }
+
+const SPANISH_MONTH_NAMES = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
+] as const;
+
+const DEFAULT_CLUSTER_MAINTENANCE_FEE = '850.00';
+
+/**
+ * Inicialización perezosa (lazy check) de la cuota ordinaria del mes en curso para una vivienda.
+ * - Si no existe una cuota con vencimiento en el mes actual (`YYYY-MM`), crea:
+ *   * Concepto: "Cuota de Mantenimiento - <Mes> <Año>" (ej. "Cuota de Mantenimiento - Noviembre 2026")
+ *   * Fecha de vencimiento: día 10 del mes (`YYYY-MM-10`)
+ *   * Monto: `clusters.maintenanceFee` (fallback `850.00`)
+ *   * Estatus: `'PENDING'` (o `'OVERDUE'` si la fecha actual ya superó el día 10)
+ * - Recalcula `units.currentBalance` con el total de cuotas `PENDING` y `OVERDUE`.
+ */
+export async function ensureCurrentMonthInvoiceForUnit(
+  unitId: string,
+  clusterId: string,
+  referenceDate: Date = new Date()
+): Promise<void> {
+  if (!unitId || !clusterId) return;
+
+  try {
+    // Obtener año, mes y día en zona horaria de México
+    const formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Mexico_City',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    const parts = formatter.formatToParts(referenceDate);
+    const year = Number(parts.find((p) => p.type === 'year')?.value ?? referenceDate.getFullYear());
+    const monthNum = Number(
+      parts.find((p) => p.type === 'month')?.value ?? referenceDate.getMonth() + 1
+    );
+    const dayNum = Number(parts.find((p) => p.type === 'day')?.value ?? referenceDate.getDate());
+
+    const monthPad = String(monthNum).padStart(2, '0');
+    const yearMonthPrefix = `${year}-${monthPad}`;
+    const dueDate = `${yearMonthPrefix}-10`;
+    const monthName = SPANISH_MONTH_NAMES[monthNum - 1] ?? 'Mes';
+    const concept = `Cuota de Mantenimiento - ${monthName} ${year}`;
+    const initialStatus: 'PENDING' | 'OVERDUE' = dayNum > 10 ? 'OVERDUE' : 'PENDING';
+
+    await db.transaction(async (tx) => {
+      const [unitRow] = await tx
+        .select({
+          unit: units,
+          clusterFee: clusters.maintenanceFee,
+        })
+        .from(units)
+        .innerJoin(clusters, eq(clusters.id, units.clusterId))
+        .where(and(eq(units.id, unitId), eq(units.clusterId, clusterId)))
+        .limit(1);
+
+      if (!unitRow) return;
+
+      // Verificar si ya existe cuota del mes en curso (por prefijo de vencimiento YYYY-MM o por concepto)
+      const [existing] = await tx
+        .select({ id: maintenanceInvoices.id })
+        .from(maintenanceInvoices)
+        .where(
+          and(
+            eq(maintenanceInvoices.unitId, unitId),
+            sql`(${maintenanceInvoices.dueDate}::text like ${`${yearMonthPrefix}-%`} or ${maintenanceInvoices.concept} = ${concept})`
+          )
+        )
+        .limit(1);
+
+      if (!existing) {
+        const parsedClusterFee = Number(unitRow.clusterFee);
+        const amount =
+          Number.isFinite(parsedClusterFee) && parsedClusterFee > 0
+            ? parsedClusterFee.toFixed(2)
+            : DEFAULT_CLUSTER_MAINTENANCE_FEE;
+
+        await tx
+          .insert(maintenanceInvoices)
+          .values({
+            unitId,
+            concept,
+            amount,
+            dueDate,
+            status: initialStatus,
+          })
+          .onConflictDoNothing({
+            target: [maintenanceInvoices.unitId, maintenanceInvoices.concept],
+          });
+      }
+
+      // Sincronizar el saldo pendiente y solvencia de la vivienda con sus cuotas reales
+      const [totals] = await tx
+        .select({
+          pendingAndOverdue: sql<string>`coalesce(sum(case when ${maintenanceInvoices.status} in ('PENDING', 'OVERDUE') then ${maintenanceInvoices.amount} else 0 end), 0)`,
+          overdueCount: sql<number>`count(case when ${maintenanceInvoices.status} = 'OVERDUE' then 1 end)::int`,
+        })
+        .from(maintenanceInvoices)
+        .where(eq(maintenanceInvoices.unitId, unitId));
+
+      const nextBalance = Number(totals?.pendingAndOverdue ?? 0).toFixed(2);
+      const hasOverdue = Number(totals?.overdueCount ?? 0) > 0;
+      const nextSolvency: 'SOLVENT' | 'DELINQUENT' = hasOverdue ? 'DELINQUENT' : 'SOLVENT';
+
+      if (
+        unitRow.unit.currentBalance !== nextBalance ||
+        unitRow.unit.solvencyStatus !== nextSolvency
+      ) {
+        await tx
+          .update(units)
+          .set({
+            currentBalance: nextBalance,
+            solvencyStatus: nextSolvency,
+          })
+          .where(eq(units.id, unitId));
+      }
+    });
+  } catch (err) {
+    console.warn('Advertencia al asegurar cuota mensual de la vivienda:', err);
+  }
+}
