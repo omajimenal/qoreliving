@@ -1,8 +1,15 @@
 'use client';
 
-import React, { useState, useTransition } from 'react';
+import React, { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { CalendarPlus, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import {
+  CalendarPlus,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  ShieldCheck,
+  ShieldAlert,
+} from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -13,7 +20,8 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { createAdminBooking } from './actions';
+import { checkUnitAmenityEligibilityAction, createAdminBooking } from './actions';
+import type { AmenityEligibilityResult } from './amenity-eligibility';
 
 type AmenityOption = {
   id: string;
@@ -34,6 +42,25 @@ interface AdminBookingModalProps {
   units: UnitOption[];
 }
 
+function getNextMonthFirstSaturday(): string {
+  const now = new Date();
+  const nextMonthYear = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
+  const nextMonthIdx = now.getMonth() === 11 ? 0 : now.getMonth() + 1;
+  for (let d = 1; d <= 7; d++) {
+    const dt = new Date(Date.UTC(nextMonthYear, nextMonthIdx, d));
+    if (dt.getUTCDay() === 6) {
+      return dt.toISOString().slice(0, 10);
+    }
+  }
+  return new Date().toISOString().slice(0, 10);
+}
+
+const RESERVATION_MODE_LABELS: Record<string, string> = {
+  ADMIN_ONLY: 'Solo Administración (Asistido)',
+  WEIGHTED_LOTTERY: 'Sorteo Ponderado (Días 20-22)',
+  INSTANT_FCFS: 'Apartado Directo (Día 20)',
+};
+
 export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
@@ -41,17 +68,38 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
 
   const [selectedAmenityId, setSelectedAmenityId] = useState(amenities[0]?.id || '');
   const [selectedUnitId, setSelectedUnitId] = useState(units[0]?.unitId || '');
-  const [bookingDate, setBookingDate] = useState(() => {
-    // Hoy en formato YYYY-MM-DD
-    const today = new Date();
-    return today.toISOString().slice(0, 10);
-  });
+  const [bookingDate, setBookingDate] = useState(getNextMonthFirstSaturday);
   const [startTime, setStartTime] = useState('10:00');
-  const [endTime, setEndTime] = useState('16:00');
+  const [endTime, setEndTime] = useState('18:00');
   const [isApprovedImmediate, setIsApprovedImmediate] = useState(true);
+  const [forceOverride, setForceOverride] = useState(false);
   const [notes, setNotes] = useState('');
 
+  const [eligibility, setEligibility] = useState<AmenityEligibilityResult | null>(null);
+  const [checkingEligibility, setCheckingEligibility] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !selectedUnitId || !selectedAmenityId) return;
+    let active = true;
+    setCheckingEligibility(true);
+    setForceOverride(false);
+
+    checkUnitAmenityEligibilityAction(selectedUnitId, selectedAmenityId, bookingDate)
+      .then((res) => {
+        if (active) setEligibility(res);
+      })
+      .catch((err) => {
+        console.warn('Error al validar elegibilidad de vivienda:', err);
+      })
+      .finally(() => {
+        if (active) setCheckingEligibility(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isOpen, selectedUnitId, selectedAmenityId, bookingDate]);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -65,6 +113,7 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
     formData.set('endTime', endTime);
     formData.set('notes', notes);
     formData.set('isApprovedImmediate', isApprovedImmediate ? 'true' : 'false');
+    formData.set('forceOverride', forceOverride ? 'true' : 'false');
 
     startTransition(async () => {
       const res = await createAdminBooking(formData);
@@ -81,6 +130,11 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
       }
     });
   };
+
+  const canSubmitBooking =
+    !isPending &&
+    !checkingEligibility &&
+    (eligibility === null || eligibility.eligible || forceOverride);
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -202,6 +256,91 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
             </div>
           </div>
 
+          {/* PANEL EN VIVO DE ELEGIBILIDAD EQUITATIVA */}
+          <div className="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                {checkingEligibility ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+                ) : eligibility?.eligible ? (
+                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                ) : (
+                  <ShieldAlert className="h-4 w-4 text-rose-600" />
+                )}
+                <span className="text-xs font-bold text-slate-900">
+                  {checkingEligibility
+                    ? 'Evaluando elegibilidad equitativa...'
+                    : eligibility?.eligible
+                      ? 'Vivienda Apta para Reservar'
+                      : 'Vivienda No Elegible'}
+                </span>
+              </div>
+              {eligibility && (
+                <span className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                  {RESERVATION_MODE_LABELS[eligibility.details.reservationMode] ??
+                    eligibility.details.reservationMode}
+                </span>
+              )}
+            </div>
+
+            {eligibility && !checkingEligibility && (
+              <>
+                <div className="grid grid-cols-3 gap-2 text-[11px]">
+                  <div className="rounded-xl border border-slate-200/80 bg-white p-2">
+                    <p className="text-[10px] text-slate-400">Solvencia</p>
+                    <p
+                      className={`font-bold ${
+                        eligibility.details.isSolvent ? 'text-emerald-700' : 'text-rose-700'
+                      }`}
+                    >
+                      {eligibility.details.isSolvent ? 'Al corriente' : 'Con adeudo'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200/80 bg-white p-2">
+                    <p className="text-[10px] text-slate-400">Cupo anual</p>
+                    <p className="font-bold text-slate-800">
+                      {eligibility.details.bookingsThisYear} /{' '}
+                      {eligibility.details.maxPerYear ?? '∞'} reservas
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200/80 bg-white p-2">
+                    <p className="text-[10px] text-slate-400">
+                      Enfriamiento ({eligibility.details.cooldownMonths ?? 3}m)
+                    </p>
+                    <p className="font-bold text-slate-800 truncate">
+                      {eligibility.details.lastBookingDate
+                        ? `Últ.: ${eligibility.details.lastBookingDate}`
+                        : 'Sin previas'}
+                    </p>
+                  </div>
+                </div>
+
+                {!eligibility.eligible && eligibility.reasons.length > 0 && (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50/90 p-2.5 text-xs text-rose-800 space-y-1">
+                    <p className="font-bold text-[11px] uppercase tracking-wider text-rose-900">
+                      Motivos de rechazo detectados:
+                    </p>
+                    <ul className="list-disc pl-4 space-y-0.5 text-[11px]">
+                      {eligibility.reasons.map((reason, idx) => (
+                        <li key={idx}>{reason}</li>
+                      ))}
+                    </ul>
+
+                    <label className="mt-2 flex items-center gap-2 pt-2 border-t border-rose-200/70 cursor-pointer text-[11px] font-semibold text-rose-900">
+                      <input
+                        type="checkbox"
+                        checked={forceOverride}
+                        onChange={(e) => setForceOverride(e.target.checked)}
+                        className="h-3.5 w-3.5 rounded border-rose-300 text-rose-700"
+                      />
+                      <span>Autorizar por excepción administrativa (omitir bloqueo)</span>
+                    </label>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
           {/* CHECKBOX APROBACIÓN INMEDIATA */}
           <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5">
             <input
@@ -245,8 +384,8 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
             </Button>
             <Button
               type="submit"
-              disabled={isPending}
-              className="min-h-[44px] rounded-xl bg-blue-700 px-5 text-xs font-semibold text-white shadow-xs hover:bg-blue-800"
+              disabled={!canSubmitBooking}
+              className="min-h-[44px] rounded-xl bg-blue-700 px-5 text-xs font-semibold text-white shadow-xs hover:bg-blue-800 disabled:opacity-50"
             >
               {isPending ? (
                 <>

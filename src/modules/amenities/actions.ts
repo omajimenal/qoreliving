@@ -28,6 +28,10 @@ import {
   type BookingPolicies,
 } from '@/shared/types/core';
 import { validateBookingEligibility } from './rules';
+import {
+  checkAmenityBookingEligibility,
+  type AmenityEligibilityResult,
+} from './amenity-eligibility';
 
 const timeSchema = z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/);
 const bookingInputSchema = z.object({
@@ -747,6 +751,17 @@ export async function approveBooking(bookingId: string): Promise<AmenityActionRe
   return reviewBooking(bookingId, 'APPROVE');
 }
 
+export async function checkUnitAmenityEligibilityAction(
+  unitId: string,
+  amenityId: string,
+  targetDate?: string
+): Promise<AmenityEligibilityResult> {
+  await requireFinanceAdminContext(true);
+  return checkAmenityBookingEligibility(unitId, amenityId, targetDate, {
+    enforceWindowForAdmin: false,
+  });
+}
+
 export async function createAdminBooking(formData: FormData): Promise<AmenityActionResult> {
   try {
     const context = await requireFinanceAdminContext(true);
@@ -758,6 +773,9 @@ export async function createAdminBooking(formData: FormData): Promise<AmenityAct
     const notes = String(formData.get('notes') || '').trim();
     const rawImmediate = formData.get('isApprovedImmediate');
     const isApprovedImmediate = rawImmediate === 'true' || rawImmediate === 'on' || rawImmediate === '1';
+    const rawForceOverride = formData.get('forceOverride');
+    const forceOverride =
+      rawForceOverride === 'true' || rawForceOverride === 'on' || rawForceOverride === '1';
 
     if (!amenityId || !unitId || !bookingDate || !startTime || !endTime) {
       return { ok: false, message: 'Todos los campos obligatorios deben ser completados.' };
@@ -765,6 +783,17 @@ export async function createAdminBooking(formData: FormData): Promise<AmenityAct
 
     if (endTime <= startTime) {
       return { ok: false, message: 'La hora de fin debe ser posterior a la hora de inicio.' };
+    }
+
+    // Validar elegibilidad equitativa de la vivienda (solvencia, enfriamiento 3m, límite anual 3, fin de semana)
+    const eligibility = await checkAmenityBookingEligibility(unitId, amenityId, bookingDate, {
+      enforceWindowForAdmin: false,
+    });
+    if (!eligibility.eligible && !forceOverride) {
+      return {
+        ok: false,
+        message: eligibility.reasons.join(' '),
+      };
     }
 
     const bookingStatusValue: 'CONFIRMED' | 'PENDING_APPROVAL' = isApprovedImmediate ? 'CONFIRMED' : 'PENDING_APPROVAL';

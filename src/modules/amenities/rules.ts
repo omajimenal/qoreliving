@@ -82,9 +82,9 @@ export async function validateBookingPolicies({
   unit: { solvencyStatus: string; currentBalance: string };
   now?: Date;
 }): Promise<void> {
-  // 1. Requisito de solvencia
+  // 1. Requisito de solvencia (solo bloquea si la unidad está en DELINQUENT por adeudo vencido)
   if (policies.requirements.requireSolvency) {
-    if (unit.solvencyStatus === 'DELINQUENT' || Number(unit.currentBalance) > 0) {
+    if (unit.solvencyStatus === 'DELINQUENT') {
       throw new Error('Para apartar amenidades debes encontrarte al corriente con tus cuotas de mantenimiento');
     }
   }
@@ -163,7 +163,7 @@ export async function validateBookingPolicies({
           eq(amenityBookings.amenityId, amenityId),
           gte(amenityBookings.bookingDate, startOfYear),
           lte(amenityBookings.bookingDate, endOfYear),
-          inArray(amenityBookings.status, [...activeBookingStatuses])
+          inArray(amenityBookings.status, [...activeBookingStatuses, 'COMPLETED'])
         )
       );
 
@@ -183,7 +183,7 @@ export async function validateBookingPolicies({
         and(
           eq(amenityBookings.unitId, unitId),
           eq(amenityBookings.amenityId, amenityId),
-          inArray(amenityBookings.status, [...activeBookingStatuses])
+          inArray(amenityBookings.status, [...activeBookingStatuses, 'COMPLETED'])
         )
       );
 
@@ -194,7 +194,7 @@ export async function validateBookingPolicies({
       const bookingMonthIndex = by * 12 + bm;
       const monthDiff = Math.abs(requestedMonthIndex - bookingMonthIndex);
 
-      if (monthDiff <= policies.fairUsage.cooldownMonths) {
+      if (monthDiff < policies.fairUsage.cooldownMonths) {
         throw new Error(
           `Existe un periodo de enfriamiento obligatorio de ${policies.fairUsage.cooldownMonths} mes(es) entre reservaciones para esta amenidad.`
         );

@@ -295,20 +295,30 @@ export async function processPaymentInDb(
     payerSnapshot,
   });
 
-  // Recalcular saldo deudor y solvencia
+  // Recalcular saldo deudor y solvencia considerando dueDate + graceDays del clúster
+  const { todayStr } = getMexicoCurrentDateParts();
+  const [clusterConfig] = await tx
+    .select({ graceDays: clusters.graceDays })
+    .from(clusters)
+    .where(eq(clusters.id, options.clusterId))
+    .limit(1);
+  const overdueCutoffStr = getClusterOverdueCutoffDateStr(todayStr, clusterConfig?.graceDays);
+
   const [balanceRow] = await tx
     .select({
       balance: sql<string>`coalesce(sum(case when ${maintenanceInvoices.status} in ('PENDING', 'OVERDUE') then ${maintenanceInvoices.amount} else 0 end), 0)`,
+      overdueCount: sql<number>`count(case when ${maintenanceInvoices.status} = 'OVERDUE' or (${maintenanceInvoices.status} = 'PENDING' and ${maintenanceInvoices.dueDate}::text < ${overdueCutoffStr}) then 1 end)::int`,
     })
     .from(maintenanceInvoices)
     .where(eq(maintenanceInvoices.unitId, unit.id));
 
   const balance = Number(balanceRow?.balance ?? 0).toFixed(2);
+  const hasOverdueAfterPayment = Number(balanceRow?.overdueCount ?? 0) > 0;
   await tx
     .update(units)
     .set({
       currentBalance: balance,
-      solvencyStatus: Number(balance) <= 0 ? 'SOLVENT' : 'DELINQUENT',
+      solvencyStatus: hasOverdueAfterPayment ? 'DELINQUENT' : 'SOLVENT',
     })
     .where(eq(units.id, unit.id));
 
@@ -368,15 +378,91 @@ const SPANISH_MONTH_NAMES = [
 ] as const;
 
 const DEFAULT_CLUSTER_MAINTENANCE_FEE = '850.00';
+const DEFAULT_CLUSTER_DUE_DAY = 10;
+
+export function buildMonthlyDueDate(
+  year: number,
+  monthNum: number,
+  dueDayOfMonth?: number | null
+): string {
+  const daysInMonth = new Date(Date.UTC(year, monthNum, 0)).getUTCDate();
+  const rawDueDay = Number(dueDayOfMonth);
+  const effectiveDueDay =
+    Number.isFinite(rawDueDay) && rawDueDay >= 1
+      ? Math.min(Math.floor(rawDueDay), daysInMonth)
+      : Math.min(DEFAULT_CLUSTER_DUE_DAY, daysInMonth);
+  const monthPad = String(monthNum).padStart(2, '0');
+  const dueDayPad = String(effectiveDueDay).padStart(2, '0');
+  return `${year}-${monthPad}-${dueDayPad}`;
+}
+
+export function shiftDateByDays(dateStr: string, deltaDays: number): string {
+  const [y, m, d] = dateStr.split('-').map((n) => Number(n));
+  if (!y || !m || !d || !Number.isFinite(deltaDays) || deltaDays === 0) {
+    return dateStr;
+  }
+  const dt = new Date(Date.UTC(y, m - 1, d + Math.trunc(deltaDays)));
+  return dt.toISOString().slice(0, 10);
+}
+
+/**
+ * Calcula la fecha límite efectiva de corte (`todayStr - graceDays`).
+ * Una cuota con `dueDate < overdueCutoffStr` ya superó su día de vencimiento + días de gracia.
+ */
+export function getClusterOverdueCutoffDateStr(
+  todayStr: string,
+  graceDays?: number | null
+): string {
+  const safeGraceDays = Math.max(0, Math.floor(Number(graceDays) || 0));
+  return shiftDateByDays(todayStr, -safeGraceDays);
+}
+
+export function getMexicoCurrentDateParts(
+  referenceDate: Date = new Date(),
+  dueDayOfMonth?: number | null
+) {
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Mexico_City',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  const parts = formatter.formatToParts(referenceDate);
+  const year = Number(parts.find((p) => p.type === 'year')?.value ?? referenceDate.getFullYear());
+  const monthNum = Number(
+    parts.find((p) => p.type === 'month')?.value ?? referenceDate.getMonth() + 1
+  );
+  const dayNum = Number(parts.find((p) => p.type === 'day')?.value ?? referenceDate.getDate());
+  const monthPad = String(monthNum).padStart(2, '0');
+  const dayPad = String(dayNum).padStart(2, '0');
+  const yearMonthPrefix = `${year}-${monthPad}`;
+  const todayStr = `${yearMonthPrefix}-${dayPad}`;
+  const dueDate = buildMonthlyDueDate(year, monthNum, dueDayOfMonth);
+  const monthName = SPANISH_MONTH_NAMES[monthNum - 1] ?? 'Mes';
+  const concept = `Cuota de Mantenimiento - ${monthName} ${year}`;
+
+  return {
+    year,
+    monthNum,
+    dayNum,
+    yearMonthPrefix,
+    todayStr,
+    dueDate,
+    monthName,
+    concept,
+  };
+}
 
 /**
  * Inicialización perezosa (lazy check) de la cuota ordinaria del mes en curso para una vivienda.
+ * Parametrizada dinámicamente por clúster (`clusters.maintenanceFee`, `clusters.dueDayOfMonth`, `clusters.graceDays`):
  * - Si no existe una cuota con vencimiento en el mes actual (`YYYY-MM`), crea:
- *   * Concepto: "Cuota de Mantenimiento - <Mes> <Año>" (ej. "Cuota de Mantenimiento - Noviembre 2026")
- *   * Fecha de vencimiento: día 10 del mes (`YYYY-MM-10`)
- *   * Monto: `clusters.maintenanceFee` (fallback `850.00`)
- *   * Estatus: `'PENDING'` (o `'OVERDUE'` si la fecha actual ya superó el día 10)
- * - Recalcula `units.currentBalance` con el total de cuotas `PENDING` y `OVERDUE`.
+ *   * Concepto: "Cuota de Mantenimiento - <Mes> <Año>"
+ *   * Fecha de vencimiento: `YYYY-MM-${cluster.dueDayOfMonth}` (fallback a 10 solo si fuera nulo)
+ *   * Monto: `cluster.maintenanceFee`
+ *   * Estatus: `'PENDING'` mientras `dueDate + graceDays >= hoy`, o `'OVERDUE'` si ya superó el periodo
+ * - Regla dinámica de solvencia:
+ *   * Mientras no existan cuotas con `dueDate + graceDays < hoy`, la unidad permanece en `'SOLVENT'`.
  */
 export async function ensureCurrentMonthInvoiceForUnit(
   unitId: string,
@@ -386,32 +472,13 @@ export async function ensureCurrentMonthInvoiceForUnit(
   if (!unitId || !clusterId) return;
 
   try {
-    // Obtener año, mes y día en zona horaria de México
-    const formatter = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'America/Mexico_City',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    });
-    const parts = formatter.formatToParts(referenceDate);
-    const year = Number(parts.find((p) => p.type === 'year')?.value ?? referenceDate.getFullYear());
-    const monthNum = Number(
-      parts.find((p) => p.type === 'month')?.value ?? referenceDate.getMonth() + 1
-    );
-    const dayNum = Number(parts.find((p) => p.type === 'day')?.value ?? referenceDate.getDate());
-
-    const monthPad = String(monthNum).padStart(2, '0');
-    const yearMonthPrefix = `${year}-${monthPad}`;
-    const dueDate = `${yearMonthPrefix}-10`;
-    const monthName = SPANISH_MONTH_NAMES[monthNum - 1] ?? 'Mes';
-    const concept = `Cuota de Mantenimiento - ${monthName} ${year}`;
-    const initialStatus: 'PENDING' | 'OVERDUE' = dayNum > 10 ? 'OVERDUE' : 'PENDING';
-
     await db.transaction(async (tx) => {
       const [unitRow] = await tx
         .select({
           unit: units,
           clusterFee: clusters.maintenanceFee,
+          dueDayOfMonth: clusters.dueDayOfMonth,
+          graceDays: clusters.graceDays,
         })
         .from(units)
         .innerJoin(clusters, eq(clusters.id, units.clusterId))
@@ -420,9 +487,21 @@ export async function ensureCurrentMonthInvoiceForUnit(
 
       if (!unitRow) return;
 
-      // Verificar si ya existe cuota del mes en curso (por prefijo de vencimiento YYYY-MM o por concepto)
+      const { yearMonthPrefix, todayStr, dueDate, concept } = getMexicoCurrentDateParts(
+        referenceDate,
+        unitRow.dueDayOfMonth
+      );
+      const overdueCutoffStr = getClusterOverdueCutoffDateStr(todayStr, unitRow.graceDays);
+      const initialStatus: 'PENDING' | 'OVERDUE' =
+        dueDate < overdueCutoffStr ? 'OVERDUE' : 'PENDING';
+
+      // 1. Verificar si ya existe cuota del mes en curso (por prefijo de vencimiento YYYY-MM o por concepto)
       const [existing] = await tx
-        .select({ id: maintenanceInvoices.id })
+        .select({
+          id: maintenanceInvoices.id,
+          dueDate: maintenanceInvoices.dueDate,
+          status: maintenanceInvoices.status,
+        })
         .from(maintenanceInvoices)
         .where(
           and(
@@ -451,13 +530,42 @@ export async function ensureCurrentMonthInvoiceForUnit(
           .onConflictDoNothing({
             target: [maintenanceInvoices.unitId, maintenanceInvoices.concept],
           });
+      } else if (existing.status !== 'PAID' && existing.status !== 'CANCELLED' && existing.dueDate !== dueDate) {
+        // Si el administrador cambió dueDayOfMonth en el clúster, sincronizar la fecha de vencimiento del mes actual
+        await tx
+          .update(maintenanceInvoices)
+          .set({ dueDate, status: initialStatus })
+          .where(eq(maintenanceInvoices.id, existing.id));
       }
 
-      // Sincronizar el saldo pendiente y solvencia de la vivienda con sus cuotas reales
+      // 2. Actualizar estatus de cuotas existentes según `dueDate + graceDays` respecto a hoy
+      await tx
+        .update(maintenanceInvoices)
+        .set({ status: 'OVERDUE' })
+        .where(
+          and(
+            eq(maintenanceInvoices.unitId, unitId),
+            eq(maintenanceInvoices.status, 'PENDING'),
+            sql`${maintenanceInvoices.dueDate}::text < ${overdueCutoffStr}`
+          )
+        );
+
+      await tx
+        .update(maintenanceInvoices)
+        .set({ status: 'PENDING' })
+        .where(
+          and(
+            eq(maintenanceInvoices.unitId, unitId),
+            eq(maintenanceInvoices.status, 'OVERDUE'),
+            sql`${maintenanceInvoices.dueDate}::text >= ${overdueCutoffStr}`
+          )
+        );
+
+      // 3. Sincronizar el saldo pendiente y solvencia de la vivienda con sus cuotas reales
       const [totals] = await tx
         .select({
           pendingAndOverdue: sql<string>`coalesce(sum(case when ${maintenanceInvoices.status} in ('PENDING', 'OVERDUE') then ${maintenanceInvoices.amount} else 0 end), 0)`,
-          overdueCount: sql<number>`count(case when ${maintenanceInvoices.status} = 'OVERDUE' then 1 end)::int`,
+          overdueCount: sql<number>`count(case when ${maintenanceInvoices.status} = 'OVERDUE' or (${maintenanceInvoices.status} = 'PENDING' and ${maintenanceInvoices.dueDate}::text < ${overdueCutoffStr}) then 1 end)::int`,
         })
         .from(maintenanceInvoices)
         .where(eq(maintenanceInvoices.unitId, unitId));

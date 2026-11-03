@@ -254,7 +254,7 @@ export async function getPlatformStructure() {
     return [{
       tenant: { id: '10000000-0000-4000-8000-000000000001', tradeName: 'Grupo SADASI', legalName: 'SADASI Inmobiliaria S.A. de C.V.', taxId: 'SAD901201ABC', isActive: true, createdAt: new Date() },
       development: { id: '10000000-0000-4000-8000-000000000002', tenantId: '10000000-0000-4000-8000-000000000001', name: 'Los Héroes Tecámac', locationCity: 'Tecámac', locationState: 'Estado de México', createdAt: new Date() },
-      cluster: { id: '10000000-0000-4000-8000-000000000003', developmentId: '10000000-0000-4000-8000-000000000002', name: 'Senderos Mz 18 Lt 1', featureFlags: { has_amenities: true, amenities_booking_system: true, has_security_booth: true, has_parcel_management: true, has_developer_warranty: true, enforce_solvency_for_qr: true, enable_voting_module: false }, maintenanceFee: '850.00', createdAt: new Date() }
+      cluster: { id: '10000000-0000-4000-8000-000000000003', developmentId: '10000000-0000-4000-8000-000000000002', name: 'Senderos Mz 18 Lt 1', featureFlags: { has_amenities: true, amenities_booking_system: true, has_security_booth: true, has_parcel_management: true, has_developer_warranty: true, enforce_solvency_for_qr: true, enable_voting_module: false }, maintenanceFee: '850.00', dueDayOfMonth: 10, graceDays: 0, createdAt: new Date() }
     }];
   }
 }
@@ -288,7 +288,7 @@ export async function getClusterForPlatform(clusterId: string) {
     return {
       tenant: { id: '10000000-0000-4000-8000-000000000001', tradeName: 'Grupo SADASI', legalName: 'SADASI Inmobiliaria S.A. de C.V.', taxId: 'SAD901201ABC', isActive: true, createdAt: new Date() },
       development: { id: '10000000-0000-4000-8000-000000000002', tenantId: '10000000-0000-4000-8000-000000000001', name: 'Los Héroes Mérida', locationCity: 'Mérida', locationState: 'Yucatán', createdAt: new Date() },
-      cluster: { id: clusterId, developmentId: '10000000-0000-4000-8000-000000000002', name: 'Senderos Mz 18 Lt 1', featureFlags: { has_amenities: true, amenities_booking_system: true, has_security_booth: true, has_parcel_management: true, has_developer_warranty: true, enforce_solvency_for_qr: true, enable_voting_module: false }, maintenanceFee: '850.00', createdAt: new Date() }
+      cluster: { id: clusterId, developmentId: '10000000-0000-4000-8000-000000000002', name: 'Senderos Mz 18 Lt 1', featureFlags: { has_amenities: true, amenities_booking_system: true, has_security_booth: true, has_parcel_management: true, has_developer_warranty: true, enforce_solvency_for_qr: true, enable_voting_module: false }, maintenanceFee: '850.00', dueDayOfMonth: 10, graceDays: 0, createdAt: new Date() }
     };
   }
 }

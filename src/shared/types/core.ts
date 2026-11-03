@@ -14,17 +14,25 @@ export const scheduleRulesSchema = z.object({ booking_mode: z.enum(['OPEN', 'APP
 export const amenityRulesConfigSchema = z.object({ booking_mode: z.enum(['day', 'slot']).optional(), window_mode: z.enum(['OPEN_ALWAYS', 'SPECIFIC_DAY_PRIOR_MONTH', 'ROLLING_DAYS']), open_day_of_prior_month: z.number().int().min(1).max(31).optional(), rolling_days_advance: z.number().int().positive().optional(), available_days: z.array(z.number().int().min(1).max(7)).min(1), max_active_bookings: z.number().int().positive().default(1), is_full_day: z.boolean().default(false), open_time: z.string().regex(/^\d{2}:\d{2}$/).optional(), close_time: z.string().regex(/^\d{2}:\d{2}$/).optional(), description: z.string().trim().max(2000).optional() }).strict().superRefine((value, ctx) => { if (value.window_mode === 'SPECIFIC_DAY_PRIOR_MONTH' && value.open_day_of_prior_month === undefined) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['open_day_of_prior_month'], message: 'Required for SPECIFIC_DAY_PRIOR_MONTH' }); if (value.window_mode === 'ROLLING_DAYS' && value.rolling_days_advance === undefined) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['rolling_days_advance'], message: 'Required for ROLLING_DAYS' }); });
 export type AmenityRulesConfig = z.infer<typeof amenityRulesConfigSchema>;
 
+export const reservationModeSchema = z.enum([
+  'ADMIN_ONLY',
+  'WEIGHTED_LOTTERY',
+  'INSTANT_FCFS',
+]);
+export type ReservationMode = z.infer<typeof reservationModeSchema>;
+
 export const bookingPoliciesSchema = z.object({
+  reservationMode: reservationModeSchema.default('INSTANT_FCFS'),
   bookingWindow: z.object({
-    enabled: z.boolean().default(false),
+    enabled: z.boolean().default(true),
     openDayOfMonth: z.number().int().min(1).max(31).default(20),
     openTime: z.string().regex(/^\d{2}:\d{2}$/).default('09:00'),
     targetMonth: z.enum(['NEXT_MONTH', 'CURRENT_MONTH']).default('NEXT_MONTH'),
   }),
   fairUsage: z.object({
-    maxPerMonth: z.number().int().positive().nullable().default(null),
-    maxPerYear: z.number().int().positive().nullable().default(null),
-    cooldownMonths: z.number().int().nonnegative().nullable().default(null),
+    maxPerMonth: z.number().int().positive().nullable().default(1),
+    maxPerYear: z.number().int().positive().nullable().default(3),
+    cooldownMonths: z.number().int().nonnegative().nullable().default(3),
   }),
   requirements: z.object({
     requireSolvency: z.boolean().default(true),
@@ -37,8 +45,9 @@ export const bookingPoliciesSchema = z.object({
 export type BookingPolicies = z.infer<typeof bookingPoliciesSchema>;
 
 export const defaultBookingPolicies: BookingPolicies = {
+  reservationMode: 'INSTANT_FCFS',
   bookingWindow: {
-    enabled: false,
+    enabled: true,
     openDayOfMonth: 20,
     openTime: '09:00',
     targetMonth: 'NEXT_MONTH',
@@ -46,7 +55,7 @@ export const defaultBookingPolicies: BookingPolicies = {
   fairUsage: {
     maxPerMonth: 1,
     maxPerYear: 3,
-    cooldownMonths: 1,
+    cooldownMonths: 3,
   },
   requirements: {
     requireSolvency: true,

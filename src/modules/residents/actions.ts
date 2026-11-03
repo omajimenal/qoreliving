@@ -930,6 +930,7 @@ export type ClusterSettings = {
   totalHousesInCluster: number;
   maintenanceFee: string;
   dueDay: number;
+  graceDays?: number;
   clusterName: string;
   developmentName: string;
   adminPhone?: string;
@@ -1010,22 +1011,49 @@ export async function getClusterSettings(clusterId?: string): Promise<ClusterSet
   }
   targetId = targetId || '10000000-0000-4000-8000-000000000003';
 
-  // Consultar perfil de emisor desde la base de datos
+  // Consultar perfil de emisor y parámetros del clúster desde la base de datos
   const billingProfile = await getClusterBillingProfile(targetId);
+  let dbClusterRow: {
+    name: string;
+    maintenanceFee: string;
+    dueDayOfMonth: number;
+    graceDays: number;
+    developmentName: string;
+  } | null = null;
+
+  try {
+    const [row] = await db
+      .select({
+        name: clusters.name,
+        maintenanceFee: clusters.maintenanceFee,
+        dueDayOfMonth: clusters.dueDayOfMonth,
+        graceDays: clusters.graceDays,
+        developmentName: developments.name,
+      })
+      .from(clusters)
+      .innerJoin(developments, eq(developments.id, clusters.developmentId))
+      .where(eq(clusters.id, targetId))
+      .limit(1);
+    if (row) dbClusterRow = row;
+  } catch (err) {
+    console.warn('Advertencia DB al consultar parámetros de clusters:', err);
+  }
 
   if (!inMemoryClusterSettingsMap[targetId]) {
     inMemoryClusterSettingsMap[targetId] = {
       clusterId: targetId,
       totalHousesInCluster: 30,
-      maintenanceFee: '850.00',
-      dueDay: 10,
+      maintenanceFee: dbClusterRow?.maintenanceFee ?? '850.00',
+      dueDay: dbClusterRow?.dueDayOfMonth ?? 10,
+      graceDays: dbClusterRow?.graceDays ?? 0,
       clusterName:
-        targetId === '10000000-0000-4000-8000-000000000004'
+        dbClusterRow?.name ??
+        (targetId === '10000000-0000-4000-8000-000000000004'
           ? 'Senderos Mz 18 Lt 2'
           : targetId === '10000000-0000-4000-8000-000000000005'
           ? 'Senderos Mz 23 Lt 1'
-          : 'Senderos Mz 18 Lt 1',
-      developmentName: 'Los Héroes Tecámac',
+          : 'Senderos Mz 18 Lt 1'),
+      developmentName: dbClusterRow?.developmentName ?? 'Los Héroes Tecámac',
       adminPhone: '55 8765 4321',
       guardPhone: '55 1122 3344',
       issuerName: billingProfile.issuerName,
@@ -1038,8 +1066,21 @@ export async function getClusterSettings(clusterId?: string): Promise<ClusterSet
   }
 
   const base = inMemoryClusterSettingsMap[targetId];
+  const parsedDbFee = Number(dbClusterRow?.maintenanceFee);
+  const effectiveFee =
+    dbClusterRow && Number.isFinite(parsedDbFee) && parsedDbFee > 0
+      ? parsedDbFee.toFixed(2)
+      : base.maintenanceFee;
+  const effectiveDueDay = dbClusterRow?.dueDayOfMonth ?? base.dueDay ?? 10;
+  const effectiveGraceDays = dbClusterRow?.graceDays ?? base.graceDays ?? 0;
+
   return {
     ...base,
+    clusterName: dbClusterRow?.name || base.clusterName,
+    developmentName: dbClusterRow?.developmentName || base.developmentName,
+    maintenanceFee: effectiveFee,
+    dueDay: effectiveDueDay,
+    graceDays: effectiveGraceDays,
     issuerName: billingProfile.issuerName || base.issuerName,
     managerName: billingProfile.managerName || base.managerName,
     contactEmail: billingProfile.email || base.contactEmail,
@@ -1086,16 +1127,39 @@ export async function updateClusterSettings(
     }
   }
 
-  // Actualizar maintenance fee en clusters si aplica
-  if (settings.maintenanceFee) {
-    try {
+  // Persistir maintenanceFee, dueDayOfMonth, graceDays y nombre en public.clusters
+  try {
+    const clusterUpdatePayload: Partial<{
+      name: string;
+      maintenanceFee: string;
+      dueDayOfMonth: number;
+      graceDays: number;
+    }> = {};
+
+    if (settings.clusterName?.trim()) {
+      clusterUpdatePayload.name = settings.clusterName.trim();
+    }
+    if (settings.maintenanceFee) {
+      const feeNum = Number(settings.maintenanceFee);
+      if (Number.isFinite(feeNum) && feeNum > 0) {
+        clusterUpdatePayload.maintenanceFee = feeNum.toFixed(2);
+      }
+    }
+    if (typeof settings.dueDay === 'number' && Number.isFinite(settings.dueDay)) {
+      clusterUpdatePayload.dueDayOfMonth = Math.min(28, Math.max(1, Math.floor(settings.dueDay)));
+    }
+    if (typeof settings.graceDays === 'number' && Number.isFinite(settings.graceDays)) {
+      clusterUpdatePayload.graceDays = Math.min(30, Math.max(0, Math.floor(settings.graceDays)));
+    }
+
+    if (Object.keys(clusterUpdatePayload).length > 0) {
       await db
         .update(clusters)
-        .set({ maintenanceFee: settings.maintenanceFee })
+        .set(clusterUpdatePayload)
         .where(eq(clusters.id, targetId));
-    } catch (err) {
-      console.warn('Advertencia DB al actualizar maintenanceFee:', err);
     }
+  } catch (err) {
+    console.warn('Advertencia DB al actualizar parámetros financieros en clusters:', err);
   }
 
   if (settings.clusterName) {
@@ -1108,7 +1172,9 @@ export async function updateClusterSettings(
   revalidatePath('/admin/configuracion');
   revalidatePath('/admin/finanzas');
   revalidatePath('/admin');
+  revalidatePath('/residente');
   revalidatePath('/residente/finanzas');
+  revalidatePath('/residente/qr');
 
   return { ok: true, message: 'Parámetros y perfil de facturación actualizados correctamente.' };
 }

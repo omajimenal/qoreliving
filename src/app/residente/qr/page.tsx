@@ -2,6 +2,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
 import { clusters, maintenanceInvoices, units } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
+import { ensureCurrentMonthInvoiceForUnit } from '@/modules/finance/billing-service';
 import { generateResidentDynamicQR, getResidentVisitorPasses } from '@/modules/access-control/qr';
 import { ResidentQrHub } from '@/modules/access-control/resident-qr-hub';
 
@@ -21,11 +22,14 @@ export default async function ResidentQrPage({
   let isSolvent = true;
 
   try {
+    await ensureCurrentMonthInvoiceForUnit(context.unitId, context.clusterId);
+
     const [row] = await db
       .select({
         unit: units,
         cluster: clusters,
         balance: sql<string>`coalesce(sum(case when ${maintenanceInvoices.status} in ('PENDING', 'OVERDUE') then ${maintenanceInvoices.amount} else 0 end), 0)`,
+        overdueCount: sql<number>`count(case when ${maintenanceInvoices.status} = 'OVERDUE' or (${maintenanceInvoices.status} = 'PENDING' and (${maintenanceInvoices.dueDate}::date + (coalesce(${clusters.graceDays}, 0) * interval '1 day'))::date < current_date) then 1 end)::int`,
       })
       .from(units)
       .innerJoin(clusters, eq(clusters.id, units.clusterId))
@@ -38,7 +42,8 @@ export default async function ResidentQrPage({
       unitNumber = row.unit.unitNumber;
       clusterName = row.cluster.name;
       currentBalance = Math.max(Number(row.balance), Number(row.unit.currentBalance)).toFixed(2);
-      isSolvent = row.unit.solvencyStatus === 'SOLVENT' && Number(currentBalance) <= 0;
+      const hasOverdue = Number(row.overdueCount ?? 0) > 0;
+      isSolvent = row.unit.solvencyStatus === 'SOLVENT' && !hasOverdue;
     }
   } catch (err) {
     console.warn('Advertencia DB al consultar unidad para QR (usando valores por defecto):', err);

@@ -114,8 +114,16 @@ export default async function AdminAmenitiesPage() {
     const maxPerMonthRaw = formData.get('policyMaxPerMonth');
     const maxPerYearRaw = formData.get('policyMaxPerYear');
     const cooldownMonthsRaw = formData.get('policyCooldownMonths');
+    const reservationModeRaw = String(formData.get('policyReservationMode') ?? 'INSTANT_FCFS');
+    const reservationMode: BookingPolicies['reservationMode'] =
+      reservationModeRaw === 'ADMIN_ONLY' ||
+      reservationModeRaw === 'WEIGHTED_LOTTERY' ||
+      reservationModeRaw === 'INSTANT_FCFS'
+        ? reservationModeRaw
+        : 'INSTANT_FCFS';
 
     const policies: BookingPolicies = {
+      reservationMode,
       bookingWindow: {
         enabled: windowEnabled,
         openDayOfMonth: Number(formData.get('policyOpenDayOfMonth') ?? 20) || 20,
@@ -579,14 +587,14 @@ export default async function AdminAmenitiesPage() {
                       </div>
                     </div>
 
-                    {/* 1. Convocatoria Programada */}
+                    {/* 1. Modo de Operación y Convocatoria Programada */}
                     <div className="rounded-xl border border-slate-200/70 bg-white p-4 space-y-3">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <label className="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
                           <input
                             type="checkbox"
                             name="policyWindowEnabled"
-                            defaultChecked={policies.bookingWindow?.enabled ?? false}
+                            defaultChecked={policies.bookingWindow?.enabled ?? true}
                             className="h-4 w-4 rounded border-slate-300 text-blue-600"
                           />
                           <span>Activar Convocatoria Programada (Booking Window)</span>
@@ -596,7 +604,20 @@ export default async function AdminAmenitiesPage() {
                         </Badge>
                       </div>
 
-                      <div className="grid gap-3 sm:grid-cols-3 pt-1">
+                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 pt-1">
+                        <label className="text-xs font-semibold text-slate-700">
+                          Modo de operación (reservationMode)
+                          <select
+                            name="policyReservationMode"
+                            defaultValue={policies.reservationMode ?? 'INSTANT_FCFS'}
+                            className="mt-1 flex min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 outline-none focus:border-blue-500"
+                          >
+                            <option value="ADMIN_ONLY">ADMIN_ONLY · Solo Administración</option>
+                            <option value="WEIGHTED_LOTTERY">WEIGHTED_LOTTERY · Sorteo Equitativo (20-22)</option>
+                            <option value="INSTANT_FCFS">INSTANT_FCFS · Apartado en Vivo (Día 20)</option>
+                          </select>
+                        </label>
+
                         <label className="text-xs font-semibold text-slate-700">
                           Mes objetivo de reserva
                           <select
@@ -610,7 +631,7 @@ export default async function AdminAmenitiesPage() {
                         </label>
 
                         <label className="text-xs font-semibold text-slate-700">
-                          Día de apertura del mes
+                          Día de apertura del mes (openingDay)
                           <input
                             type="number"
                             min="1"

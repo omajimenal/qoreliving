@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { and, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { errors, jwtVerify, SignJWT } from 'jose';
 import { db } from '@/shared/db/client';
-import { maintenanceInvoices, units, userAssignments, users, visitorPasses } from '@/shared/db/schema';
+import { clusters, maintenanceInvoices, units, userAssignments, users, visitorPasses } from '@/shared/db/schema';
 import { getCurrentClusterContext, getSessionSecretForAuth } from '@/shared/lib/cluster-context';
 import { checkScannerRateLimit } from '@/shared/lib/rate-limit';
 
@@ -16,7 +16,28 @@ export type AccessVerificationResult = { isValid: boolean; isSolvent: boolean; u
 function debtReason(balance: string): string | undefined { return Number(balance) > 0 ? `Adeudo pendiente de $${Number(balance).toFixed(2)} MXN` : undefined; }
 
 async function getLiveUnitStatus(unitId: string, userId?: string) {
-  const [row] = await db.select({ unit: units, resident: users, balance: sql<string>`coalesce(sum(case when ${maintenanceInvoices.status} in ('PENDING', 'OVERDUE') then ${maintenanceInvoices.amount} else 0 end), 0)` }).from(units).innerJoin(userAssignments, eq(userAssignments.unitId, units.id)).innerJoin(users, eq(users.id, userAssignments.userId)).leftJoin(maintenanceInvoices, eq(maintenanceInvoices.unitId, units.id)).where(and(eq(units.id, unitId), userId ? eq(userAssignments.userId, userId) : undefined, inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT']))).groupBy(units.id, users.id).limit(1);
+  const [row] = await db
+    .select({
+      unit: units,
+      resident: users,
+      balance: sql<string>`coalesce(sum(case when ${maintenanceInvoices.status} in ('PENDING', 'OVERDUE') then ${maintenanceInvoices.amount} else 0 end), 0)`,
+      overdueCount: sql<number>`count(case when ${maintenanceInvoices.status} = 'OVERDUE' or (${maintenanceInvoices.status} = 'PENDING' and (${maintenanceInvoices.dueDate}::date + (coalesce(${clusters.graceDays}, 0) * interval '1 day'))::date < current_date) then 1 end)::int`,
+      overdueBalance: sql<string>`coalesce(sum(case when ${maintenanceInvoices.status} = 'OVERDUE' or (${maintenanceInvoices.status} = 'PENDING' and (${maintenanceInvoices.dueDate}::date + (coalesce(${clusters.graceDays}, 0) * interval '1 day'))::date < current_date) then ${maintenanceInvoices.amount} else 0 end), 0)`,
+    })
+    .from(units)
+    .innerJoin(clusters, eq(clusters.id, units.clusterId))
+    .innerJoin(userAssignments, eq(userAssignments.unitId, units.id))
+    .innerJoin(users, eq(users.id, userAssignments.userId))
+    .leftJoin(maintenanceInvoices, eq(maintenanceInvoices.unitId, units.id))
+    .where(
+      and(
+        eq(units.id, unitId),
+        userId ? eq(userAssignments.userId, userId) : undefined,
+        inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT'])
+      )
+    )
+    .groupBy(units.id, users.id, clusters.id)
+    .limit(1);
   return row;
 }
 
@@ -32,12 +53,12 @@ export async function generateResidentDynamicQR(unitId: string, userId: string):
   } catch (err) {
     console.warn('Advertencia DB al consultar estado de unidad para QR:', err);
   }
-  const currentBalance = row ? Math.max(Number(row.balance), Number(row.unit.currentBalance)) : 0;
-  const isSolvent = row ? (row.unit.solvencyStatus === 'SOLVENT' && currentBalance <= 0) : true;
+  const hasOverdue = row ? Number(row.overdueCount ?? 0) > 0 : false;
+  const isSolvent = row ? row.unit.solvencyStatus === 'SOLVENT' && !hasOverdue : true;
   const unitNumber = row?.unit.unitNumber ?? 'Casa 01';
   const clusterId = row?.unit.clusterId ?? context.clusterId;
   const payload: AccessQrPayload = { unitId, userId, unitNumber, clusterId, isSolvent, timestamp: Date.now(), type: 'RESIDENT_ACCESS' };
-  return new SignJWT(payload).setProtectedHeader({ alg: 'HS256', typ: 'JWT' }).setSubject(userId).setIssuedAt().setExpirationTime('60s').sign(getSessionSecretForAuth());
+  return new SignJWT(payload).setProtectedHeader({ alg: 'HS256', typ: 'JWT' }).setSubject(effectiveUserId).setIssuedAt().setExpirationTime('60s').sign(getSessionSecretForAuth());
 }
 
 export async function verifyAccessQR(jwtToken: string, expectedClusterId: string): Promise<AccessVerificationResult> {
@@ -59,8 +80,10 @@ export async function verifyAccessQR(jwtToken: string, expectedClusterId: string
     const row = await getLiveUnitStatus(payload.unitId, typeof payload.userId === 'string' ? payload.userId : undefined);
     if (!row || row.unit.clusterId !== expectedClusterId) return { isValid: false, isSolvent: false, unitNumber: row?.unit.unitNumber ?? '', residentName: row ? `${row.resident.firstName} ${row.resident.lastName}` : '', currentBalance: row?.balance ?? '0.00', reason: 'La vivienda no está disponible.' };
     const currentBalance = Math.max(Number(row.balance), Number(row.unit.currentBalance)).toFixed(2);
-    const isSolvent = row.unit.solvencyStatus === 'SOLVENT' && Number(currentBalance) <= 0;
-    return { isValid: isSolvent, isSolvent, unitNumber: row.unit.unitNumber, residentName: `${row.resident.firstName} ${row.resident.lastName}`, currentBalance, reason: isSolvent ? undefined : debtReason(currentBalance) ?? 'Acceso restringido por estatus de cuenta.' };
+    const overdueBalance = Number(row.overdueBalance ?? 0).toFixed(2);
+    const hasOverdue = Number(row.overdueCount ?? 0) > 0;
+    const isSolvent = row.unit.solvencyStatus === 'SOLVENT' && !hasOverdue;
+    return { isValid: isSolvent, isSolvent, unitNumber: row.unit.unitNumber, residentName: `${row.resident.firstName} ${row.resident.lastName}`, currentBalance, reason: isSolvent ? undefined : debtReason(Number(overdueBalance) > 0 ? overdueBalance : currentBalance) ?? 'Acceso restringido por estatus de cuenta.' };
   } catch (error) {
     if (error instanceof errors.JWTExpired || (error instanceof errors.JOSEError && error.code === 'ERR_JWT_EXPIRED')) throw new Error('Código expirado, solicita un nuevo QR en la app');
     return { isValid: false, isSolvent: false, unitNumber: '', residentName: '', currentBalance: '0.00', reason: 'Código inválido o no verificable.' };

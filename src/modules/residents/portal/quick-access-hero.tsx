@@ -46,10 +46,12 @@ export function QuickAccessHero(props: QuickAccessHeroProps) {
       </Link>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[92vh] overflow-y-auto rounded-3xl p-4 sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Carnet Digital</DialogTitle>
-            <DialogDescription>Muestra este código dinámico en el acceso.</DialogDescription>
+        <DialogContent className="w-[calc(100vw-1.5rem)] max-w-sm mx-auto p-4 rounded-3xl overflow-hidden max-h-[92dvh] overflow-y-auto gap-3">
+          <DialogHeader className="pr-8 text-left">
+            <DialogTitle className="text-base font-bold text-slate-900">Carnet Digital</DialogTitle>
+            <DialogDescription className="text-xs text-slate-500 break-words">
+              Muestra este código dinámico en el acceso de tu privada.
+            </DialogDescription>
           </DialogHeader>
           {open && <ResidentQrCard {...props} />}
         </DialogContent>

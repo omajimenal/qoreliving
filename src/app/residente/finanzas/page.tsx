@@ -3,9 +3,13 @@ import { AlertTriangle, CheckCircle2, ExternalLink, FileText, Receipt, Wallet } 
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { db } from '@/shared/db/client';
-import { maintenanceInvoices, paymentProofs, paymentReceipts, units } from '@/shared/db/schema';
+import { clusters, maintenanceInvoices, paymentProofs, paymentReceipts, units } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
-import { ensureCurrentMonthInvoiceForUnit } from '@/modules/finance/billing-service';
+import {
+  ensureCurrentMonthInvoiceForUnit,
+  getClusterOverdueCutoffDateStr,
+  getMexicoCurrentDateParts,
+} from '@/modules/finance/billing-service';
 import {
   ResidentReceiptConciliator,
   type ResidentInvoiceItem,
@@ -19,6 +23,11 @@ export default async function ResidentFinancePage() {
   let unit: Array<{ unitNumber: string; currentBalance: string; solvencyStatus: 'SOLVENT' | 'DELINQUENT' }> = [
     { unitNumber: 'Casa 01', currentBalance: '0.00', solvencyStatus: 'SOLVENT' },
   ];
+  let clusterConfig: { dueDayOfMonth: number; graceDays: number; maintenanceFee: string } = {
+    dueDayOfMonth: 10,
+    graceDays: 0,
+    maintenanceFee: '850.00',
+  };
   let invoices: Array<{ id: string; concept: string; dueDate: string; amount: string; status: 'PAID' | 'OVERDUE' | 'PENDING' }> = [];
   let activeProofs: Array<{ invoiceId: string; proofFileUrl: string; status: string }> = [];
   let receipts: Array<{
@@ -38,8 +47,17 @@ export default async function ResidentFinancePage() {
   try {
     await ensureCurrentMonthInvoiceForUnit(context.unitId, context.clusterId);
 
-    const results = await Promise.all([
+    const [unitRows, clusterRows, invoiceRows, receiptRows, proofRows] = await Promise.all([
       db.select().from(units).where(eq(units.id, context.unitId)).limit(1),
+      db
+        .select({
+          dueDayOfMonth: clusters.dueDayOfMonth,
+          graceDays: clusters.graceDays,
+          maintenanceFee: clusters.maintenanceFee,
+        })
+        .from(clusters)
+        .where(eq(clusters.id, context.clusterId))
+        .limit(1),
       db
         .select()
         .from(maintenanceInvoices)
@@ -47,8 +65,19 @@ export default async function ResidentFinancePage() {
         .orderBy(desc(maintenanceInvoices.dueDate)),
       db
         .select({
-          receipt: paymentReceipts,
-          invoice: maintenanceInvoices,
+          receipt: {
+            id: paymentReceipts.id,
+            receiptFolio: paymentReceipts.receiptFolio,
+            amountPaid: paymentReceipts.amountPaid,
+            verificationHash: paymentReceipts.verificationHash,
+            paymentMethod: paymentReceipts.paymentMethod,
+            concept: paymentReceipts.concept,
+            createdAt: paymentReceipts.createdAt,
+            pdfUrl: paymentReceipts.pdfUrl,
+          },
+          invoice: {
+            concept: maintenanceInvoices.concept,
+          },
         })
         .from(paymentReceipts)
         .leftJoin(maintenanceInvoices, eq(paymentReceipts.invoiceId, maintenanceInvoices.id))
@@ -58,7 +87,11 @@ export default async function ResidentFinancePage() {
             eq(maintenanceInvoices.unitId, context.unitId)
           )
         )
-        .orderBy(desc(paymentReceipts.createdAt), desc(paymentReceipts.id)),
+        .orderBy(desc(paymentReceipts.createdAt), desc(paymentReceipts.id))
+        .catch((err) => {
+          console.warn('Advertencia al consultar recibos emitidos:', err);
+          return [];
+        }),
       db
         .select({
           invoiceId: paymentProofs.invoiceId,
@@ -72,14 +105,37 @@ export default async function ResidentFinancePage() {
             eq(maintenanceInvoices.unitId, context.unitId),
             sql`${paymentProofs.status}::text in ('PENDING_REVIEW', 'PRE_CONCILIATED')`
           )
-        ),
+        )
+        .catch((err) => {
+          console.warn('Advertencia al consultar comprobantes en revisión:', err);
+          return [];
+        }),
     ]);
-    if (results[0].length > 0) unit = results[0];
-    invoices = results[1] as typeof invoices;
-    receipts = results[2] as typeof receipts;
-    activeProofs = results[3];
+    if (unitRows.length > 0) unit = unitRows;
+    if (clusterRows.length > 0) clusterConfig = clusterRows[0];
+    invoices = invoiceRows as typeof invoices;
+    receipts = receiptRows as typeof receipts;
+    activeProofs = proofRows;
   } catch (err) {
     console.warn('Advertencia DB al consultar finanzas de residente:', err);
+  }
+
+  const { todayStr, dueDate: currentMonthDueDate, concept: currentMonthConcept } =
+    getMexicoCurrentDateParts(new Date(), clusterConfig.dueDayOfMonth);
+  const overdueCutoffStr = getClusterOverdueCutoffDateStr(todayStr, clusterConfig.graceDays);
+  const configuredDueDay = clusterConfig.dueDayOfMonth || 10;
+
+  // Respaldo de sincronización: si la unidad reporta currentBalance > 0 pero la lista de cuotas quedó vacía
+  if (invoices.length === 0 && Number(unit[0]?.currentBalance || 0) > 0) {
+    invoices = [
+      {
+        id: `fallback-${context.unitId}`,
+        concept: currentMonthConcept,
+        dueDate: currentMonthDueDate,
+        amount: Number(unit[0].currentBalance).toFixed(2),
+        status: currentMonthDueDate < overdueCutoffStr ? 'OVERDUE' : 'PENDING',
+      },
+    ];
   }
 
   const proofByInvoiceId = new Map(activeProofs.map((p) => [p.invoiceId, p]));
@@ -105,7 +161,10 @@ export default async function ResidentFinancePage() {
     .reduce((sum, inv) => sum + Number(inv.amount || 0), 0);
   const pendingTotal = Math.max(Number(currentUnit?.currentBalance || 0), unpaidInvoicesTotal);
   const displayBalance = pendingTotal.toFixed(2);
-  const solvent = currentUnit?.solvencyStatus === 'SOLVENT' && pendingTotal <= 0;
+  const hasOverdueInvoice = invoices.some(
+    (inv) => inv.status === 'OVERDUE' || (inv.status === 'PENDING' && inv.dueDate < overdueCutoffStr)
+  );
+  const solvent = currentUnit?.solvencyStatus === 'SOLVENT' && !hasOverdueInvoice;
 
   return (
     <main className="min-h-screen bg-[#F8FAFC] p-4 text-slate-900 md:p-8 pb-16">
@@ -131,7 +190,11 @@ export default async function ResidentFinancePage() {
                 ${displayBalance}
               </p>
               <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">
-                {solvent ? 'Al corriente en cuotas' : 'Pago pendiente'}
+                {solvent
+                  ? pendingTotal > 0
+                    ? `Al corriente · Vence día ${configuredDueDay}`
+                    : 'Al corriente en cuotas'
+                  : 'Pago vencido pendiente'}
               </p>
             </div>
           </div>

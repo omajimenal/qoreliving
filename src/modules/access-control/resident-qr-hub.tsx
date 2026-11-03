@@ -329,11 +329,11 @@ export function ResidentQrHub({
               </div>
 
               {/* Contenido Carnet */}
-              <CardContent className="p-6">
-                <Badge
-                  variant="outline"
+              <CardContent className="p-5 sm:p-6">
+                <div
+                  role="status"
                   className={cn(
-                    'w-full justify-center rounded-2xl p-3.5 text-xs sm:text-sm font-semibold shadow-xs',
+                    'w-full rounded-2xl border p-3.5 text-xs sm:text-sm font-semibold shadow-xs text-center flex flex-wrap items-center justify-center gap-1.5 break-words whitespace-normal',
                     isSolvent
                       ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                       : 'border-rose-200 bg-rose-50 text-rose-700'
@@ -341,13 +341,19 @@ export function ResidentQrHub({
                 >
                   {isSolvent
                     ? 'Al corriente · Acceso Autorizado'
-                    : `Adeudo pendiente de $${Number(currentBalance).toFixed(2)} MXN · Acceso Restringido`}
-                </Badge>
+                    : `Acceso Restringido · Adeudo vencido de $${Number(currentBalance).toFixed(2)} MXN`}
+                </div>
 
                 {/* Código QR Dinámico */}
-                <div className="mt-6 grid place-items-center rounded-3xl border border-slate-100 bg-slate-50/80 p-6 shadow-inner">
-                  <div className="rounded-2xl bg-white p-3 shadow-sm border border-slate-200/60">
-                    <QRCodeSVG value={token} size={220} level="M" includeMargin />
+                <div className="mt-5 grid place-items-center rounded-3xl border border-slate-100 bg-slate-50/80 p-4 sm:p-6 shadow-inner">
+                  <div className="rounded-2xl bg-white p-3 shadow-sm border border-slate-200/60 max-w-full">
+                    <QRCodeSVG
+                      value={token}
+                      size={210}
+                      level="M"
+                      includeMargin
+                      className="h-auto max-w-full"
+                    />
                   </div>
                 </div>
 

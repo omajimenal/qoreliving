@@ -108,7 +108,8 @@ export default async function ResidentHomePage() {
   const cluster = clusterRow[0];
   const unit = unitRow[0];
   const balance = Number(unit?.currentBalance ?? 0);
-  const isSolvent = unit?.solvencyStatus === 'SOLVENT' && balance <= 0;
+  // Del día 1 al 10 del mes, una cuota en estatus PENDING (dueDate >= hoy) mantiene la unidad en SOLVENT
+  const isSolvent = unit?.solvencyStatus === 'SOLVENT';
 
   let carnetToken = '';
   let unreadAnnouncements: ResidentAnnouncement[] = [];

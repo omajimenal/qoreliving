@@ -4,6 +4,7 @@ import { ArrowLeft, CalendarDays, Clock, Coins, Scale, ShieldCheck, Users } from
 import { db } from '@/shared/db/client';
 import { clusterMemberships, units } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
+import { ensureCurrentMonthInvoiceForUnit } from '@/modules/finance/billing-service';
 import { getAmenityDetails, getBookingsWithStatusForAmenity } from '@/modules/amenities/actions';
 import { ResidentBookingForm } from '@/modules/amenities/resident-booking-form';
 import { defaultBookingPolicies, type AmenityRulesConfig, type BookingPolicies } from '@/shared/types/core';
@@ -55,6 +56,7 @@ export default async function AmenityDetailsPage({ params }: { params: { id: str
 
   if (context.unitId) {
     try {
+      await ensureCurrentMonthInvoiceForUnit(context.unitId, context.clusterId);
       const rows = await db.select().from(units).where(eq(units.id, context.unitId)).limit(1);
       if (rows.length > 0) unit = rows;
     } catch (err) {
@@ -64,8 +66,7 @@ export default async function AmenityDetailsPage({ params }: { params: { id: str
 
   const policies = (amenity.bookingPolicies as BookingPolicies | null) ?? defaultBookingPolicies;
   const requiresSolvency = policies.requirements?.requireSolvency ?? true;
-  const isDelinquent =
-    !unit[0] || unit[0].solvencyStatus === 'DELINQUENT' || Number(unit[0].currentBalance) > 0;
+  const isDelinquent = !unit[0] || unit[0].solvencyStatus === 'DELINQUENT';
   const blocked = requiresSolvency && isDelinquent;
 
   // Consultar facultades comunitarias / comité de la sesión actual
@@ -250,6 +251,7 @@ export default async function AmenityDetailsPage({ params }: { params: { id: str
             dateOptionsInput={dateOptionsInput}
             canHostCommunityEvents={canHostCommunityEvents}
             blocked={blocked}
+            reservationMode={policies.reservationMode ?? 'INSTANT_FCFS'}
           />
         </section>
       </div>

@@ -22,6 +22,7 @@ export default async function AdminConfiguracionPage() {
     const totalHouses = parseInt(String(formData.get('totalHousesInCluster') || '30'), 10) || 30;
     const maintenanceFee = String(formData.get('maintenanceFee') || '850.00');
     const dueDay = parseInt(String(formData.get('dueDay') || '10'), 10) || 10;
+    const graceDays = Math.max(0, parseInt(String(formData.get('graceDays') || '0'), 10) || 0);
     const clusterName = String(formData.get('clusterName') || settings.clusterName);
     const developmentName = String(formData.get('developmentName') || 'Los Héroes Tecámac');
     const adminPhone = String(formData.get('adminPhone') || '');
@@ -39,6 +40,7 @@ export default async function AdminConfiguracionPage() {
       totalHousesInCluster: totalHouses,
       maintenanceFee,
       dueDay,
+      graceDays,
       clusterName,
       developmentName,
       adminPhone,
@@ -152,7 +154,22 @@ export default async function AdminConfiguracionPage() {
                 className="mt-1 flex min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none focus:border-blue-500"
               />
               <span className="mt-1 block text-[11px] text-slate-400">
-                Día N de cada mes para aplicar estatus de morosidad
+                Día límite mensual de pago ordinario (1 al 28)
+              </span>
+            </label>
+
+            <label className="block text-xs font-medium text-slate-600">
+              Días de gracia antes de morosidad
+              <input
+                type="number"
+                min="0"
+                max="30"
+                name="graceDays"
+                defaultValue={settings.graceDays ?? 0}
+                className="mt-1 flex min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none focus:border-blue-500"
+              />
+              <span className="mt-1 block text-[11px] text-slate-400">
+                Días adicionales tras el vencimiento antes de restringir acceso QR (0 = al día siguiente)
               </span>
             </label>
           </CardContent>

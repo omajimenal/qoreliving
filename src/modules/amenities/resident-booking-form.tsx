@@ -33,6 +33,7 @@ interface ResidentBookingFormProps {
   dateOptionsInput: BuildBookingDateOptionsInput;
   canHostCommunityEvents?: boolean;
   blocked: boolean;
+  reservationMode?: 'ADMIN_ONLY' | 'WEIGHTED_LOTTERY' | 'INSTANT_FCFS';
 }
 
 export function ResidentBookingForm({
@@ -42,6 +43,7 @@ export function ResidentBookingForm({
   dateOptionsInput,
   canHostCommunityEvents = false,
   blocked,
+  reservationMode = 'INSTANT_FCFS',
 }: ResidentBookingFormProps) {
   const router = useRouter();
 
@@ -98,6 +100,20 @@ export function ResidentBookingForm({
       setIsSubmitting(false);
     }
   };
+
+  if (reservationMode === 'ADMIN_ONLY' && !canHostCommunityEvents) {
+    return (
+      <div className="mt-8 border-t border-slate-100 pt-6 space-y-4">
+        <div className="rounded-2xl border border-blue-200 bg-blue-50/80 p-4 text-xs text-blue-900">
+          <p className="font-bold text-sm">Apartado asistido por Administración</p>
+          <p className="mt-1 text-blue-800 leading-relaxed">
+            La reservación de <strong>{amenityName}</strong> opera bajo modalidad de registro administrativo. Consulta a continuación las fechas disponibles del calendario y solicita tu apartado directamente con la administración de tu privada.
+          </p>
+        </div>
+        <BookingDateField options={dateOptions} disabled />
+      </div>
+    );
+  }
 
   return (
     <div className="mt-8 border-t border-slate-100 pt-6">
