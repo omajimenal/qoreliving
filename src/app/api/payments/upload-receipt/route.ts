@@ -48,27 +48,43 @@ export async function POST(request: NextRequest) {
     // 3. Guardado en disco (la extensión se deriva del tipo real, no del nombre del cliente)
     savedPath = await saveReceipt(buffer, context.tenantId, `comprobante${RECEIPT_MIME_EXTENSIONS[mimeType]}`);
 
-    // 4. Extracción con IA con fallback seguro a captura manual si la IA falla o no está disponible
-    let data = {
-      tracking_key: null as string | null,
-      amount: null as number | null,
-      date: null as string | null,
-      bank: null as string | null,
-      sender_name: null as string | null,
-    };
-    let manualFallback = false;
-    let warning: string | undefined;
-
+    // 4. Extracción y clasificación estricta con IA
+    let data;
     try {
       data = await extractReceiptData(buffer, mimeType);
     } catch (extractionError) {
       console.error('[analyze-receipt] Error:', extractionError);
-      manualFallback = true;
-      warning =
-        extractionError instanceof ReceiptExtractionError && extractionError.code === 'NOT_A_RECEIPT'
-          ? 'No pudimos leer automáticamente los datos de la imagen. Por favor verifica o ingresa monto, banco y clave SPEI manualmente.'
-          : 'La lectura automática con IA no estuvo disponible en este momento. Puedes continuar ingresando monto, banco y clave SPEI manualmente.';
+      if (savedPath) {
+        await deleteReceipt(savedPath);
+        savedPath = null;
+      }
+
+      if (extractionError instanceof ReceiptExtractionError && extractionError.code === 'NOT_A_RECEIPT') {
+        return fail(
+          422,
+          'EXTRACTION_FAILED',
+          'La imagen no corresponde a un comprobante de pago válido. Por favor sube la captura de tu transferencia bancaria.'
+        );
+      }
+
+      const status =
+        extractionError instanceof ReceiptExtractionError && extractionError.code === 'TIMEOUT'
+          ? 504
+          : 502;
+      const message =
+        extractionError instanceof ReceiptExtractionError
+          ? extractionError.message
+          : 'No fue posible analizar el comprobante. Intenta nuevamente.';
+      return fail(status, 'EXTRACTION_FAILED', message);
     }
+
+    // Solo activar fallback manual si la imagen SÍ es un comprobante válido (is_valid_receipt === true)
+    // pero algún dato específico (como clave de rastreo, monto o banco) resultó ilegible.
+    const hasMissingFields = !data.tracking_key || data.amount === null || !data.bank;
+    const manualFallback = data.is_valid_receipt && hasMissingFields;
+    const warning = manualFallback
+      ? 'El comprobante es válido, pero algunos datos no fueron totalmente legibles. Por favor verifica o completa manualmente los campos faltantes abajo.'
+      : undefined;
 
     // 5. Anti-fraude: clave de rastreo no utilizada previamente en la privada
     let duplicateChecked = false;
