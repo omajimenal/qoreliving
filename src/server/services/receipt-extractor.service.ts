@@ -32,7 +32,7 @@ export class ReceiptExtractionError extends Error {
   }
 }
 
-const DEFAULT_MODEL = 'gemini-2.5-flash';
+const DEFAULT_MODELS = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-2.5-flash'] as const;
 const REQUEST_TIMEOUT_MS = 30_000;
 
 const nullableText = z
@@ -91,54 +91,82 @@ export function normalizeTrackingKey(value: string): string {
 
 /**
  * Extrae datos estructurados del comprobante usando un modelo multimodal (Gemini vía REST).
- * Variables de entorno: `GEMINI_API_KEY` (requerida) y `GEMINI_MODEL` (opcional).
+ * Variables de entorno: `GEMINI_API_KEY` o `GOOGLE_AI_API_KEY` (requerida) y `GEMINI_MODEL` (opcional).
  */
 export async function extractReceiptData(
   fileBuffer: Buffer,
   mimeType: ReceiptMimeType
 ): Promise<ExtractedReceiptData> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const apiKey =
+    process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_AI_API_KEY?.trim();
   if (!apiKey) {
+    console.error('[analyze-receipt] Error: GEMINI_API_KEY / GOOGLE_AI_API_KEY no configurada.');
     throw new ReceiptExtractionError('El servicio de lectura de comprobantes no está configurado.', 'NOT_CONFIGURED');
   }
-  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
-  let response: Response;
-  try {
-    response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              { text: EXTRACTION_PROMPT },
-              { inline_data: { mime_type: mimeType, data: fileBuffer.toString('base64') } },
-            ],
-          },
+  const configuredModel = process.env.GEMINI_MODEL?.trim();
+  const candidateModels = configuredModel
+    ? [configuredModel, ...DEFAULT_MODELS.filter((m) => m !== configuredModel)]
+    : [...DEFAULT_MODELS];
+
+  const requestBody = JSON.stringify({
+    contents: [
+      {
+        role: 'user',
+        parts: [
+          { text: EXTRACTION_PROMPT },
+          { inline_data: { mime_type: mimeType, data: fileBuffer.toString('base64') } },
         ],
-        generationConfig: {
-          temperature: 0,
-          responseMimeType: 'application/json',
-          responseSchema: RESPONSE_JSON_SCHEMA,
-        },
-      }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      cache: 'no-store',
-    });
-  } catch (error) {
-    if (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
-      throw new ReceiptExtractionError('La lectura del comprobante tardó demasiado. Intenta de nuevo.', 'TIMEOUT');
+      },
+    ],
+    generationConfig: {
+      temperature: 0,
+      responseMimeType: 'application/json',
+      responseSchema: RESPONSE_JSON_SCHEMA,
+    },
+  });
+
+  let response: Response | null = null;
+  let lastStatus: number | null = null;
+
+  for (const model of candidateModels) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    try {
+      const attempt = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: requestBody,
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        cache: 'no-store',
+      });
+
+      if (attempt.ok) {
+        response = attempt;
+        break;
+      }
+
+      lastStatus = attempt.status;
+      const errSnippet = await attempt.text().catch(() => '');
+      console.error(
+        `[analyze-receipt] Error: modelo "${model}" respondió HTTP ${attempt.status}. Detalle:`,
+        errSnippet.slice(0, 300)
+      );
+
+      // Si no es 404 (modelo no encontrado/deprecado), no reintentar otros modelos con la misma credencial
+      if (attempt.status !== 404) {
+        break;
+      }
+    } catch (error) {
+      console.error(`[analyze-receipt] Error en llamada al modelo "${model}":`, error);
+      if (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+        throw new ReceiptExtractionError('La lectura del comprobante tardó demasiado. Intenta de nuevo.', 'TIMEOUT');
+      }
+      throw new ReceiptExtractionError('No fue posible contactar el servicio de lectura de comprobantes.', 'PROVIDER_ERROR');
     }
-    console.error('[receipt-extractor] Error de red con el proveedor de IA:', error);
-    throw new ReceiptExtractionError('No fue posible contactar el servicio de lectura de comprobantes.', 'PROVIDER_ERROR');
   }
 
-  if (!response.ok) {
-    // No se registra el cuerpo completo para no filtrar contenido del comprobante.
-    console.error(`[receipt-extractor] El proveedor respondió con estado ${response.status}.`);
+  if (!response || !response.ok) {
+    console.error(`[analyze-receipt] Error: Todos los intentos con Gemini fallaron (último estado: ${lastStatus}).`);
     throw new ReceiptExtractionError('El servicio de lectura de comprobantes no está disponible.', 'PROVIDER_ERROR');
   }
 
@@ -155,7 +183,7 @@ export async function extractReceiptData(
       sender_name: output.sender_name,
     };
   } catch (error) {
-    console.error('[receipt-extractor] Respuesta del modelo con formato inválido:', error);
+    console.error('[analyze-receipt] Error: Respuesta del modelo con formato inválido:', error);
     throw new ReceiptExtractionError('No fue posible interpretar el comprobante.', 'INVALID_RESPONSE');
   }
 

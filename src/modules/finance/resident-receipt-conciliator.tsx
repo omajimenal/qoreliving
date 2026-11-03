@@ -10,7 +10,6 @@ import {
   Clock,
   Eye,
   Loader2,
-  Sparkles,
   Upload,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -40,6 +39,52 @@ interface ResidentReceiptConciliatorProps {
 
 type ModalStep = 'UPLOAD' | 'ANALYZING' | 'CONFIRM' | 'SUCCESS';
 
+async function compressImageIfNeeded(file: File): Promise<File> {
+  if (!file.type.startsWith('image/') || file.size <= 1.2 * 1024 * 1024) {
+    return file;
+  }
+
+  return new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const maxDim = 1600;
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        const ratio = Math.min(maxDim / width, maxDim / height);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(file);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            resolve(file);
+            return;
+          }
+          resolve(new File([blob], 'comprobante.jpg', { type: 'image/jpeg' }));
+        },
+        'image/jpeg',
+        0.82
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+    img.src = objectUrl;
+  });
+}
+
 export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptConciliatorProps) {
   const router = useRouter();
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -49,6 +94,7 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
   const [isOpen, setIsOpen] = useState(false);
   const [step, setStep] = useState<ModalStep>('UPLOAD');
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [warningMessage, setWarningMessage] = useState<string>('');
   const [isSubmittingConfirm, setIsSubmittingConfirm] = useState(false);
 
   // Estado del comprobante analizado y campos editables
@@ -80,21 +126,26 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
     setReceiptPath('');
     setPreviewUrl(null);
     setErrorMessage('');
+    setWarningMessage('');
     setStep('UPLOAD');
     setIsOpen(true);
   }
 
   async function handleFileSelected(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+    const rawFile = event.target.files?.[0];
     event.target.value = '';
-    if (!file) return;
+    if (!rawFile) return;
+
+    setErrorMessage('');
+    setWarningMessage('');
+
+    const file = await compressImageIfNeeded(rawFile);
 
     if (file.size > 5 * 1024 * 1024) {
       setErrorMessage('El archivo excede el tamaño máximo permitido de 5 MB.');
       return;
     }
 
-    setErrorMessage('');
     if (file.type.startsWith('image/')) {
       setPreviewUrl(URL.createObjectURL(file));
     } else {
@@ -112,12 +163,21 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
         body: formData,
       });
 
-      const payload = (await response.json()) as UploadReceiptResponse;
+      const rawText = await response.text();
+      let payload: UploadReceiptResponse | null = null;
+      try {
+        payload = JSON.parse(rawText) as UploadReceiptResponse;
+      } catch {
+        payload = null;
+      }
 
-      if (!response.ok || !payload.ok) {
-        const message = !payload.ok
-          ? payload.message
-          : 'No fue posible analizar el comprobante.';
+      if (!payload || !response.ok || !payload.ok) {
+        const message =
+          payload && !payload.ok
+            ? payload.message
+            : response.status === 413
+            ? 'La imagen es demasiado pesada. Intenta con una captura o foto más ligera.'
+            : 'No fue posible procesar el archivo. Verifica el formato (JPG, PNG, WEBP o PDF).';
         setErrorMessage(message);
         setStep('UPLOAD');
         return;
@@ -130,6 +190,7 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
 
       setReceiptPath(payload.receiptPath);
       setDuplicateChecked(payload.duplicateChecked);
+      setWarningMessage(payload.warning ?? '');
       setAmount(
         payload.data.amount !== null
           ? payload.data.amount.toFixed(2)
@@ -143,7 +204,7 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
       setSenderName(payload.data.sender_name ?? '');
       setStep('CONFIRM');
     } catch {
-      setErrorMessage('Error de conexión al analizar el comprobante. Intenta nuevamente.');
+      setErrorMessage('Error de conexión al subir el comprobante. Verifica tu red e intenta nuevamente.');
       setStep('UPLOAD');
     }
   }
@@ -221,43 +282,10 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
 
   return (
     <>
-      {/* TARJETA DESTACADA: REPORTAR PAGO CON COMPROBANTE */}
-      <div className="rounded-3xl bg-gradient-to-br from-[#0B1A2D] via-[#132A45] to-[#1E3C60] p-5 text-white shadow-md sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-blue-200 border border-blue-400/30">
-              <Sparkles size={13} />
-              Conciliación Inteligente con IA
-            </div>
-            <h2 className="text-lg font-extrabold tracking-tight sm:text-xl">
-              ¿Realizaste una transferencia SPEI?
-            </h2>
-            <p className="text-xs text-blue-100/85 sm:text-sm max-w-xl">
-              Toma una foto o sube tu comprobante bancario. Nuestra IA extraerá la clave SPEI, monto y banco automáticamente para agilizar tu validación.
-            </p>
-          </div>
-
-          <Button
-            type="button"
-            onClick={() => openConciliationModal()}
-            disabled={payableInvoices.length === 0}
-            className="min-h-[48px] shrink-0 rounded-2xl bg-white px-5 py-3 text-sm font-bold text-[#0B1A2D] shadow-sm hover:bg-blue-50 disabled:opacity-60"
-          >
-            <Camera size={18} className="mr-2" />
-            Reportar Pago con Comprobante
-          </Button>
-        </div>
-        {payableInvoices.length === 0 && (
-          <p className="mt-3 text-[11px] text-emerald-300 font-medium">
-            No tienes cuotas pendientes por reportar en este momento.
-          </p>
-        )}
-      </div>
-
       {/* TABLA DE CUOTAS DEL MANTENIMIENTO */}
       <Card className="rounded-2xl border-slate-200/80 bg-white shadow-sm">
         <CardHeader className="p-5 pb-3">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="grid h-9 w-9 place-items-center rounded-xl bg-blue-50 text-blue-700">
                 <CircleDollarSign size={18} />
@@ -271,6 +299,18 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
                 </CardDescription>
               </div>
             </div>
+            {payableInvoices.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => openConciliationModal()}
+                className="min-h-[36px] rounded-xl border-blue-200 bg-blue-50/70 px-3 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+              >
+                <Upload size={14} className="mr-1.5" />
+                Subir comprobante
+              </Button>
+            )}
           </div>
         </CardHeader>
         <CardContent className="p-5 pt-0">
@@ -476,9 +516,10 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
                 </div>
               )}
 
-              {!duplicateChecked && (
+              {(warningMessage || !duplicateChecked) && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                  No se detectó automáticamente la clave SPEI. Por favor verifícala y escríbela manualmente abajo.
+                  {warningMessage ||
+                    'No se detectó automáticamente la clave SPEI. Por favor verifícala y escríbela manualmente abajo.'}
                 </div>
               )}
 

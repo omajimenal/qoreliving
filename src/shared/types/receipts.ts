@@ -21,6 +21,10 @@ export type UploadReceiptResponse =
       data: ExtractedReceiptData;
       /** `false` si no se pudo leer la clave de rastreo y debe capturarse/verificarse manualmente. */
       duplicateChecked: boolean;
+      /** `true` si la IA no pudo responder y se activó la captura manual de respaldo. */
+      manualFallback?: boolean;
+      /** Aviso informativo cuando se activa el modo manual. */
+      warning?: string;
     }
   | { ok: false; code: ReceiptApiErrorCode; message: string };
 

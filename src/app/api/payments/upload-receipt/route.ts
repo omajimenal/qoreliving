@@ -48,8 +48,27 @@ export async function POST(request: NextRequest) {
     // 3. Guardado en disco (la extensión se deriva del tipo real, no del nombre del cliente)
     savedPath = await saveReceipt(buffer, context.tenantId, `comprobante${RECEIPT_MIME_EXTENSIONS[mimeType]}`);
 
-    // 4. Extracción con IA
-    const data = await extractReceiptData(buffer, mimeType);
+    // 4. Extracción con IA con fallback seguro a captura manual si la IA falla o no está disponible
+    let data = {
+      tracking_key: null as string | null,
+      amount: null as number | null,
+      date: null as string | null,
+      bank: null as string | null,
+      sender_name: null as string | null,
+    };
+    let manualFallback = false;
+    let warning: string | undefined;
+
+    try {
+      data = await extractReceiptData(buffer, mimeType);
+    } catch (extractionError) {
+      console.error('[analyze-receipt] Error:', extractionError);
+      manualFallback = true;
+      warning =
+        extractionError instanceof ReceiptExtractionError && extractionError.code === 'NOT_A_RECEIPT'
+          ? 'No pudimos leer automáticamente los datos de la imagen. Por favor verifica o ingresa monto, banco y clave SPEI manualmente.'
+          : 'La lectura automática con IA no estuvo disponible en este momento. Puedes continuar ingresando monto, banco y clave SPEI manualmente.';
+    }
 
     // 5. Anti-fraude: clave de rastreo no utilizada previamente en la privada
     let duplicateChecked = false;
@@ -66,19 +85,21 @@ export async function POST(request: NextRequest) {
     }
 
     // 6. Datos para confirmación visual del residente (aún no se registra ningún pago)
-    return NextResponse.json<UploadReceiptResponse>({ ok: true, receiptPath: savedPath, data, duplicateChecked });
+    return NextResponse.json<UploadReceiptResponse>({
+      ok: true,
+      receiptPath: savedPath,
+      data,
+      duplicateChecked,
+      ...(manualFallback ? { manualFallback: true, warning } : {}),
+    });
   } catch (error) {
     if (savedPath) await deleteReceipt(savedPath);
 
-    if (error instanceof ReceiptExtractionError) {
-      const status = error.code === 'NOT_A_RECEIPT' ? 422 : error.code === 'TIMEOUT' ? 504 : 502;
-      return fail(status, 'EXTRACTION_FAILED', error.message);
-    }
     if (error instanceof StorageError) {
       console.error('[upload-receipt] Error de almacenamiento:', error.code);
       return fail(500, 'STORAGE_FAILED', 'No fue posible guardar el comprobante. Intenta más tarde.');
     }
-    console.error('[upload-receipt] Error inesperado:', error);
+    console.error('[analyze-receipt] Error inesperado en upload-receipt:', error);
     return fail(500, 'INTERNAL_ERROR', 'Ocurrió un error inesperado al procesar el comprobante.');
   }
 }
