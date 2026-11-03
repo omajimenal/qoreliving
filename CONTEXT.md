@@ -62,11 +62,14 @@ Estado: implementado e integrado en backend y PWA del residente (`/residente/fin
 - `POST /api/payments/upload-receipt`: valida sesión del residente, guarda el comprobante en disco, extrae datos con IA, pre-valida que `tracking_key` no esté duplicada en el clúster y retorna `{ ok: true, receiptPath, data, duplicateChecked }`.
 - `POST /api/payments/confirm-receipt`: recibe `{ receiptPath, tracking_key, amount, date, bank, chargeId }`, re-valida atómicamente con lock transaccional que `tracking_key` no exista en la privada, registra el comprobante en `payment_proofs` (`PRE_CONCILIATED` / `PENDING_REVIEW`), escribe el evento en `financial_audit_logs` y responde `{ ok: true, paymentId }`.
 - `GET /api/payments/receipt-view/[...path]`: sirve el archivo desde `UPLOAD_DIR` con `Content-Type` verificado únicamente al residente dueño del comprobante o a un administrador autorizado del tenant/clúster.
+- `POST /api/admin/payments/review-proof`: permite a `LOCAL_ADMIN`, `TENANT_ADMIN` o `SUPERUSER` aprobar (`APPROVE`: marca `payment_proofs.status = 'APPROVED'`, liquida `maintenance_invoices` en `PAID`, emite recibo oficial en `payment_receipts` y registra en `financial_audit_logs`) o rechazar (`REJECT`: marca `REJECTED`, guarda motivo en `admin_notes` y restaura la cuota a `PENDING`/`OVERDUE`) en una transacción atómica.
 
-### Frontend Residente (`/residente/finanzas`)
-- Componente `src/modules/finance/resident-receipt-conciliator.tsx`:
+### Frontend Residente (`/residente/finanzas`) y Administrador (`/admin/finanzas/conciliaciones`)
+- Residente (`src/modules/finance/resident-receipt-conciliator.tsx`):
   - Tarjeta destacada **"Reportar Pago con Comprobante"** y botón por cuota pendiente.
   - Modal con captura directa de cámara (`capture="environment"` y `accept="image/*"`), loader **"Analizando comprobante con IA..."**, formulario editable de confirmación (Monto, Banco, Clave SPEI, Fecha, Cuota) y actualización inmediata del estatus de la cuota a **"En revisión por administración"**.
+- Administrador (`src/app/admin/finanzas/conciliaciones/page.tsx` y `src/modules/finance/admin-conciliation-inbox.tsx`):
+  - Bandeja Split-View con cola de comprobantes en `PENDING_REVIEW` / `PRE_CONCILIATED`, visor de comprobante con controles de zoom, comparativa entre datos extraídos por IA y datos de la vivienda/cuota, botones **"Aprobar con 1 Clic"** y **"Rechazar Comprobante"** con motivos rápidos, y estado vacío **"¡Todo al día!"**.
 
 ## Convenciones de trabajo
 - Antes de cambiar código, revisar CONTEXT.md, README.md, AGENTS.md y `.skills/HALLMARK.md`.

@@ -1,6 +1,7 @@
 import { revalidatePath } from 'next/cache';
+import Link from 'next/link';
 import { desc, eq } from 'drizzle-orm';
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CheckCircle2, CreditCard, DollarSign, Wallet } from 'lucide-react';
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CheckCircle2, CreditCard, DollarSign, Sparkles, Wallet } from 'lucide-react';
 import { db } from '@/shared/db/client';
 import { clusters, financialAuditLogs, maintenanceInvoices, units, users } from '@/shared/db/schema';
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
@@ -80,10 +81,19 @@ export default async function AdminFinancePage() {
 
   return (
     <main className="mx-auto min-h-screen max-w-7xl space-y-6 p-4 md:p-6 pb-16">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700">QoreLiving · Finanzas</p>
-        <h1 className="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">Administración financiera</h1>
-        <p className="mt-1 text-xs md:text-sm text-slate-500">{cluster[0]?.name ?? 'Clúster activo'}</p>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700">QoreLiving · Finanzas</p>
+          <h1 className="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">Administración financiera</h1>
+          <p className="mt-1 text-xs md:text-sm text-slate-500">{cluster[0]?.name ?? 'Clúster activo'}</p>
+        </div>
+        <Link
+          href={'/admin/finanzas/conciliaciones' as never}
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-2.5 text-xs md:text-sm font-bold text-white shadow-sm hover:bg-blue-700 transition"
+        >
+          <Sparkles size={16} />
+          Bandeja de Conciliación IA
+        </Link>
       </header>
 
       {/* TARJETAS DE BALANCE: GRID 2x2 EN MÓVIL, 4 COLS EN DESKTOP */}

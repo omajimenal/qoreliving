@@ -39,6 +39,7 @@ const roleConfig: Record<SessionRole, { home: string; label: string; items: NavI
       { href: '/admin/residentes', label: 'Residentes', icon: Users },
       { href: '/admin/comunicados', label: 'Comunicados', icon: Megaphone },
       { href: '/admin/amenidades', label: 'Amenidades', icon: Sparkles },
+      { href: '/admin/finanzas/conciliaciones', label: 'Conciliación IA', icon: Wallet },
       { href: '/admin/incidencias', label: 'Incidencias', icon: Ticket },
     ],
   },
@@ -48,7 +49,7 @@ const roleConfig: Record<SessionRole, { home: string; label: string; items: NavI
   CLUBHOUSE_STAFF: { home: '/clubhouse', label: 'Casa Club', items: [{ href: '/clubhouse', label: 'Inicio', icon: LayoutDashboard }, { href: '/clubhouse/scanner', label: 'Escáner QR', icon: QrCode }, { href: '/residente/amenidades', label: 'Agenda', icon: CalendarDays }] }
 };
 
-const pathLabels: Record<string, string> = { admin: 'Administración', residentes: 'Residentes', comunicados: 'Comunicados', configuracion: 'Configuración', residente: 'Residente', seguridad: 'Seguridad', clubhouse: 'Casa Club', tenant: 'Tenant', administradores: 'Administradores', superuser: 'Plataforma', finanzas: 'Finanzas', amenidades: 'Amenidades', incidencias: 'Atención y Reportes', qr: 'Mi QR', paquetes: 'Paquetes', visitas: 'Visitas', garantias: 'Garantías', metricas: 'Métricas', tenants: 'Tenants', desarrollos: 'Desarrollos', clusters: 'Desarrollos y Clústeres', flags: 'Feature Flags', caseta: 'Caseta', scanner: 'Escáner' };
+const pathLabels: Record<string, string> = { admin: 'Administración', residentes: 'Residentes', comunicados: 'Comunicados', configuracion: 'Configuración', residente: 'Residente', seguridad: 'Seguridad', clubhouse: 'Casa Club', tenant: 'Tenant', administradores: 'Administradores', superuser: 'Plataforma', finanzas: 'Finanzas', conciliaciones: 'Conciliaciones IA', amenidades: 'Amenidades', incidencias: 'Atención y Reportes', qr: 'Mi QR', paquetes: 'Paquetes', visitas: 'Visitas', garantias: 'Garantías', metricas: 'Métricas', tenants: 'Tenants', desarrollos: 'Desarrollos', clusters: 'Desarrollos y Clústeres', flags: 'Feature Flags', caseta: 'Caseta', scanner: 'Escáner' };
 
 function getTitle(pathname: string, config: { label: string }): string {
   const last = pathname.split('/').filter(Boolean).pop();

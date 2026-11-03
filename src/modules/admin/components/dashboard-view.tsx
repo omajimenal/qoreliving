@@ -103,6 +103,17 @@ export function LocalAdminDashboardView({ data, role }: LocalAdminDashboardViewP
 
           <Button
             asChild
+            variant="outline"
+            className="min-h-[44px] rounded-2xl border-blue-200 bg-blue-50/70 hover:bg-blue-100 text-blue-700 font-bold text-xs shadow-xs px-4"
+          >
+            <Link href={'/admin/finanzas/conciliaciones' as never}>
+              <Sparkles size={15} className="mr-1.5" />
+              <span>Conciliación IA</span>
+            </Link>
+          </Button>
+
+          <Button
+            asChild
             variant="default"
             className="min-h-[44px] rounded-2xl bg-[#00875a] hover:bg-[#00734c] text-white font-bold text-xs shadow-xs px-4"
           >
