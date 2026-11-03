@@ -32,7 +32,18 @@ export class ReceiptExtractionError extends Error {
   }
 }
 
-const DEFAULT_MODELS = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-2.5-flash'] as const;
+/**
+ * Modelo principal oficial de Google AI Studio (`gemini-flash-latest`) con modelos de respaldo
+ * ante picos de demanda (503) o variaciones de cuenta.
+ */
+const DEFAULT_MODELS = [
+  'gemini-flash-latest',
+  'gemini-flash-lite-latest',
+  'gemini-3.5-flash',
+  'gemini-2.0-flash',
+  'gemini-1.5-flash',
+] as const;
+
 const REQUEST_TIMEOUT_MS = 30_000;
 
 const nullableText = z
@@ -90,8 +101,9 @@ export function normalizeTrackingKey(value: string): string {
 }
 
 /**
- * Extrae datos estructurados del comprobante usando un modelo multimodal (Gemini vía REST).
- * Variables de entorno: `GEMINI_API_KEY` o `GOOGLE_AI_API_KEY` (requerida) y `GEMINI_MODEL` (opcional).
+ * Extrae datos estructurados del comprobante usando el endpoint REST de Google AI Studio
+ * (`POST https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent`).
+ * Variables de entorno: `GEMINI_API_KEY` (o `GOOGLE_AI_API_KEY`) y `GEMINI_MODEL` (opcional).
  */
 export async function extractReceiptData(
   fileBuffer: Buffer,
@@ -109,13 +121,13 @@ export async function extractReceiptData(
     ? [configuredModel, ...DEFAULT_MODELS.filter((m) => m !== configuredModel)]
     : [...DEFAULT_MODELS];
 
+  const base64Data = fileBuffer.toString('base64');
   const requestBody = JSON.stringify({
     contents: [
       {
-        role: 'user',
         parts: [
           { text: EXTRACTION_PROMPT },
-          { inline_data: { mime_type: mimeType, data: fileBuffer.toString('base64') } },
+          { inlineData: { mimeType, data: base64Data } },
         ],
       },
     ],
@@ -134,7 +146,10 @@ export async function extractReceiptData(
     try {
       const attempt = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-goog-api-key': apiKey,
+        },
         body: requestBody,
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         cache: 'no-store',
@@ -152,12 +167,13 @@ export async function extractReceiptData(
         errSnippet.slice(0, 300)
       );
 
-      // Si no es 404 (modelo no encontrado/deprecado), no reintentar otros modelos con la misma credencial
-      if (attempt.status !== 404) {
-        break;
+      // Si responde 404 (modelo no disponible) o 503/429 (alta demanda temporal), probar el siguiente modelo
+      if (attempt.status === 404 || attempt.status === 503 || attempt.status === 429) {
+        continue;
       }
+      break;
     } catch (error) {
-      console.error(`[analyze-receipt] Error en llamada al modelo "${model}":`, error);
+      console.error(`[analyze-receipt] Error de red al invocar modelo "${model}":`, error);
       if (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
         throw new ReceiptExtractionError('La lectura del comprobante tardó demasiado. Intenta de nuevo.', 'TIMEOUT');
       }
