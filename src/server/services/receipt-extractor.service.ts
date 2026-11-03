@@ -37,10 +37,17 @@ export class ReceiptExtractionError extends Error {
 }
 
 /**
- * Modelo principal oficial de Google AI Studio (`gemini-flash-latest`) sin reintentos lentos en cascada,
- * con timeout estricto de 11 segundos mediante `AbortController`.
+ * Modelos activos en Google AI Studio (`gemini-flash-latest` primario, con failover rápido
+ * a `gemini-flash-lite-latest` y `gemini-3.5-flash` dentro del mismo presupuesto de 11s).
+ * Nota: Se ignoran alias retirados (`gemini-2.5-flash`, `gemini-2.0-flash`, `gemini-1.5-flash`)
+ * que puedan haber quedado en variables de entorno antiguas y que devuelven HTTP 404.
  */
-const DEFAULT_MODEL = 'gemini-flash-latest';
+const ACTIVE_MODELS = [
+  'gemini-flash-latest',
+  'gemini-flash-lite-latest',
+  'gemini-3.5-flash',
+] as const;
+const RETIRED_MODELS = new Set(['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']);
 const REQUEST_TIMEOUT_MS = 11_000;
 
 const nullableText = z
@@ -127,8 +134,11 @@ export async function extractReceiptData(
     throw new ReceiptExtractionError('El servicio de lectura de comprobantes no está configurado.', 'NOT_CONFIGURED');
   }
 
-  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const envModel = process.env.GEMINI_MODEL?.trim();
+  const preferredModel = envModel && !RETIRED_MODELS.has(envModel) ? envModel : null;
+  const candidateModels = preferredModel
+    ? [preferredModel, ...ACTIVE_MODELS.filter((m) => m !== preferredModel)]
+    : [...ACTIVE_MODELS];
 
   const base64Data = fileBuffer.toString('base64');
   const requestBody = JSON.stringify({
@@ -147,23 +157,49 @@ export async function extractReceiptData(
     },
   });
 
+  // Un único AbortController global de 11 segundos para todo el proceso de extracción
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  let response: Response;
+  let response: Response | null = null;
+  let lastStatus: number | null = null;
+
   try {
-    response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-goog-api-key': apiKey,
-      },
-      body: requestBody,
-      signal: controller.signal,
-      cache: 'no-store',
-    });
+    for (const model of candidateModels) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      const startedAt = Date.now();
+      const attempt = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-goog-api-key': apiKey,
+        },
+        body: requestBody,
+        signal: controller.signal,
+        cache: 'no-store',
+      });
+
+      const elapsedMs = Date.now() - startedAt;
+      if (attempt.ok) {
+        console.log(`[analyze-receipt] Modelo "${model}" respondió HTTP 200 en ${elapsedMs}ms.`);
+        response = attempt;
+        break;
+      }
+
+      lastStatus = attempt.status;
+      const errSnippet = await attempt.text().catch(() => '');
+      console.error(
+        `[analyze-receipt] Error: modelo "${model}" respondió HTTP ${attempt.status} en ${elapsedMs}ms. Detalle:`,
+        errSnippet.slice(0, 300)
+      );
+
+      if (attempt.status === 404 || attempt.status === 503 || attempt.status === 429) {
+        continue;
+      }
+      break;
+    }
   } catch (error) {
-    console.error(`[analyze-receipt] Error o timeout al invocar modelo "${model}":`, error);
+    console.error('[analyze-receipt] Error o timeout al invocar Gemini:', error);
     if (
       controller.signal.aborted ||
       (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError'))
@@ -175,12 +211,8 @@ export async function extractReceiptData(
     clearTimeout(timeoutId);
   }
 
-  if (!response.ok) {
-    const errSnippet = await response.text().catch(() => '');
-    console.error(
-      `[analyze-receipt] Error: modelo "${model}" respondió HTTP ${response.status}. Detalle:`,
-      errSnippet.slice(0, 300)
-    );
+  if (!response || !response.ok) {
+    console.error(`[analyze-receipt] Error: Ningún modelo Gemini respondió 200 (último estado: ${lastStatus}).`);
     throw new ReceiptExtractionError('El servicio de lectura de comprobantes no está disponible.', 'PROVIDER_ERROR');
   }
 

@@ -430,9 +430,15 @@ export async function getClusterUnitsWithResidents(clusterId?: string): Promise<
       .orderBy(units.unitNumber);
 
     if (rows.length > 0) {
+      const dbItemsByUnit = new Map<string, ResidentItem>();
       rows.forEach(({ unit, cluster, user, assignment, membership, pendingCount }) => {
-        const hasUser = Boolean(user && user.firstName && user.firstName !== 'Sin habitante');
-        const existingIdx = inMemoryFallbackResidents.findIndex((r) => r.unitId === unit.id);
+        const hasUser = Boolean(
+          user && user.isActive !== false && user.firstName && user.firstName !== 'Sin habitante'
+        );
+        const existingForUnit = dbItemsByUnit.get(unit.id);
+        if (existingForUnit && existingForUnit.isOccupied && !hasUser) {
+          return;
+        }
         const item: ResidentItem = {
           unitId: unit.id,
           unitNumber: unit.unitNumber,
@@ -452,12 +458,19 @@ export async function getClusterUnitsWithResidents(clusterId?: string): Promise<
           committeeRole: membership?.committeeRole ?? 'NONE',
           canHostCommunityEvents: membership?.canHostCommunityEvents ?? false,
         };
+        dbItemsByUnit.set(unit.id, item);
+
+        const existingIdx = inMemoryFallbackResidents.findIndex((r) => r.unitId === unit.id);
         if (existingIdx >= 0) {
-          inMemoryFallbackResidents[existingIdx] = { ...item, ...inMemoryFallbackResidents[existingIdx] };
+          inMemoryFallbackResidents[existingIdx] = item;
         } else {
           inMemoryFallbackResidents.push(item);
         }
       });
+
+      return Array.from(dbItemsByUnit.values()).sort((a, b) =>
+        a.unitNumber.localeCompare(b.unitNumber, undefined, { numeric: true })
+      );
     }
   } catch (err) {
     console.warn('Advertencia DB al consultar padrón de residentes (usando lista generada):', err);
@@ -947,7 +960,7 @@ export type ClusterSettings = {
 const defaultClusterSettingsMap: Record<string, ClusterSettings> = {
   '10000000-0000-4000-8000-000000000003': {
     clusterId: '10000000-0000-4000-8000-000000000003',
-    totalHousesInCluster: 30,
+    totalHousesInCluster: 150,
     maintenanceFee: '850.00',
     dueDay: 10,
     clusterName: 'Senderos Mz 18 Lt 1',
@@ -1020,6 +1033,7 @@ export async function getClusterSettings(clusterId?: string): Promise<ClusterSet
     graceDays: number;
     developmentName: string;
   } | null = null;
+  let dbUnitsCount = 0;
 
   try {
     const [row] = await db
@@ -1035,6 +1049,12 @@ export async function getClusterSettings(clusterId?: string): Promise<ClusterSet
       .where(eq(clusters.id, targetId))
       .limit(1);
     if (row) dbClusterRow = row;
+
+    const [countRow] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(units)
+      .where(eq(units.clusterId, targetId));
+    dbUnitsCount = Number(countRow?.count ?? 0);
   } catch (err) {
     console.warn('Advertencia DB al consultar parámetros de clusters:', err);
   }
@@ -1042,7 +1062,7 @@ export async function getClusterSettings(clusterId?: string): Promise<ClusterSet
   if (!inMemoryClusterSettingsMap[targetId]) {
     inMemoryClusterSettingsMap[targetId] = {
       clusterId: targetId,
-      totalHousesInCluster: 30,
+      totalHousesInCluster: dbUnitsCount > 0 ? dbUnitsCount : 150,
       maintenanceFee: dbClusterRow?.maintenanceFee ?? '850.00',
       dueDay: dbClusterRow?.dueDayOfMonth ?? 10,
       graceDays: dbClusterRow?.graceDays ?? 0,
@@ -1073,9 +1093,11 @@ export async function getClusterSettings(clusterId?: string): Promise<ClusterSet
       : base.maintenanceFee;
   const effectiveDueDay = dbClusterRow?.dueDayOfMonth ?? base.dueDay ?? 10;
   const effectiveGraceDays = dbClusterRow?.graceDays ?? base.graceDays ?? 0;
+  const effectiveTotalHouses = dbUnitsCount > 0 ? dbUnitsCount : base.totalHousesInCluster;
 
   return {
     ...base,
+    totalHousesInCluster: effectiveTotalHouses,
     clusterName: dbClusterRow?.name || base.clusterName,
     developmentName: dbClusterRow?.developmentName || base.developmentName,
     maintenanceFee: effectiveFee,
@@ -1157,6 +1179,22 @@ export async function updateClusterSettings(
         .update(clusters)
         .set(clusterUpdatePayload)
         .where(eq(clusters.id, targetId));
+    }
+
+    // Si se configura un total de viviendas mayor al existente en DB, crear las viviendas faltantes
+    if (
+      typeof settings.totalHousesInCluster === 'number' &&
+      Number.isFinite(settings.totalHousesInCluster) &&
+      settings.totalHousesInCluster > 0
+    ) {
+      const desiredTotal = Math.min(500, Math.floor(settings.totalHousesInCluster));
+      const newUnits = Array.from({ length: desiredTotal }, (_, idx) => ({
+        clusterId: targetId,
+        unitNumber: `Casa ${String(idx + 1).padStart(2, '0')}`,
+        solvencyStatus: 'SOLVENT' as const,
+        currentBalance: '0.00',
+      }));
+      await db.insert(units).values(newUnits).onConflictDoNothing();
     }
   } catch (err) {
     console.warn('Advertencia DB al actualizar parámetros financieros en clusters:', err);

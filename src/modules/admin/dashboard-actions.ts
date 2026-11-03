@@ -119,7 +119,7 @@ export async function getLocalAdminDashboardData(
       maintenanceFee = parseFloat(clusterRecord.maintenanceFee) || 850;
     }
 
-    // 2. Consulta de unidades con sus titulares y adeudos
+    // 2. Consulta de unidades reales del clúster con sus titulares y adeudos
     const rawUnits = await db
       .select({
         unit: units,
@@ -135,10 +135,31 @@ export async function getLocalAdminDashboardData(
         )
       )
       .leftJoin(users, eq(users.id, userAssignments.userId))
-      .where(eq(units.clusterId, clusterId))
-      .orderBy(units.unitNumber);
+      .where(eq(units.clusterId, clusterId));
 
-    const totalUnitsCount = rawUnits.length || 30;
+    // Deduplicar por unit.id para que múltiples asignaciones no alteren el conteo real de viviendas
+    const unitMap = new Map<
+      string,
+      {
+        unit: typeof units.$inferSelect;
+        user: typeof users.$inferSelect | null;
+      }
+    >();
+
+    for (const row of rawUnits) {
+      const existing = unitMap.get(row.unit.id);
+      if (!existing) {
+        unitMap.set(row.unit.id, { unit: row.unit, user: row.user });
+      } else if (!existing.user && row.user && row.user.isActive !== false) {
+        unitMap.set(row.unit.id, { unit: row.unit, user: row.user });
+      }
+    }
+
+    const deduplicatedUnits = Array.from(unitMap.values()).sort((a, b) =>
+      a.unit.unitNumber.localeCompare(b.unit.unitNumber, undefined, { numeric: true })
+    );
+
+    const totalUnitsCount = deduplicatedUnits.length;
     let activeUnitsCount = 0;
     let delinquentUnitsCount = 0;
     let delinquentBalance = 0;
@@ -153,14 +174,16 @@ export async function getLocalAdminDashboardData(
       solvencyStatus: 'SOLVENT' | 'DELINQUENT';
     }> = [];
 
-    for (const item of rawUnits) {
+    for (const item of deduplicatedUnits) {
       const u = item.unit;
       const usr = item.user;
-      const isOccupied = Boolean(usr && usr.firstName && usr.firstName !== 'Sin habitante');
+      const isOccupied = Boolean(
+        usr && usr.isActive !== false && usr.firstName && usr.firstName !== 'Sin habitante'
+      );
       if (isOccupied) activeUnitsCount++;
 
       const bal = parseFloat(u.currentBalance) || 0;
-      const isDelinquent = u.solvencyStatus === 'DELINQUENT' || bal > 0;
+      const isDelinquent = u.solvencyStatus === 'DELINQUENT';
 
       if (isDelinquent) {
         delinquentUnitsCount++;
@@ -205,46 +228,36 @@ export async function getLocalAdminDashboardData(
     const currentYearStr = String(currentYear);
     const currentMonthPrefix = `${currentYearStr}-${currentMonthPad}`;
 
-    let monthInvoices = invoices.filter((inv) =>
+    const monthInvoices = invoices.filter((inv) =>
       inv.dueDate ? inv.dueDate.startsWith(currentMonthPrefix) : false
     );
 
-    // Si no hay facturas explícitas con fecha del mes actual en la BD, tomar las más recientes
-    if (monthInvoices.length === 0 && invoices.length > 0) {
-      monthInvoices = invoices.slice(0, totalUnitsCount);
-    }
-
-    let totalBilled = 0;
     let totalCollected = 0;
-    let pendingUnitsCount = 0;
-    let paidInvoicesCount = 0;
+    const paidUnitIdsThisMonth = new Set<string>();
 
     for (const inv of monthInvoices) {
       const amt = parseFloat(inv.amount) || 0;
-      totalBilled += amt;
-
       if (inv.status === 'PAID') {
         totalCollected += amt;
-        paidInvoicesCount++;
-      } else if (inv.status === 'PENDING') {
-        pendingUnitsCount++;
+        paidUnitIdsThisMonth.add(inv.unitId);
       }
     }
 
-    // Si no había facturación generada para este clúster, proyectar valores base estándar
-    if (totalBilled === 0) {
-      totalBilled = totalUnitsCount * maintenanceFee;
-      // Proyección base si las casas están al corriente
-      const solventHouses = Math.max(0, totalUnitsCount - delinquentUnitsCount);
-      totalCollected = solventHouses * maintenanceFee;
-    }
+    // La base de facturación mensual esperada es siempre: total_viviendas_activas * cuota_ordinaria_cluster
+    const expectedMonthlyBilling = totalUnitsCount * maintenanceFee;
+    const billedFromMonthInvoices = monthInvoices.reduce(
+      (acc, inv) => acc + (parseFloat(inv.amount) || 0),
+      0
+    );
+    const totalBilled = Math.max(expectedMonthlyBilling, billedFromMonthInvoices);
 
     const collectionRate =
       totalBilled > 0 ? Math.min(100, Math.round((totalCollected / totalBilled) * 100)) : 0;
 
-    const paidUnitsCount = Math.max(
+    const paidUnitsCount = paidUnitIdsThisMonth.size;
+    const pendingUnitsCount = Math.max(
       0,
-      totalUnitsCount - delinquentUnitsCount - pendingUnitsCount
+      totalUnitsCount - paidUnitsCount - delinquentUnitsCount
     );
     const vacantUnitsCount = Math.max(0, totalUnitsCount - activeUnitsCount);
 
@@ -330,12 +343,12 @@ export async function getLocalAdminDashboardData(
         }
       }
 
-      // Si no hay facturas históricas en la base de datos para ese mes antiguo,
-      // proyectar montos proporcionales basados en la cuota y unidades para que la gráfica no esté vacía
-      if (billedInMonth === 0) {
-        billedInMonth = totalUnitsCount * maintenanceFee;
-        // Simulación histórica realista: entre 90% y 98% de cobranza en meses pasados
-        const collectionFactor = i === 0 ? collectionRate / 100 : 0.92 + (mIdx % 7) * 0.01;
+      // La facturación mensual esperada del mes actual o histórico se basa en totalUnitsCount * maintenanceFee
+      if (i === 0) {
+        billedInMonth = Math.max(billedInMonth, expectedMonthlyBilling);
+      } else if (billedInMonth === 0) {
+        billedInMonth = expectedMonthlyBilling;
+        const collectionFactor = 0.92 + (mIdx % 7) * 0.01;
         collectedInMonth = Math.round(billedInMonth * Math.min(1, collectionFactor));
       }
 
