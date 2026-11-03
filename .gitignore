@@ -3,8 +3,15 @@ node_modules
 .env
 .env.local
 drizzle/meta
-*.log.env
-.env.local
-tsconfig.tsbuildinfo
+*.log
 .venv
 tsconfig.tsbuildinfo
+
+# Copias accidentales (Finder / iCloud): "archivo 2.ext", "archivo 3.ext"
+* [0-9].*
+* [0-9]
+
+# Archivos temporales del sistema operativo
+.DS_Store
+**/.DS_Store
+Thumbs.db

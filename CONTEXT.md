@@ -19,3 +19,38 @@
 4. Accesos y Seguridad: Carnet QR dinámico (JWT con TTL de 60 s), escáner para Casa Club y paquetería en caseta con validación de PIN.
 5. Postventa y Garantías: Clasificación de tickets (DEVELOPER_WARRANTY para SADASI vs COMMUNITY_MAINTENANCE para la privada).
 6. SuperUser: Métricas globales y matriz de Feature Flags por privada.
+
+## Modelo de Negocio (actualizado 2026-11-02)
+- Venta directa B2B a **empresas administradoras de condominios/privadas**, NO a constructoras.
+- Por tanto, la UI y los payloads no deben tener referencias hardcodeadas a constructoras (ej. SADASI), "Garantías" o "Garantía de Vivienda".
+- Nota: las secciones anteriores (jerarquía Tenant SADASI, tickets DEVELOPER_WARRANTY vs COMMUNITY_MAINTENANCE) reflejan el diseño original y están en proceso de alinearse a este modelo.
+
+## Refactor Portal del Residente (PWA) - Requerimientos definidos
+Estado: implementados el 2026-11-02 (tsc sin errores; falta prueba manual en móvil). Componentes nuevos en `src/modules/residents/portal/`, categorías en `src/modules/tickets/report-categories.ts`. Los nuevos reportes se guardan como `COMMUNITY_MAINTENANCE` con la categoría como prefijo del título (sin migración). Las vistas admin/tenant de garantías (`/tenant/garantias`) y el enum `DEVELOPER_WARRANTY` siguen existiendo para datos históricos. No alterar la lógica de negocio ni romper endpoints en producción.
+
+### 1. Header móvil (< md)
+- Izquierda: solo isotipo/logo QoreLiving (sin texto truncado).
+- Ocultar el chip central de la privada.
+- Derecha: solo campana de notificaciones y avatar.
+
+### 2. Dashboard del residente (móvil)
+- Reemplazar la cuadrícula 2x2 por un Hero de "Acceso Rápido" a ancho completo:
+  - Botón primario grande "Ver Carnet QR" (modal/carnet con TOTP).
+  - Botón secundario "Nuevo Pase de Visita".
+- Compartir pase de visita: Web Share API nativa, con fallback a WhatsApp (`https://api.whatsapp.com/send?text=...`) con mensaje pre-redactado y enlace de acceso.
+- Debajo del Hero:
+  - Contenedor de Comunicados/Avisos Urgentes (dismissible, con alerta visual si hay no leídos).
+  - Tarjeta horizontal compacta de Situación Financiera (saldo, badge "Al corriente"/adeudo, acceso a estado de cuenta).
+
+### 3. Módulo "Atención y Reportes" (antes Postventa/Garantías)
+- Categorías:
+  - Mantenimiento de Áreas Comunes
+  - Convivencia Vecinal (Ruido / Mascotas / Estacionamiento)
+  - Seguridad y Vigilancia
+  - Quejas y Sugerencias a la Administración
+- Evidencia fotográfica: `<input type="file" accept="image/*" capture="environment">`.
+
+## Convenciones de trabajo
+- Antes de cambiar código, revisar CONTEXT.md, README.md, AGENTS.md y `.skills/HALLMARK.md`.
+- Código en TypeScript tipado, Tailwind y componentes de `@/components/ui/*`.
+- El prompt original mencionó Go; el repo es Next.js/TypeScript, así que Go solo aplicaría si el backend de producción (`qoreapi.ojial.com`) o `worker/` lo usan (por verificar).

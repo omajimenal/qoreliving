@@ -5,6 +5,7 @@ import { db } from '@/shared/db/client';
 import { clusters, developments, supportTickets, units, userAssignments, users } from '@/shared/db/schema';
 import { getCurrentClusterContext, type SessionRole } from '@/shared/lib/cluster-context';
 import { sanitizeClientError } from '@/shared/lib/errors';
+import { getReportCategoryLabel, type ReportCategoryId } from './report-categories';
 
 export type TicketCategory = 'DEVELOPER_WARRANTY' | 'COMMUNITY_MAINTENANCE';
 export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
@@ -14,15 +15,17 @@ export type TicketActionResult = { ok: true; message: string; ticketId?: string;
 function clusterCode(name: string): string { const match = /mz\s*(\d+)\s*lt\s*(\d+)/i.exec(name); return match ? `MZ${match[1]}LT${match[2]}` : name.replace(/[^A-Z0-9]/gi, '').toUpperCase().slice(0, 20); }
 function allowedOperator(role: SessionRole, category: TicketCategory): boolean { return role === 'SUPERUSER' || (category === 'DEVELOPER_WARRANTY' ? role === 'TENANT_ADMIN' : role === 'LOCAL_ADMIN' || role === 'TENANT_ADMIN'); }
 
-export async function createSupportTicket(input: { unitId?: string; createdBy?: string; category: TicketCategory; title: string; description: string; photoUrl?: string; priority: TicketPriority }): Promise<TicketActionResult> {
+export async function createSupportTicket(input: { unitId?: string; createdBy?: string; category: TicketCategory; title: string; description: string; photoUrl?: string; priority: TicketPriority; reportCategory?: ReportCategoryId }): Promise<TicketActionResult> {
   try {
     const context = await getCurrentClusterContext('resident');
     if (!context.unitId) return { ok: false, message: 'La sesión no tiene una vivienda asignada.' };
     // Hardening RBAC: Siempre forzar vivienda y creador desde la sesión del servidor
     const effectiveUnitId = context.unitId;
     const effectiveCreatedBy = context.userId;
-    const title = input.title.trim(); const description = input.description.trim();
-    if (title.length < 4 || title.length > 200 || description.length < 10 || description.length > 10000) return { ok: false, message: 'El título o la descripción no tienen una longitud válida.' };
+    const reportCategoryLabel = getReportCategoryLabel(input.reportCategory);
+    const rawTitle = input.title.trim();
+    const title = reportCategoryLabel ? `[${reportCategoryLabel}] ${rawTitle}` : rawTitle; const description = input.description.trim();
+    if (rawTitle.length < 4 || title.length > 200 || description.length < 10 || description.length > 10000) return { ok: false, message: 'El título o la descripción no tienen una longitud válida.' };
     if (input.photoUrl && input.photoUrl.length > 3_000_000) return { ok: false, message: 'La fotografía supera el tamaño máximo permitido.' };
     const result = await db.transaction(async (tx) => {
       const [unit] = await tx.select({ unit: units, cluster: clusters }).from(units).innerJoin(clusters, eq(clusters.id, units.clusterId)).where(and(eq(units.id, effectiveUnitId), eq(units.clusterId, context.clusterId))).limit(1);

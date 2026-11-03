@@ -7,7 +7,12 @@ import { ResidentQrHub } from '@/modules/access-control/resident-qr-hub';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ResidentQrPage() {
+export default async function ResidentQrPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tab?: string; nuevo?: string }>;
+}) {
+  const params = (await searchParams) ?? {};
   const context = await getCurrentClusterContext('resident');
   if (!context.unitId) return <main className="p-6 text-slate-300">Tu usuario no tiene una unidad asignada.</main>;
   let unitNumber = 'Casa 01';
@@ -53,6 +58,8 @@ export default async function ResidentQrPage() {
       currentBalance={currentBalance}
       initialToken={token}
       initialPasses={initialPasses}
+      defaultTab={params.tab === 'pases' ? 'pases' : 'carnet'}
+      openCreateOnMount={params.nuevo === '1'}
     />
   );
 }

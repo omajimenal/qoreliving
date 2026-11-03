@@ -3,6 +3,7 @@
 import { FormEvent, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, ChevronRight, Image as ImageIcon, Send } from 'lucide-react';
 import { createSupportTicket, confirmTicketResolution } from './actions';
+import { REPORT_CATEGORIES, type ReportCategoryId } from './report-categories';
 
 const statusSteps = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const;
 const statusLabels: Record<string, string> = { OPEN: 'Abierto', IN_PROGRESS: 'En proceso', RESOLVED: 'Concluido', CLOSED: 'Cerrado' };
@@ -12,7 +13,7 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
   const formRef = useRef<HTMLFormElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [category, setCategory] = useState<'DEVELOPER_WARRANTY' | 'COMMUNITY_MAINTENANCE'>('COMMUNITY_MAINTENANCE');
+  const [reportCategory, setReportCategory] = useState<ReportCategoryId>(REPORT_CATEGORIES[0].id);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<'LOW' | 'MEDIUM' | 'HIGH'>('MEDIUM');
@@ -83,7 +84,9 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
       const result = await createSupportTicket({
         unitId,
         createdBy: userId,
-        category,
+        // Los reportes de residentes siempre se registran como mantenimiento de la comunidad.
+        category: 'COMMUNITY_MAINTENANCE',
+        reportCategory,
         title: title.trim(),
         description: description.trim(),
         priority,
@@ -124,10 +127,10 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
     >
       <div>
         <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
-          Levantar reporte o servicio
+          Nuevo reporte
         </h2>
         <p className="mt-0.5 text-xs text-slate-500">
-          Genera una solicitud oficial para atención de garantía de vivienda o mantenimiento.
+          Envía una solicitud a la administración de tu privada y da seguimiento con tu folio.
         </p>
       </div>
 
@@ -172,66 +175,48 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
 
       <fieldset>
         <legend className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
-          Tipo de reporte
+          Categoría del reporte
         </legend>
-        <div className="grid gap-3 md:grid-cols-2">
-          <label
-            className={`cursor-pointer rounded-xl border p-4 transition-all ${
-              category === 'DEVELOPER_WARRANTY'
-                ? 'border-amber-500 bg-amber-50/70 shadow-xs'
-                : 'border-slate-200 bg-white hover:bg-slate-50'
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <input
-                type="radio"
-                name="category_radio"
-                checked={category === 'DEVELOPER_WARRANTY'}
-                onChange={() => setCategory('DEVELOPER_WARRANTY')}
-                className="text-amber-600 focus:ring-amber-500"
-              />
-              <span className="text-sm font-bold text-slate-900">Garantía de Vivienda SADASI</span>
-            </div>
-            <p className="mt-1.5 text-xs text-slate-500 pl-5">
-              Vicios ocultos, filtraciones, cuarteaduras o fallas eléctricas de origen.
-            </p>
-          </label>
-          <label
-            className={`cursor-pointer rounded-xl border p-4 transition-all ${
-              category === 'COMMUNITY_MAINTENANCE'
-                ? 'border-blue-500 bg-blue-50/70 shadow-xs'
-                : 'border-slate-200 bg-white hover:bg-slate-50'
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <input
-                type="radio"
-                name="category_radio"
-                checked={category === 'COMMUNITY_MAINTENANCE'}
-                onChange={() => setCategory('COMMUNITY_MAINTENANCE')}
-                className="text-blue-600 focus:ring-blue-500"
-              />
-              <span className="text-sm font-bold text-slate-900">Mantenimiento de Privada</span>
-            </div>
-            <p className="mt-1.5 text-xs text-slate-500 pl-5">
-              Áreas comunes, coladeras, alumbrado, portón o áreas verdes.
-            </p>
-          </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {REPORT_CATEGORIES.map((option) => {
+            const selected = reportCategory === option.id;
+            return (
+              <label
+                key={option.id}
+                className={`cursor-pointer min-h-[44px] rounded-xl border p-4 transition-all ${
+                  selected ? 'border-blue-500 bg-blue-50/70 shadow-xs' : 'border-slate-200 bg-white hover:bg-slate-50'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="report_category"
+                    value={option.id}
+                    checked={selected}
+                    onChange={() => setReportCategory(option.id)}
+                    className="text-blue-600 focus:ring-blue-500"
+                  />
+                  <span className="text-sm font-bold text-slate-900">{option.label}</span>
+                </div>
+                <p className="mt-1.5 text-xs text-slate-500 pl-5">{option.hint}</p>
+              </label>
+            );
+          })}
         </div>
       </fieldset>
 
       <div>
         <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
-          Título del problema *
+          Asunto *
         </label>
         <input
           required
           name="title"
-          maxLength={200}
+          maxLength={120}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-[44px]"
-          placeholder="Describe brevemente el problema (ej. Filtración en recámara principal)"
+          placeholder="Resume tu reporte (ej. Luminaria fundida en andador)"
         />
       </div>
 
@@ -247,7 +232,7 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-32"
-          placeholder="Indica ubicación exacta, cuándo comenzó a ocurrir y cualquier detalle relevante para la cuadrilla técnica."
+          placeholder="Indica ubicación exacta, cuándo comenzó a ocurrir y cualquier detalle relevante para la administración."
         />
       </div>
 
@@ -270,11 +255,12 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
 
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
-            Fotografía del desperfecto
+            Evidencia fotográfica
           </label>
           <input
             ref={fileInputRef}
             accept="image/*"
+            capture="environment"
             onChange={handlePhoto}
             className="w-full rounded-xl border border-slate-200 bg-white p-2 text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 min-h-[44px]"
             type="file"
@@ -307,7 +293,7 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
 
 export function ResidentTicketList({ tickets, residentId }: { tickets: TicketView[]; residentId: string }) {
   const [selected, setSelected] = useState<TicketView | null>(null);
-  return <section className="space-y-4">{tickets.map((ticket) => { const currentIndex = Math.max(statusSteps.indexOf(ticket.status as typeof statusSteps[number]), 0); return <article className="rounded-2xl border border-slate-700 bg-slate-900 p-5" key={ticket.id}><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs uppercase tracking-[0.2em] text-sky-400">{ticket.officialWarrantyFolio}</p><h3 className="mt-1 text-lg font-semibold">{ticket.title}</h3><p className="mt-1 text-sm text-slate-400">{ticket.category === 'DEVELOPER_WARRANTY' ? 'Garantía SADASI' : 'Mantenimiento de Privada'} · Prioridad {ticket.priority}</p></div><span className="rounded-full bg-sky-400/15 px-3 py-1 text-xs text-sky-300">{statusLabels[ticket.status] ?? ticket.status}</span></div><div className="mt-5 grid grid-cols-4 gap-2">{statusSteps.map((step, index) => <div key={step}><div className={`h-2 rounded-full ${index <= currentIndex ? 'bg-emerald-400' : 'bg-slate-700'}`} /><p className="mt-2 text-center text-[10px] text-slate-400">{statusLabels[step]}</p></div>)}</div>{ticket.technicianNotes && <pre className="mt-4 whitespace-pre-wrap rounded-lg bg-slate-800 p-3 text-xs text-slate-300">{ticket.technicianNotes}</pre>}{ticket.status === 'RESOLVED' && <button type="button" onClick={() => setSelected(ticket)} className="mt-4 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950">Confirmar reparación</button>}<p className="mt-3 text-xs text-slate-500">Actualizado: {new Date(ticket.updatedAt).toLocaleString('es-MX')}</p></article>; })}{tickets.length === 0 && <p className="rounded-xl border border-dashed border-slate-700 p-6 text-slate-400">Aún no tienes reportes.</p>}{selected && <ResolutionDialog ticket={selected} residentId={residentId} onClose={() => setSelected(null)} />}</section>;
+  return <section className="space-y-4">{tickets.map((ticket) => { const currentIndex = Math.max(statusSteps.indexOf(ticket.status as typeof statusSteps[number]), 0); return <article className="rounded-2xl border border-slate-700 bg-slate-900 p-5" key={ticket.id}><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs uppercase tracking-[0.2em] text-sky-400">{ticket.officialWarrantyFolio}</p><h3 className="mt-1 text-lg font-semibold">{ticket.title}</h3><p className="mt-1 text-sm text-slate-400">Atención y Reportes · Prioridad {ticket.priority}</p></div><span className="rounded-full bg-sky-400/15 px-3 py-1 text-xs text-sky-300">{statusLabels[ticket.status] ?? ticket.status}</span></div><div className="mt-5 grid grid-cols-4 gap-2">{statusSteps.map((step, index) => <div key={step}><div className={`h-2 rounded-full ${index <= currentIndex ? 'bg-emerald-400' : 'bg-slate-700'}`} /><p className="mt-2 text-center text-[10px] text-slate-400">{statusLabels[step]}</p></div>)}</div>{ticket.technicianNotes && <pre className="mt-4 whitespace-pre-wrap rounded-lg bg-slate-800 p-3 text-xs text-slate-300">{ticket.technicianNotes}</pre>}{ticket.status === 'RESOLVED' && <button type="button" onClick={() => setSelected(ticket)} className="mt-4 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950">Confirmar reparación</button>}<p className="mt-3 text-xs text-slate-500">Actualizado: {new Date(ticket.updatedAt).toLocaleString('es-MX')}</p></article>; })}{tickets.length === 0 && <p className="rounded-xl border border-dashed border-slate-700 p-6 text-slate-400">Aún no tienes reportes.</p>}{selected && <ResolutionDialog ticket={selected} residentId={residentId} onClose={() => setSelected(null)} />}</section>;
 }
 
 function ResolutionDialog({ ticket, residentId, onClose }: { ticket: TicketView; residentId: string; onClose: () => void }) {

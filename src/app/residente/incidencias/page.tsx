@@ -32,15 +32,15 @@ export default async function ResidentTicketsPage() {
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700">QoreLiving · Comunidad</p>
-            <h1 className="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">Incidencias y reportes</h1>
-            <p className="mt-1 text-xs md:text-sm text-slate-500">Da seguimiento a garantías y desperfectos de tu privada.</p>
+            <h1 className="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">Atención y Reportes</h1>
+            <p className="mt-1 text-xs md:text-sm text-slate-500">Reporta incidencias a la administración y da seguimiento a tus solicitudes.</p>
           </div>
           <a
             href="#new"
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs md:text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition active:scale-[0.99]"
           >
             <Plus size={16} />
-            Levantar Reporte o Servicio
+            Nuevo reporte
           </a>
         </header>
 

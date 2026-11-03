@@ -55,6 +55,8 @@ interface ResidentQrHubProps {
   currentBalance: string;
   initialToken: string;
   initialPasses: VisitorPassItem[];
+  defaultTab?: 'carnet' | 'pases';
+  openCreateOnMount?: boolean;
 }
 
 export function ResidentQrHub({
@@ -67,6 +69,8 @@ export function ResidentQrHub({
   currentBalance,
   initialToken,
   initialPasses,
+  defaultTab = 'carnet',
+  openCreateOnMount = false,
 }: ResidentQrHubProps) {
   // Tab 1 state (Mi Carnet)
   const [token, setToken] = useState(initialToken);
@@ -75,7 +79,7 @@ export function ResidentQrHub({
 
   // Tab 2 state (Pases de Visita)
   const [passes, setPasses] = useState<VisitorPassItem[]>(initialPasses);
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(openCreateOnMount);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -219,10 +223,23 @@ export function ResidentQrHub({
     return `${window.location.origin}${passUrl}`;
   }
 
-  function shareViaWhatsApp(pass: VisitorPassItem | VisitorPassResult) {
+  async function shareViaWhatsApp(pass: VisitorPassItem | VisitorPassResult) {
     const pUrl = getFullPassUrl(pass.passUrl);
     const vName = pass.visitorName;
     const message = `¡Hola ${vName}! Te comparto tu pase de acceso para ${clusterName} (${unitNumber}): ${pUrl}`;
+
+    // 1. Web Share API nativa (móviles / PWA)
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: 'Pase de acceso', text: message, url: pUrl });
+        return;
+      } catch (err) {
+        // El usuario canceló el diálogo nativo: no abrir WhatsApp.
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+      }
+    }
+
+    // 2. Fallback directo a WhatsApp
     const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
     window.open(waUrl, '_blank');
   }
@@ -266,7 +283,7 @@ export function ResidentQrHub({
         </div>
 
         {/* Tabs Control */}
-        <Tabs defaultValue="carnet" className="w-full">
+        <Tabs defaultValue={defaultTab} className="w-full">
           <TabsList className="grid w-full grid-cols-2 rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-sm min-h-[48px]">
             <TabsTrigger
               value="carnet"

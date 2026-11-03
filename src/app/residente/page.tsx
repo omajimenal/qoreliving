@@ -1,17 +1,23 @@
 import Link from 'next/link';
-import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm';
-import { AlertTriangle, ChevronRight, Package, QrCode, Sparkles, Wallet } from 'lucide-react';
+import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { AlertTriangle, ChevronRight, Package, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { db } from '@/shared/db/client';
 import {
   amenityBookings,
+  announcements,
   clusters,
   developments,
+  notifications,
   parcels,
   supportTickets,
   units,
 } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
+import { generateResidentDynamicQR } from '@/modules/access-control/qr';
+import { QuickAccessHero } from '@/modules/residents/portal/quick-access-hero';
+import { ResidentAnnouncements, type ResidentAnnouncement } from '@/modules/residents/portal/announcements';
+import { FinanceSummaryCard } from '@/modules/residents/portal/finance-summary-card';
 
 export const dynamic = 'force-dynamic';
 
@@ -101,31 +107,42 @@ export default async function ResidentHomePage() {
   const balance = Number(unit?.currentBalance ?? 0);
   const isSolvent = unit?.solvencyStatus === 'SOLVENT' && balance <= 0;
 
+  let carnetToken = '';
+  let unreadAnnouncements: ResidentAnnouncement[] = [];
+  if (context.unitId) {
+    try {
+      carnetToken = await generateResidentDynamicQR(context.unitId, context.userId);
+    } catch (err) {
+      console.warn('Advertencia al generar carnet QR del dashboard:', err);
+    }
+    try {
+      const rows = await db
+        .select({
+          id: notifications.id,
+          title: notifications.title,
+          message: notifications.message,
+          actionUrl: notifications.actionUrl,
+          priority: announcements.priority,
+        })
+        .from(notifications)
+        .leftJoin(announcements, eq(announcements.id, notifications.announcementId))
+        .where(and(eq(notifications.userId, context.userId), eq(notifications.isRead, false)))
+        .orderBy(desc(notifications.createdAt))
+        .limit(5);
+      unreadAnnouncements = rows.map((row) => ({
+        id: row.id,
+        title: row.title,
+        message: row.message,
+        actionUrl: row.actionUrl,
+        urgent: row.priority === 'URGENT' || row.priority === 'HIGH',
+      }));
+    } catch (err) {
+      console.warn('Advertencia DB al cargar comunicados del residente:', err);
+    }
+  }
+
+  // Servicios secundarios (QR y finanzas ya viven en el Hero y la tarjeta financiera).
   const cards = [
-    {
-      href: '/residente/qr',
-      shortLabel: 'Pases QR',
-      label: 'Pases de Acceso QR',
-      description: 'Genera accesos rápidos para visitas y proveedores.',
-      metricMobile: 'Acceso activo',
-      metric: 'Acceso rápido disponible',
-      metricTone: 'text-blue-700',
-      icon: QrCode,
-      tone: 'bg-blue-50 text-blue-700',
-    },
-    {
-      href: '/residente/finanzas',
-      shortLabel: 'Finanzas',
-      label: 'Estado de Cuenta y Cuotas',
-      description: 'Historial de pagos, cuotas de mantenimiento y recibos oficiales.',
-      metricMobile: balance > 0 ? `$${balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}` : 'Al corriente',
-      metric: balance > 0
-        ? `$${balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })} pendiente`
-        : 'Al corriente',
-      metricTone: balance > 0 ? 'text-amber-700 font-bold' : 'text-emerald-700 font-bold',
-      icon: Wallet,
-      tone: 'bg-emerald-50 text-emerald-700',
-    },
     {
       href: '/residente/amenidades',
       shortLabel: 'Amenidades',
@@ -142,9 +159,9 @@ export default async function ResidentHomePage() {
     },
     {
       href: '/residente/incidencias',
-      shortLabel: 'Incidencias',
-      label: 'Incidencias y Reportes',
-      description: 'Reporta fallas, fugas o solicita soporte en tu privada.',
+      shortLabel: 'Atención',
+      label: 'Atención y Reportes',
+      description: 'Reporta incidencias, quejas o sugerencias a la administración.',
       metricMobile: openTicketsCount > 0 ? `${openTicketsCount} abierta${openTicketsCount === 1 ? '' : 's'}` : '0 pendientes',
       metric:
         openTicketsCount > 0
@@ -171,18 +188,18 @@ export default async function ResidentHomePage() {
             <span className="font-medium text-slate-700">{cluster?.cluster.name || 'Senderos Mz 18 Lt 1'}</span>
             <span>·</span>
             <span>{cluster?.development.locationCity || 'Tecámac'}</span>
-            <span>·</span>
+            <span className="hidden md:inline">·</span>
             {isSolvent ? (
               <Badge
                 variant="outline"
-                className="border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold text-[11px] md:text-xs px-2.5 py-0.5"
+                className="hidden md:inline-flex border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold text-[11px] md:text-xs px-2.5 py-0.5"
               >
                 Al corriente
               </Badge>
             ) : (
               <Badge
                 variant="outline"
-                className="border-rose-200 bg-rose-50 text-rose-700 font-semibold text-[11px] md:text-xs px-2.5 py-0.5"
+                className="hidden md:inline-flex border-rose-200 bg-rose-50 text-rose-700 font-semibold text-[11px] md:text-xs px-2.5 py-0.5"
               >
                 Adeudo (${balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })})
               </Badge>
@@ -190,6 +207,26 @@ export default async function ResidentHomePage() {
           </div>
         </div>
       </header>
+
+      {/* HERO DE ACCESO RÁPIDO */}
+      {context.unitId && carnetToken && (
+        <QuickAccessHero
+          unitId={context.unitId}
+          userId={context.userId}
+          residentName={context.displayName}
+          unitNumber={unit?.unitNumber ?? 'Mi Vivienda'}
+          clusterName={cluster?.cluster.name ?? ''}
+          isSolvent={isSolvent}
+          currentBalance={balance.toFixed(2)}
+          initialToken={carnetToken}
+        />
+      )}
+
+      {/* COMUNICADOS Y AVISOS */}
+      <ResidentAnnouncements items={unreadAnnouncements} />
+
+      {/* SITUACIÓN FINANCIERA */}
+      <FinanceSummaryCard balance={balance} isSolvent={isSolvent} />
 
       {/* AVISO DE PAQUETERÍA EN CASETA (SI APLICA) */}
       {pendingParcelsCount > 0 && (
@@ -211,7 +248,7 @@ export default async function ResidentHomePage() {
         </Link>
       )}
 
-      {/* GRID 2x2 HÍBRIDO (TILES COMPACTOS EN MÓVIL, CARDS COMPLETAS EN DESKTOP) */}
+      {/* SERVICIOS ADICIONALES */}
       <div className="grid grid-cols-2 md:grid-cols-2 gap-3 md:gap-6">
         {cards.map(({ href, shortLabel, label, description, metricMobile, metric, metricTone, icon: Icon, tone }) => (
           <Link
