@@ -1,10 +1,14 @@
-import { desc, eq, or } from 'drizzle-orm';
-import { AlertTriangle, CheckCircle2, CircleDollarSign, ExternalLink, FileText, Receipt, Wallet } from 'lucide-react';
+import { and, desc, eq, or, sql } from 'drizzle-orm';
+import { AlertTriangle, CheckCircle2, ExternalLink, FileText, Receipt, Wallet } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { db } from '@/shared/db/client';
-import { maintenanceInvoices, paymentReceipts, units } from '@/shared/db/schema';
+import { maintenanceInvoices, paymentProofs, paymentReceipts, units } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
+import {
+  ResidentReceiptConciliator,
+  type ResidentInvoiceItem,
+} from '@/modules/finance/resident-receipt-conciliator';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +19,7 @@ export default async function ResidentFinancePage() {
     { unitNumber: 'Casa 01', currentBalance: '0.00', solvencyStatus: 'SOLVENT' },
   ];
   let invoices: Array<{ id: string; concept: string; dueDate: string; amount: string; status: 'PAID' | 'OVERDUE' | 'PENDING' }> = [];
+  let activeProofs: Array<{ invoiceId: string; proofFileUrl: string; status: string }> = [];
   let receipts: Array<{
     receipt: {
       id: string;
@@ -51,13 +56,42 @@ export default async function ResidentFinancePage() {
           )
         )
         .orderBy(desc(paymentReceipts.createdAt), desc(paymentReceipts.id)),
+      db
+        .select({
+          invoiceId: paymentProofs.invoiceId,
+          proofFileUrl: paymentProofs.proofFileUrl,
+          status: sql<string>`${paymentProofs.status}::text`,
+        })
+        .from(paymentProofs)
+        .innerJoin(maintenanceInvoices, eq(maintenanceInvoices.id, paymentProofs.invoiceId))
+        .where(
+          and(
+            eq(maintenanceInvoices.unitId, context.unitId),
+            sql`${paymentProofs.status}::text in ('PENDING_REVIEW', 'PRE_CONCILIATED')`
+          )
+        ),
     ]);
     if (results[0].length > 0) unit = results[0];
     invoices = results[1] as typeof invoices;
     receipts = results[2] as typeof receipts;
+    activeProofs = results[3];
   } catch (err) {
     console.warn('Advertencia DB al consultar finanzas de residente:', err);
   }
+
+  const proofByInvoiceId = new Map(activeProofs.map((p) => [p.invoiceId, p]));
+  const conciliatorInvoices: ResidentInvoiceItem[] = invoices.map((inv) => {
+    const proof = proofByInvoiceId.get(inv.id);
+    const isUnderReview = inv.status !== 'PAID' && Boolean(proof);
+    return {
+      id: inv.id,
+      concept: inv.concept,
+      dueDate: inv.dueDate,
+      amount: inv.amount,
+      status: isUnderReview ? 'UNDER_REVIEW' : inv.status,
+      proofUrl: proof?.proofFileUrl ?? null,
+    };
+  });
 
   const currentUnit = unit[0];
   const solvent = currentUnit?.solvencyStatus === 'SOLVENT';
@@ -144,58 +178,8 @@ export default async function ResidentFinancePage() {
           </div>
         </div>
 
-        {/* TABLA DE CUOTAS */}
-        <Card className="rounded-2xl border-slate-200/80 bg-white shadow-sm">
-          <CardHeader className="p-5 pb-3">
-            <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-blue-50 text-blue-700">
-                <CircleDollarSign size={18} />
-              </span>
-              <div>
-                <CardTitle className="text-base font-bold text-slate-900">Cuotas del Mantenimiento</CardTitle>
-                <CardDescription className="text-xs text-slate-500">Historial y vencimiento de cuotas asignadas.</CardDescription>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="p-5 pt-0">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] text-left text-sm">
-                <thead className="border-b border-slate-100 bg-slate-50/75 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  <tr>
-                    <th className="p-3">Concepto</th>
-                    <th className="p-3">Vencimiento</th>
-                    <th className="p-3">Importe</th>
-                    <th className="p-3">Estado</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {invoices.map((invoice) => (
-                    <tr className="hover:bg-slate-50/60" key={invoice.id}>
-                      <td className="p-3 font-medium text-slate-900">{invoice.concept}</td>
-                      <td className="p-3 text-xs text-slate-500">{invoice.dueDate}</td>
-                      <td className="p-3 font-semibold text-slate-900">${invoice.amount}</td>
-                      <td className="p-3">
-                        <Badge
-                          variant="outline"
-                          className={
-                            invoice.status === 'PAID'
-                              ? 'border-emerald-200 bg-emerald-50 text-emerald-700 text-xs'
-                              : invoice.status === 'OVERDUE'
-                              ? 'border-rose-200 bg-rose-50 text-rose-700 text-xs'
-                              : 'border-amber-200 bg-amber-50 text-amber-700 text-xs'
-                          }
-                        >
-                          {invoice.status === 'PAID' ? 'Pagada' : invoice.status === 'OVERDUE' ? 'Vencida' : 'Pendiente'}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {invoices.length === 0 && <p className="mt-4 text-xs text-slate-400">No hay cuotas registradas.</p>}
-          </CardContent>
-        </Card>
+        {/* CONCILIACIÓN BANCARIA CON IA Y TABLA DE CUOTAS */}
+        <ResidentReceiptConciliator initialInvoices={conciliatorInvoices} />
 
         {/* RECIBOS EMITIDOS */}
         <Card id="recibos" className="rounded-2xl border-slate-200/80 bg-white shadow-sm">

@@ -38,13 +38,14 @@ COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
-# Asegurar permisos correctos sobre los módulos instalados
-RUN chown -R nextjs:nodejs /app
+# Asegurar directorio interno de uploads y permisos para el usuario nextjs (uid 1001)
+RUN mkdir -p /app/uploads/receipts && chown -R nextjs:nodejs /app && chmod -R 775 /app/uploads
 
 USER nextjs
 
 EXPOSE 3000
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
+ENV UPLOAD_DIR="/app/uploads/receipts"
 
 CMD ["node", "server.js"]

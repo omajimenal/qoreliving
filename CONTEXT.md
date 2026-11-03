@@ -50,6 +50,24 @@ Estado: implementados el 2026-11-02 (tsc sin errores; falta prueba manual en mó
   - Quejas y Sugerencias a la Administración
 - Evidencia fotográfica: `<input type="file" accept="image/*" capture="environment">`.
 
+## Módulo de Conciliación Bancaria con IA (implementado 2026-11-03)
+Estado: implementado e integrado en backend y PWA del residente (`/residente/finanzas`).
+
+### Servicios (`src/server/services/`)
+- `storage.service.ts`: almacenamiento local fuera del bundle estático en `UPLOAD_DIR` (en producción `/app/uploads/receipts`, montado desde `/home/omarj/qoreliving-uploads/receipts` en el host; `./uploads/receipts` en desarrollo). Valida magic bytes (`detectReceiptMimeType`), bloquea path traversal (`resolveReceiptPath`) y guarda en `<tenantId>/<uuid>.<ext>` mediante `saveReceipt`.
+- `receipt-extractor.service.ts`: extracción OCR/IA multimodal con Gemini (`GEMINI_API_KEY`, `GEMINI_MODEL`, default `gemini-2.5-flash`) que retorna `ExtractedReceiptData` (`tracking_key`, `amount`, `date`, `bank`, `sender_name`).
+- `receipt-duplicate.service.ts`: validación anti-fraude por privada (`clusterId`) sobre `financial_audit_logs` y `payment_proofs`, más bloqueo transaccional `lockTrackingKey` (`pg_advisory_xact_lock`).
+
+### Endpoints API
+- `POST /api/payments/upload-receipt`: valida sesión del residente, guarda el comprobante en disco, extrae datos con IA, pre-valida que `tracking_key` no esté duplicada en el clúster y retorna `{ ok: true, receiptPath, data, duplicateChecked }`.
+- `POST /api/payments/confirm-receipt`: recibe `{ receiptPath, tracking_key, amount, date, bank, chargeId }`, re-valida atómicamente con lock transaccional que `tracking_key` no exista en la privada, registra el comprobante en `payment_proofs` (`PRE_CONCILIATED` / `PENDING_REVIEW`), escribe el evento en `financial_audit_logs` y responde `{ ok: true, paymentId }`.
+- `GET /api/payments/receipt-view/[...path]`: sirve el archivo desde `UPLOAD_DIR` con `Content-Type` verificado únicamente al residente dueño del comprobante o a un administrador autorizado del tenant/clúster.
+
+### Frontend Residente (`/residente/finanzas`)
+- Componente `src/modules/finance/resident-receipt-conciliator.tsx`:
+  - Tarjeta destacada **"Reportar Pago con Comprobante"** y botón por cuota pendiente.
+  - Modal con captura directa de cámara (`capture="environment"` y `accept="image/*"`), loader **"Analizando comprobante con IA..."**, formulario editable de confirmación (Monto, Banco, Clave SPEI, Fecha, Cuota) y actualización inmediata del estatus de la cuota a **"En revisión por administración"**.
+
 ## Convenciones de trabajo
 - Antes de cambiar código, revisar CONTEXT.md, README.md, AGENTS.md y `.skills/HALLMARK.md`.
 - Código en TypeScript tipado, Tailwind y componentes de `@/components/ui/*`.

@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:16-alpine
@@ -18,6 +16,25 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+  web:
+    image: ghcr.io/omajimenal/qore-living:latest
+    container_name: qore_app
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    group_add:
+      - "1000"
+    env_file:
+      - .env.production
+    environment:
+      DATABASE_URL: "postgresql://qoreadmin:qoresecret@postgres:5432/qoreliving_db?sslmode=disable"
+      UPLOAD_DIR: "/app/uploads/receipts"
+    volumes:
+      - /home/omarj/qoreliving-uploads/receipts:/app/uploads/receipts
 
 volumes:
   postgres_data:

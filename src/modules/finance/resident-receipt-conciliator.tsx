@@ -1,0 +1,626 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  AlertCircle,
+  Camera,
+  CheckCircle2,
+  CircleDollarSign,
+  Clock,
+  Eye,
+  Loader2,
+  Sparkles,
+  Upload,
+} from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import type { ConfirmReceiptResponse, UploadReceiptResponse } from '@/shared/types/receipts';
+
+export interface ResidentInvoiceItem {
+  id: string;
+  concept: string;
+  dueDate: string;
+  amount: string;
+  status: 'PAID' | 'OVERDUE' | 'PENDING' | 'UNDER_REVIEW';
+  proofUrl?: string | null;
+}
+
+interface ResidentReceiptConciliatorProps {
+  initialInvoices: ResidentInvoiceItem[];
+}
+
+type ModalStep = 'UPLOAD' | 'ANALYZING' | 'CONFIRM' | 'SUCCESS';
+
+export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptConciliatorProps) {
+  const router = useRouter();
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+
+  const [invoices, setInvoices] = useState<ResidentInvoiceItem[]>(initialInvoices);
+  const [isOpen, setIsOpen] = useState(false);
+  const [step, setStep] = useState<ModalStep>('UPLOAD');
+  const [errorMessage, setErrorMessage] = useState<string>('');
+  const [isSubmittingConfirm, setIsSubmittingConfirm] = useState(false);
+
+  // Estado del comprobante analizado y campos editables
+  const [receiptPath, setReceiptPath] = useState<string>('');
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [chargeId, setChargeId] = useState<string>('');
+  const [amount, setAmount] = useState<string>('');
+  const [bank, setBank] = useState<string>('');
+  const [trackingKey, setTrackingKey] = useState<string>('');
+  const [date, setDate] = useState<string>('');
+  const [senderName, setSenderName] = useState<string>('');
+  const [duplicateChecked, setDuplicateChecked] = useState<boolean>(true);
+
+  const payableInvoices = invoices.filter(
+    (inv) => inv.status === 'PENDING' || inv.status === 'OVERDUE'
+  );
+
+  function openConciliationModal(preselectedChargeId?: string) {
+    const defaultCharge =
+      preselectedChargeId || payableInvoices[0]?.id || invoices[0]?.id || '';
+    const matchedInvoice = invoices.find((inv) => inv.id === defaultCharge);
+
+    setChargeId(defaultCharge);
+    setAmount(matchedInvoice ? String(Number(matchedInvoice.amount).toFixed(2)) : '');
+    setBank('');
+    setTrackingKey('');
+    setDate(new Date().toISOString().slice(0, 10));
+    setSenderName('');
+    setReceiptPath('');
+    setPreviewUrl(null);
+    setErrorMessage('');
+    setStep('UPLOAD');
+    setIsOpen(true);
+  }
+
+  async function handleFileSelected(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      setErrorMessage('El archivo excede el tamaño máximo permitido de 5 MB.');
+      return;
+    }
+
+    setErrorMessage('');
+    if (file.type.startsWith('image/')) {
+      setPreviewUrl(URL.createObjectURL(file));
+    } else {
+      setPreviewUrl(null);
+    }
+
+    setStep('ANALYZING');
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch('/api/payments/upload-receipt', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const payload = (await response.json()) as UploadReceiptResponse;
+
+      if (!response.ok || !payload.ok) {
+        const message = !payload.ok
+          ? payload.message
+          : 'No fue posible analizar el comprobante.';
+        setErrorMessage(message);
+        setStep('UPLOAD');
+        return;
+      }
+
+      const selectedInvoice = invoices.find((inv) => inv.id === chargeId) || payableInvoices[0];
+      if (!chargeId && selectedInvoice) {
+        setChargeId(selectedInvoice.id);
+      }
+
+      setReceiptPath(payload.receiptPath);
+      setDuplicateChecked(payload.duplicateChecked);
+      setAmount(
+        payload.data.amount !== null
+          ? payload.data.amount.toFixed(2)
+          : selectedInvoice
+          ? Number(selectedInvoice.amount).toFixed(2)
+          : ''
+      );
+      setBank(payload.data.bank ?? '');
+      setTrackingKey(payload.data.tracking_key ?? '');
+      setDate(payload.data.date ?? new Date().toISOString().slice(0, 10));
+      setSenderName(payload.data.sender_name ?? '');
+      setStep('CONFIRM');
+    } catch {
+      setErrorMessage('Error de conexión al analizar el comprobante. Intenta nuevamente.');
+      setStep('UPLOAD');
+    }
+  }
+
+  async function handleConfirmReceipt(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMessage('');
+
+    if (!chargeId) {
+      setErrorMessage('Selecciona la cuota que deseas liquidar.');
+      return;
+    }
+
+    const numericAmount = Number(amount);
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      setErrorMessage('Ingresa un monto válido mayor a 0.');
+      return;
+    }
+
+    if (trackingKey.trim().length < 4) {
+      setErrorMessage('Ingresa la clave de rastreo SPEI o referencia bancaria.');
+      return;
+    }
+
+    if (bank.trim().length < 2) {
+      setErrorMessage('Indica el nombre del banco emisor.');
+      return;
+    }
+
+    setIsSubmittingConfirm(true);
+    try {
+      const response = await fetch('/api/payments/confirm-receipt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          receiptPath,
+          tracking_key: trackingKey.trim(),
+          amount: numericAmount,
+          date,
+          bank: bank.trim(),
+          chargeId,
+        }),
+      });
+
+      const payload = (await response.json()) as ConfirmReceiptResponse;
+
+      if (!response.ok || !payload.ok) {
+        setErrorMessage(
+          !payload.ok ? payload.message : 'No fue posible enviar el comprobante a revisión.'
+        );
+        return;
+      }
+
+      // Actualizar visualmente la cuota a "En revisión por administración"
+      setInvoices((current) =>
+        current.map((inv) =>
+          inv.id === chargeId
+            ? {
+                ...inv,
+                status: 'UNDER_REVIEW',
+                proofUrl: `/api/payments/receipt-view/${receiptPath}`,
+              }
+            : inv
+        )
+      );
+
+      setStep('SUCCESS');
+      router.refresh();
+    } catch {
+      setErrorMessage('Error de red al confirmar el comprobante. Intenta nuevamente.');
+    } finally {
+      setIsSubmittingConfirm(false);
+    }
+  }
+
+  return (
+    <>
+      {/* TARJETA DESTACADA: REPORTAR PAGO CON COMPROBANTE */}
+      <div className="rounded-3xl bg-gradient-to-br from-[#0B1A2D] via-[#132A45] to-[#1E3C60] p-5 text-white shadow-md sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-blue-200 border border-blue-400/30">
+              <Sparkles size={13} />
+              Conciliación Inteligente con IA
+            </div>
+            <h2 className="text-lg font-extrabold tracking-tight sm:text-xl">
+              ¿Realizaste una transferencia SPEI?
+            </h2>
+            <p className="text-xs text-blue-100/85 sm:text-sm max-w-xl">
+              Toma una foto o sube tu comprobante bancario. Nuestra IA extraerá la clave SPEI, monto y banco automáticamente para agilizar tu validación.
+            </p>
+          </div>
+
+          <Button
+            type="button"
+            onClick={() => openConciliationModal()}
+            disabled={payableInvoices.length === 0}
+            className="min-h-[48px] shrink-0 rounded-2xl bg-white px-5 py-3 text-sm font-bold text-[#0B1A2D] shadow-sm hover:bg-blue-50 disabled:opacity-60"
+          >
+            <Camera size={18} className="mr-2" />
+            Reportar Pago con Comprobante
+          </Button>
+        </div>
+        {payableInvoices.length === 0 && (
+          <p className="mt-3 text-[11px] text-emerald-300 font-medium">
+            No tienes cuotas pendientes por reportar en este momento.
+          </p>
+        )}
+      </div>
+
+      {/* TABLA DE CUOTAS DEL MANTENIMIENTO */}
+      <Card className="rounded-2xl border-slate-200/80 bg-white shadow-sm">
+        <CardHeader className="p-5 pb-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-blue-50 text-blue-700">
+                <CircleDollarSign size={18} />
+              </span>
+              <div>
+                <CardTitle className="text-base font-bold text-slate-900">
+                  Cuotas del Mantenimiento
+                </CardTitle>
+                <CardDescription className="text-xs text-slate-500">
+                  Historial, vencimiento y estatus de conciliación de tus cuotas.
+                </CardDescription>
+              </div>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="p-5 pt-0">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left text-sm">
+              <thead className="border-b border-slate-100 bg-slate-50/75 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="p-3">Concepto</th>
+                  <th className="p-3">Vencimiento</th>
+                  <th className="p-3">Importe</th>
+                  <th className="p-3">Estado</th>
+                  <th className="p-3 text-right">Acción</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {invoices.map((invoice) => {
+                  const isPayable = invoice.status === 'PENDING' || invoice.status === 'OVERDUE';
+                  return (
+                    <tr className="hover:bg-slate-50/60" key={invoice.id}>
+                      <td className="p-3 font-medium text-slate-900">{invoice.concept}</td>
+                      <td className="p-3 text-xs text-slate-500">{invoice.dueDate}</td>
+                      <td className="p-3 font-semibold text-slate-900">${invoice.amount}</td>
+                      <td className="p-3">
+                        {invoice.status === 'PAID' && (
+                          <Badge
+                            variant="outline"
+                            className="border-emerald-200 bg-emerald-50 text-emerald-700 text-xs"
+                          >
+                            Pagada
+                          </Badge>
+                        )}
+                        {invoice.status === 'UNDER_REVIEW' && (
+                          <Badge
+                            variant="outline"
+                            className="border-sky-200 bg-sky-50 text-sky-700 text-xs inline-flex items-center gap-1"
+                          >
+                            <Clock size={12} />
+                            En revisión por administración
+                          </Badge>
+                        )}
+                        {invoice.status === 'OVERDUE' && (
+                          <Badge
+                            variant="outline"
+                            className="border-rose-200 bg-rose-50 text-rose-700 text-xs"
+                          >
+                            Vencida
+                          </Badge>
+                        )}
+                        {invoice.status === 'PENDING' && (
+                          <Badge
+                            variant="outline"
+                            className="border-amber-200 bg-amber-50 text-amber-700 text-xs"
+                          >
+                            Pendiente
+                          </Badge>
+                        )}
+                      </td>
+                      <td className="p-3 text-right">
+                        {isPayable && (
+                          <button
+                            type="button"
+                            onClick={() => openConciliationModal(invoice.id)}
+                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/80 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 transition"
+                          >
+                            <Upload size={13} />
+                            Subir comprobante
+                          </button>
+                        )}
+                        {invoice.status === 'UNDER_REVIEW' && invoice.proofUrl && (
+                          <a
+                            href={invoice.proofUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900"
+                          >
+                            <Eye size={13} />
+                            Ver comprobante
+                          </a>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {invoices.length === 0 && (
+            <p className="mt-4 text-xs text-slate-400">No hay cuotas registradas.</p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* MODAL / DRAWER DE CONCILIACIÓN BANCARIA CON IA */}
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogContent className="max-h-[92vh] overflow-y-auto rounded-3xl p-5 sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-extrabold text-slate-900">
+              Reportar Pago con Comprobante
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Sube o fotografía tu comprobante SPEI para pre-conciliar tu cuota automáticamente.
+            </DialogDescription>
+          </DialogHeader>
+
+          {errorMessage && (
+            <div className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-800">
+              <AlertCircle size={16} className="mt-0.5 shrink-0 text-rose-600" />
+              <p className="font-medium">{errorMessage}</p>
+            </div>
+          )}
+
+          {/* PASO 1: CAPTURA O SUBIDA DE IMAGEN */}
+          {step === 'UPLOAD' && (
+            <div className="space-y-4 pt-1">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Cuota a liquidar
+                </label>
+                <select
+                  value={chargeId}
+                  onChange={(e) => setChargeId(e.target.value)}
+                  className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 focus:border-blue-500 focus:outline-none"
+                >
+                  {payableInvoices.map((inv) => (
+                    <option key={inv.id} value={inv.id}>
+                      {inv.concept} — ${inv.amount} ({inv.status === 'OVERDUE' ? 'Vencida' : 'Pendiente'})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Input para cámara directa móvil */}
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={handleFileSelected}
+                className="hidden"
+              />
+
+              {/* Input para galería / archivo */}
+              <input
+                ref={galleryInputRef}
+                type="file"
+                accept="image/*,application/pdf"
+                onChange={handleFileSelected}
+                className="hidden"
+              />
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => cameraInputRef.current?.click()}
+                  className="flex min-h-[110px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-blue-300 bg-blue-50/50 p-4 text-center text-blue-700 transition hover:bg-blue-50 active:scale-[0.99]"
+                >
+                  <Camera size={26} />
+                  <span className="text-sm font-bold">Tomar Foto con Cámara</span>
+                  <span className="text-[11px] text-blue-600/80">Usa la cámara trasera</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => galleryInputRef.current?.click()}
+                  className="flex min-h-[110px] flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-center text-slate-700 transition hover:bg-slate-100 active:scale-[0.99]"
+                >
+                  <Upload size={26} />
+                  <span className="text-sm font-bold">Elegir de Galería / PDF</span>
+                  <span className="text-[11px] text-slate-500">JPG, PNG, WEBP o PDF (máx. 5 MB)</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* PASO 2: LOADER INTERACTIVO DE IA */}
+          {step === 'ANALYZING' && (
+            <div className="flex flex-col items-center justify-center py-10 text-center space-y-4">
+              <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+                <Loader2 size={32} className="animate-spin" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-base font-bold text-slate-900">
+                  Analizando comprobante con IA...
+                </p>
+                <p className="text-xs text-slate-500 max-w-xs">
+                  Extrayendo clave de rastreo SPEI, monto, banco emisor y fecha de transferencia.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* PASO 3: CONFIRMACIÓN CON CAMPOS EDITABLES */}
+          {step === 'CONFIRM' && (
+            <form onSubmit={handleConfirmReceipt} className="space-y-4 pt-1">
+              {previewUrl && (
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2.5 text-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={previewUrl}
+                    alt="Vista previa del comprobante"
+                    className="mx-auto max-h-40 rounded-xl object-contain"
+                  />
+                </div>
+              )}
+
+              {!duplicateChecked && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                  No se detectó automáticamente la clave SPEI. Por favor verifícala y escríbela manualmente abajo.
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                  Cuota a saldar *
+                </label>
+                <select
+                  required
+                  value={chargeId}
+                  onChange={(e) => setChargeId(e.target.value)}
+                  className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-blue-500 focus:outline-none"
+                >
+                  {payableInvoices.map((inv) => (
+                    <option key={inv.id} value={inv.id}>
+                      {inv.concept} (${inv.amount})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                    Monto ($ MXN) *
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                    Fecha de transferencia *
+                  </label>
+                  <input
+                    required
+                    type="date"
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                    Banco emisor *
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    value={bank}
+                    onChange={(e) => setBank(e.target.value)}
+                    placeholder="Ej. BBVA, Banorte, STP"
+                    className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                    Clave SPEI / Folio *
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    value={trackingKey}
+                    onChange={(e) => setTrackingKey(e.target.value.toUpperCase())}
+                    placeholder="Clave de rastreo o referencia"
+                    className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs font-semibold text-slate-900 focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {senderName && (
+                <p className="text-[11px] text-slate-500">
+                  Titular detectado: <strong className="text-slate-700">{senderName}</strong>
+                </p>
+              )}
+
+              <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setStep('UPLOAD')}
+                  disabled={isSubmittingConfirm}
+                  className="min-h-[44px] rounded-xl"
+                >
+                  Cambiar imagen
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isSubmittingConfirm}
+                  className="min-h-[48px] rounded-xl bg-blue-600 px-5 font-bold text-white hover:bg-blue-700"
+                >
+                  {isSubmittingConfirm ? (
+                    <>
+                      <Loader2 size={16} className="mr-2 animate-spin" />
+                      Enviando...
+                    </>
+                  ) : (
+                    'Confirmar y Enviar a Administración'
+                  )}
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {/* PASO 4: ÉXITO */}
+          {step === 'SUCCESS' && (
+            <div className="flex flex-col items-center justify-center py-6 text-center space-y-4">
+              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
+                <CheckCircle2 size={30} />
+              </span>
+              <div className="space-y-1">
+                <h3 className="text-base font-extrabold text-slate-900">
+                  Comprobante enviado a revisión
+                </h3>
+                <p className="text-xs text-slate-500 max-w-sm">
+                  Tu pago ha sido pre-conciliado y la cuota ahora aparece como{' '}
+                  <strong className="text-sky-700">En revisión por administración</strong>.
+                </p>
+              </div>
+              <Button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="min-h-[44px] w-full rounded-xl bg-slate-900 text-white hover:bg-slate-800"
+              >
+                Entendido
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+

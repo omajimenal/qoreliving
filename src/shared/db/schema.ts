@@ -5,7 +5,7 @@ import type { BookingPolicies } from '@/shared/types/core';
 export const solvencyStatus = pgEnum('solvency_status', ['SOLVENT', 'DELINQUENT']);
 export const assignmentRole = pgEnum('assignment_role', ['SUPERUSER', 'TENANT_ADMIN', 'LOCAL_ADMIN', 'RESIDENT_OWNER', 'RESIDENT_TENANT', 'CLUBHOUSE_STAFF', 'SECURITY_GUARD']);
 export const invoiceStatus = pgEnum('invoice_status', ['PENDING', 'PAID', 'OVERDUE', 'CANCELLED']);
-export const proofStatus = pgEnum('proof_status', ['PENDING_REVIEW', 'APPROVED', 'REJECTED']);
+export const proofStatus = pgEnum('proof_status', ['PENDING_REVIEW', 'PRE_CONCILIATED', 'APPROVED', 'REJECTED']);
 export const parcelStatus = pgEnum('parcel_status', ['IN_GUARD_BOOTH', 'IN_VAULT', 'DELIVERED']);
 export const visitorAccessType = pgEnum('visitor_access_type', ['PEDESTRIAN', 'VEHICLE']);
 export const visitorPassStatus = pgEnum('visitor_pass_status', ['ACTIVE', 'REVOKED', 'EXPIRED']);
