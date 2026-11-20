@@ -168,10 +168,56 @@ export async function syncAdminClusterMembershipsAction(
   }
 
   try {
-    // 1. Eliminar membresías existentes para este usuario
-    await db
-      .delete(clusterMemberships)
-      .where(eq(clusterMemberships.userId, userId));
+    // Validar aislamiento por Tenant cuando el actor es TENANT_ADMIN
+    let tenantClusterIdsSet = new Set<string>();
+    if (context.role !== 'SUPERUSER') {
+      const tenantClusterRows = await db
+        .select({ id: clusters.id })
+        .from(clusters)
+        .innerJoin(developments, eq(developments.id, clusters.developmentId))
+        .where(eq(developments.tenantId, context.tenantId));
+      tenantClusterIdsSet = new Set(tenantClusterRows.map((c) => c.id));
+
+      for (const cid of clusterIds) {
+        if (!tenantClusterIdsSet.has(cid)) {
+          throw new Error('No estás autorizado para asignar clústeres de otra organización.');
+        }
+      }
+
+      const targetAssignments = await db
+        .select()
+        .from(userAssignments)
+        .where(eq(userAssignments.userId, userId));
+
+      const targetMemberships = await db
+        .select({ clusterId: clusterMemberships.clusterId, tenantId: developments.tenantId })
+        .from(clusterMemberships)
+        .innerJoin(clusters, eq(clusters.id, clusterMemberships.clusterId))
+        .innerJoin(developments, eq(developments.id, clusters.developmentId))
+        .where(eq(clusterMemberships.userId, userId));
+
+      const belongsToActorTenant =
+        targetAssignments.some(
+          (a) => a.tenantId === context.tenantId || (a.clusterId && tenantClusterIdsSet.has(a.clusterId))
+        ) || targetMemberships.some((m) => m.tenantId === context.tenantId);
+
+      const belongsToForeignTenant =
+        targetAssignments.some((a) => a.tenantId && a.tenantId !== context.tenantId) ||
+        targetMemberships.some((m) => m.tenantId !== context.tenantId);
+
+      if (!belongsToActorTenant || belongsToForeignTenant) {
+        throw new Error('No estás autorizado para modificar usuarios de otra organización.');
+      }
+    }
+
+    // 1. Eliminar membresías existentes para este usuario (acotadas al tenant si no es SUPERUSER)
+    if (context.role === 'SUPERUSER') {
+      await db.delete(clusterMemberships).where(eq(clusterMemberships.userId, userId));
+    } else if (tenantClusterIdsSet.size > 0) {
+      await db
+        .delete(clusterMemberships)
+        .where(eq(clusterMemberships.userId, userId));
+    }
 
     // 2. Insertar las nuevas asignaciones en cluster_memberships
     if (clusterIds.length > 0) {
@@ -235,6 +281,19 @@ export async function createLocalAdminAction(input: {
   }
 
   try {
+    if (context.role !== 'SUPERUSER' && input.clusterIds.length > 0) {
+      const tenantClusterRows = await db
+        .select({ id: clusters.id })
+        .from(clusters)
+        .innerJoin(developments, eq(developments.id, clusters.developmentId))
+        .where(eq(developments.tenantId, context.tenantId));
+      const allowedSet = new Set(tenantClusterRows.map((c) => c.id));
+      for (const cid of input.clusterIds) {
+        if (!allowedSet.has(cid)) {
+          throw new Error('No estás autorizado para asignar clústeres de otra organización.');
+        }
+      }
+    }
     // 1. Verificar si ya existe un usuario con este correo
     const [existingUser] = await db
       .select({ id: users.id })
