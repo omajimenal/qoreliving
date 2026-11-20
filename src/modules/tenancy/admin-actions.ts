@@ -75,7 +75,7 @@ export async function getAdministratorsAndClustersData(): Promise<{
     }));
   }
 
-  // 2. Obtener usuarios con roles de administración
+  // 2. Obtener usuarios con roles de administración acotados al tenant de la sesión (salvo SUPERUSER)
   let adminUsers: AdminUserItem[] = [];
   try {
     const adminRoles = [
@@ -84,6 +84,8 @@ export async function getAdministratorsAndClustersData(): Promise<{
       'SECURITY_GUARD',
       'TENANT_ADMIN',
     ];
+
+    const allowedClusterIds = new Set(availableClusters.map((c) => c.id));
 
     const userRows = await db
       .select({
@@ -94,13 +96,41 @@ export async function getAdministratorsAndClustersData(): Promise<{
       .innerJoin(userAssignments, eq(userAssignments.userId, users.id))
       .where(inArray(userAssignments.role, adminRoles as any));
 
-    // Deduplicar usuarios por ID
+    // 3. Obtener membresías actuales de la tabla puente cluster_memberships
+    const memberships = await db.select().from(clusterMemberships);
+    const membershipMap = new Map<string, string[]>();
+
+    for (const mem of memberships) {
+      if (context.role !== 'SUPERUSER' && !allowedClusterIds.has(mem.clusterId)) {
+        continue;
+      }
+      const current = membershipMap.get(mem.userId) || [];
+      if (!current.includes(mem.clusterId)) {
+        current.push(mem.clusterId);
+      }
+      membershipMap.set(mem.userId, current);
+    }
+
+    // Deduplicar usuarios por ID filtrando estrictamente por tenantId/clústers cuando no es SUPERUSER
     const userMap = new Map<
       string,
       { id: string; fullName: string; email: string; role: string; isActive: boolean }
     >();
 
     for (const { user, assignment } of userRows) {
+      if (context.role !== 'SUPERUSER') {
+        const assignmentInTenant =
+          assignment.tenantId === context.tenantId ||
+          (assignment.clusterId ? allowedClusterIds.has(assignment.clusterId) : false);
+        const hasMembershipInTenant = (membershipMap.get(user.id)?.length ?? 0) > 0;
+        const foreignTenantAssignment =
+          assignment.tenantId && assignment.tenantId !== context.tenantId;
+
+        if (foreignTenantAssignment || (!assignmentInTenant && !hasMembershipInTenant)) {
+          continue;
+        }
+      }
+
       if (!userMap.has(user.id)) {
         userMap.set(user.id, {
           id: user.id,
@@ -110,18 +140,6 @@ export async function getAdministratorsAndClustersData(): Promise<{
           isActive: user.isActive ?? true,
         });
       }
-    }
-
-    // 3. Obtener membresías actuales de la tabla puente cluster_memberships
-    const memberships = await db.select().from(clusterMemberships);
-    const membershipMap = new Map<string, string[]>();
-
-    for (const mem of memberships) {
-      const current = membershipMap.get(mem.userId) || [];
-      if (!current.includes(mem.clusterId)) {
-        current.push(mem.clusterId);
-      }
-      membershipMap.set(mem.userId, current);
     }
 
     adminUsers = Array.from(userMap.values()).map((u) => ({
