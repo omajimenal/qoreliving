@@ -6,12 +6,12 @@ const SESSION_JWT_EXPIRATION = '30d';
 
 const developmentSecret = 'qoreliving-development-only-secret-change-me';
 function getSessionSecret(): string {
-  const secret = process.env.SESSION_SECRET;
+  const secret = process.env.SESSION_SECRET?.trim();
   if (secret) return secret;
-  if (process.env.NODE_ENV !== 'production' && (process.env.NODE_ENV === 'development' || process.env.FALLBACK_DEV_AUTH === 'true')) {
+  if (process.env.NODE_ENV !== 'production') {
     return developmentSecret;
   }
-  return 'qoreliving-prod-session-fallback-secret-2026';
+  throw new Error('FATAL: SESSION_SECRET environment variable is required in production.');
 }
 
 const roleRoutes: Record<string, string> = {
@@ -130,7 +130,10 @@ export async function middleware(req: NextRequest) {
     }
 
     return response;
-  } catch {
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith('FATAL:')) {
+      throw err;
+    }
     // Si el token es inválido o expiró, permitir que el layout o page maneje la redirección
   }
 

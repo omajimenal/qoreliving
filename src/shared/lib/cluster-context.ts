@@ -31,12 +31,12 @@ export function isDevFallbackAllowed(): boolean {
 
 const developmentSecret = 'qoreliving-development-only-secret-change-me';
 function getSessionSecret(): string {
-  const secret = process.env.SESSION_SECRET;
+  const secret = process.env.SESSION_SECRET?.trim();
   if (secret) return secret;
-  if (isDevFallbackAllowed()) {
+  if (process.env.NODE_ENV !== 'production') {
     return developmentSecret;
   }
-  return 'qoreliving-prod-session-fallback-secret-2026';
+  throw new Error('FATAL: SESSION_SECRET environment variable is required in production.');
 }
 
 export async function getClusterContext(req: NextRequest): Promise<ClusterContext> {
