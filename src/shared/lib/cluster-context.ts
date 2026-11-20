@@ -30,6 +30,11 @@ export function isDevFallbackAllowed(): boolean {
   return process.env.FALLBACK_DEV_AUTH === 'true';
 }
 
+export function isInMemoryFallbackAllowed(): boolean {
+  if (process.env.NODE_ENV === 'production') return false;
+  return process.env.ENABLE_IN_MEMORY_FALLBACK === 'true';
+}
+
 const developmentSecret = 'qoreliving-development-only-secret-change-me';
 function getSessionSecret(): string {
   const secret = process.env.SESSION_SECRET?.trim();

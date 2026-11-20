@@ -16,7 +16,7 @@ import {
   users,
   visitorPasses,
 } from '@/shared/db/schema';
-import { getCurrentClusterContext, getSessionSecretForAuth } from '@/shared/lib/cluster-context';
+import { getCurrentClusterContext, getSessionSecretForAuth, isInMemoryFallbackAllowed } from '@/shared/lib/cluster-context';
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
 import { checkScannerRateLimit } from '@/shared/lib/rate-limit';
 import { sanitizeClientError } from '@/shared/lib/errors';
@@ -60,8 +60,10 @@ export async function getAmenitiesForCluster(clusterId: string, allowDevFallback
   if (context.clusterId !== clusterId) throw new Error('El clúster no pertenece a la sesión actual.');
   try {
     const rows = await db.select().from(amenities).where(and(eq(amenities.clusterId, clusterId), eq(amenities.isActive, true))).orderBy(amenities.name);
-    return rows.length > 0 ? rows : fallbackAmenities;
+    if (rows.length > 0) return rows;
+    return isInMemoryFallbackAllowed() ? fallbackAmenities : [];
   } catch (err) {
+    if (!isInMemoryFallbackAllowed()) throw err;
     console.warn('Advertencia DB al consultar amenidades (usando fallback):', err);
     return fallbackAmenities;
   }
@@ -72,7 +74,11 @@ export async function getAmenityDetails(amenityId: string) {
   try {
     const [amenity] = await db.select().from(amenities).where(and(eq(amenities.id, amenityId), eq(amenities.clusterId, context.clusterId), eq(amenities.isActive, true))).limit(1);
     if (amenity) return amenity;
+    if (!isInMemoryFallbackAllowed()) {
+      throw new Error('Amenidad no encontrada en el clúster.');
+    }
   } catch (err) {
+    if (!isInMemoryFallbackAllowed()) throw err;
     console.warn('Advertencia DB al consultar detalle de amenidad:', err);
   }
   const fallback = fallbackAmenities.find((item) => item.id === amenityId) ?? fallbackAmenities[0];
@@ -122,7 +128,11 @@ export async function getBookingsWithStatusForAmenity(amenityId: string): Promis
         unitId: r.unitId,
       }));
     }
+    if (!isInMemoryFallbackAllowed()) {
+      return [];
+    }
   } catch (err) {
+    if (!isInMemoryFallbackAllowed()) throw err;
     console.warn('Advertencia DB al consultar reservaciones activas:', err);
   }
 
@@ -592,7 +602,7 @@ export async function getAllClusterBookings(clusterId: string, allowDevFallback 
       .where(eq(amenities.clusterId, context.clusterId))
       .orderBy(desc(amenityBookings.bookingDate));
 
-    if (rows.length > 0) {
+    if (rows.length > 0 || !isInMemoryFallbackAllowed()) {
       return rows.map(({ booking, amenity, unit, resident }) => ({
         id: booking.id,
         amenityId: amenity.id,
@@ -611,6 +621,7 @@ export async function getAllClusterBookings(clusterId: string, allowDevFallback 
       }));
     }
   } catch (err) {
+    if (!isInMemoryFallbackAllowed()) throw err;
     console.warn('Advertencia DB al consultar todas las reservaciones:', err);
   }
 
@@ -621,8 +632,9 @@ export async function getPendingBookings(allowDevFallback = false) {
   const context = await requireFinanceAdminContext(allowDevFallback);
   try {
     const rows = await db.select({ booking: amenityBookings, amenity: amenities, unit: units, resident: users }).from(amenityBookings).innerJoin(amenities, eq(amenityBookings.amenityId, amenities.id)).innerJoin(units, eq(amenityBookings.unitId, units.id)).innerJoin(users, eq(amenityBookings.reservedBy, users.id)).where(and(eq(amenities.clusterId, context.clusterId), eq(amenityBookings.status, 'PENDING_APPROVAL'))).orderBy(desc(amenityBookings.bookingDate));
-    if (rows.length > 0) return rows;
+    if (rows.length > 0 || !isInMemoryFallbackAllowed()) return rows;
   } catch (err) {
+    if (!isInMemoryFallbackAllowed()) throw err;
     console.warn('Advertencia DB al consultar reservaciones pendientes:', err);
   }
 
@@ -694,7 +706,7 @@ export async function getConfirmedClusterBookings(clusterId: string, allowDevFal
       )
       .orderBy(desc(amenityBookings.bookingDate));
 
-    if (rows.length > 0) {
+    if (rows.length > 0 || !isInMemoryFallbackAllowed()) {
       return rows.map(({ booking, amenity, unit, resident }) => ({
         id: booking.id,
         amenityId: amenity.id,
@@ -713,6 +725,7 @@ export async function getConfirmedClusterBookings(clusterId: string, allowDevFal
       }));
     }
   } catch (err) {
+    if (!isInMemoryFallbackAllowed()) throw err;
     console.warn('Advertencia DB al consultar reservaciones confirmadas para calendario:', err);
   }
 
@@ -750,7 +763,9 @@ export async function reviewBooking(bookingId: string, decision: 'APPROVE' | 'RE
       .where(eq(amenityBookings.id, scopedBooking.id));
 
     // Actualizar en memoria si aplica
-    inMemoryBookings = inMemoryBookings.map((b) => (b.id === bookingId ? { ...b, status: newStatus } : b));
+    if (isInMemoryFallbackAllowed()) {
+      inMemoryBookings = inMemoryBookings.map((b) => (b.id === bookingId ? { ...b, status: newStatus } : b));
+    }
 
     revalidatePath('/admin/amenidades');
     revalidatePath('/residente/amenidades');
@@ -920,25 +935,28 @@ export async function createAdminBooking(formData: FormData): Promise<AmenityAct
         createdId = newBooking.id;
       }
     } catch (dbErr) {
+      if (!isInMemoryFallbackAllowed()) throw dbErr;
       console.warn('Advertencia DB al insertar reservación directa de admin (guardando en memoria):', dbErr);
     }
 
-    // Actualizar memoria
-    inMemoryBookings.unshift({
-      id: createdId,
-      amenityId,
-      amenityName,
-      amenityCategory,
-      unitId,
-      unitNumber,
-      reservedBy: residentName,
-      residentName,
-      bookingDate,
-      startTime: startTime.slice(0, 5),
-      endTime: endTime.slice(0, 5),
-      status: bookingStatusValue,
-      notes: notes || null,
-    });
+    // Actualizar memoria solo si el fallback en memoria está habilitado
+    if (isInMemoryFallbackAllowed()) {
+      inMemoryBookings.unshift({
+        id: createdId,
+        amenityId,
+        amenityName,
+        amenityCategory,
+        unitId,
+        unitNumber,
+        reservedBy: residentName,
+        residentName,
+        bookingDate,
+        startTime: startTime.slice(0, 5),
+        endTime: endTime.slice(0, 5),
+        status: bookingStatusValue,
+        notes: notes || null,
+      });
+    }
 
     revalidatePath('/admin/amenidades');
     revalidatePath('/residente/amenidades');

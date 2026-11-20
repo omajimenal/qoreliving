@@ -17,7 +17,7 @@ import {
   type CommitteeRole,
 } from '@/shared/db/schema';
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
-import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
+import { getCurrentClusterContext, isInMemoryFallbackAllowed } from '@/shared/lib/cluster-context';
 import { sanitizeClientError } from '@/shared/lib/errors';
 import {
   ensureCurrentMonthInvoiceForUnit,
@@ -336,6 +336,7 @@ let inMemoryFallbackResidents: ResidentItem[] = [
 ];
 
 export async function syncResidentInMemory(item: ResidentItem) {
+  if (!isInMemoryFallbackAllowed()) return;
   const idx = inMemoryFallbackResidents.findIndex(
     (r) => r.clusterId === item.clusterId && (r.unitId === item.unitId || r.unitNumber === item.unitNumber)
   );
@@ -460,11 +461,13 @@ export async function getClusterUnitsWithResidents(clusterId?: string): Promise<
         };
         dbItemsByUnit.set(unit.id, item);
 
-        const existingIdx = inMemoryFallbackResidents.findIndex((r) => r.unitId === unit.id);
-        if (existingIdx >= 0) {
-          inMemoryFallbackResidents[existingIdx] = item;
-        } else {
-          inMemoryFallbackResidents.push(item);
+        if (isInMemoryFallbackAllowed()) {
+          const existingIdx = inMemoryFallbackResidents.findIndex((r) => r.unitId === unit.id);
+          if (existingIdx >= 0) {
+            inMemoryFallbackResidents[existingIdx] = item;
+          } else {
+            inMemoryFallbackResidents.push(item);
+          }
         }
       });
 
@@ -472,7 +475,12 @@ export async function getClusterUnitsWithResidents(clusterId?: string): Promise<
         a.unitNumber.localeCompare(b.unitNumber, undefined, { numeric: true })
       );
     }
+
+    if (!isInMemoryFallbackAllowed()) {
+      return [];
+    }
   } catch (err) {
+    if (!isInMemoryFallbackAllowed()) throw err;
     console.warn('Advertencia DB al consultar padrón de residentes (usando lista generada):', err);
   }
 
@@ -595,7 +603,12 @@ export async function getUnitDetail(unitId: string): Promise<UnitDetail> {
     if (err instanceof Error && err.message.includes('No estás autorizado')) {
       throw err;
     }
+    if (!isInMemoryFallbackAllowed()) throw err;
     console.warn('Advertencia DB al consultar detalle de vivienda:', err);
+  }
+
+  if (!resident && !isInMemoryFallbackAllowed()) {
+    throw new Error('Vivienda no encontrada en el clúster activo.');
   }
 
   const safeResident: ResidentItem =
@@ -617,8 +630,8 @@ export async function getUnitDetail(unitId: string): Promise<UnitDetail> {
       isActive: true,
     };
 
-  // Si no hay facturas de base de datos, usamos las cuotas en memoria solo si está habitada
-  if (invoices.length === 0) {
+  // Si no hay facturas de base de datos, usamos las cuotas en memoria solo si el fallback está habilitado
+  if (invoices.length === 0 && isInMemoryFallbackAllowed()) {
     if (safeResident.isOccupied) {
       invoices = inMemoryInvoicesByUnit[unitId] ?? generateDefaultMonthlyInvoices(unitId, safeResident.currentBalance);
       inMemoryInvoicesByUnit[unitId] = invoices;
@@ -683,40 +696,42 @@ export async function updateResidentAndUnit(
     const solvency = balanceNum <= 0 ? 'SOLVENT' : input.solvencyStatus;
     const isNowOccupied = Boolean(firstName && firstName !== 'Sin habitante');
 
-    // Actualizar en memoria el respaldo para respuesta inmediata
-    const existingIndex = inMemoryFallbackResidents.findIndex((item) => item.unitId === input.unitId);
-    if (existingIndex >= 0) {
-      inMemoryFallbackResidents[existingIndex] = {
-        ...inMemoryFallbackResidents[existingIndex],
-        firstName: firstName || 'Sin habitante',
-        lastName: lastName || 'registrado',
-        phone,
-        email,
-        currentBalance: formattedBalance,
-        solvencyStatus: solvency,
-        occupantType: input.occupantType ?? inMemoryFallbackResidents[existingIndex].occupantType,
-        isOccupied: isNowOccupied,
-      };
-    } else {
-      inMemoryFallbackResidents.push({
-        unitId: input.unitId,
-        unitNumber: 'Casa',
-        clusterId: '10000000-0000-4000-8000-000000000003',
-        clusterName: 'Senderos Mz 18 Lt 1',
-        firstName: firstName || 'Sin habitante',
-        lastName: lastName || 'registrado',
-        phone,
-        email,
-        currentBalance: formattedBalance,
-        solvencyStatus: solvency,
-        occupantType: input.occupantType ?? 'RESIDENT_OWNER',
-        pendingInvoicesCount: 0,
-        isOccupied: isNowOccupied,
-      });
-    }
+    // Actualizar en memoria el respaldo si el fallback está habilitado
+    if (isInMemoryFallbackAllowed()) {
+      const existingIndex = inMemoryFallbackResidents.findIndex((item) => item.unitId === input.unitId);
+      if (existingIndex >= 0) {
+        inMemoryFallbackResidents[existingIndex] = {
+          ...inMemoryFallbackResidents[existingIndex],
+          firstName: firstName || 'Sin habitante',
+          lastName: lastName || 'registrado',
+          phone,
+          email,
+          currentBalance: formattedBalance,
+          solvencyStatus: solvency,
+          occupantType: input.occupantType ?? inMemoryFallbackResidents[existingIndex].occupantType,
+          isOccupied: isNowOccupied,
+        };
+      } else {
+        inMemoryFallbackResidents.push({
+          unitId: input.unitId,
+          unitNumber: 'Casa',
+          clusterId: '10000000-0000-4000-8000-000000000003',
+          clusterName: 'Senderos Mz 18 Lt 1',
+          firstName: firstName || 'Sin habitante',
+          lastName: lastName || 'registrado',
+          phone,
+          email,
+          currentBalance: formattedBalance,
+          solvencyStatus: solvency,
+          occupantType: input.occupantType ?? 'RESIDENT_OWNER',
+          pendingInvoicesCount: 0,
+          isOccupied: isNowOccupied,
+        });
+      }
 
-    if (isNowOccupied && (!inMemoryInvoicesByUnit[input.unitId] || inMemoryInvoicesByUnit[input.unitId].length === 0)) {
-      inMemoryInvoicesByUnit[input.unitId] = generateDefaultMonthlyInvoices(input.unitId, formattedBalance);
+      if (isNowOccupied && (!inMemoryInvoicesByUnit[input.unitId] || inMemoryInvoicesByUnit[input.unitId].length === 0)) {
+        inMemoryInvoicesByUnit[input.unitId] = generateDefaultMonthlyInvoices(input.unitId, formattedBalance);
+      }
     }
 
     // Intentar persistir en PostgreSQL si la base está accesible
@@ -745,6 +760,7 @@ export async function updateResidentAndUnit(
           .where(eq(users.id, input.residentId));
       }
     } catch (dbErr) {
+      if (!isInMemoryFallbackAllowed()) throw dbErr;
       console.warn('Advertencia DB al guardar cambios de residente (guardado en memoria):', dbErr);
     }
 
@@ -822,6 +838,7 @@ export async function payInvoiceAction(
         emittedFolio = result.receiptFolio;
       }
     } catch (dbErr) {
+      if (!isInMemoryFallbackAllowed()) throw dbErr;
       console.warn('Advertencia DB al registrar pago transaccional:', dbErr);
     }
 
@@ -833,37 +850,39 @@ export async function payInvoiceAction(
 
     const paidAt = new Date().toISOString().slice(0, 10);
 
-    // 2. Actualizar en memoria para sincronización inmediata
-    const unitInvoices = inMemoryInvoicesByUnit[input.unitId] ?? [];
-    inMemoryInvoicesByUnit[input.unitId] = unitInvoices.map((inv) => {
-      if (inv.id === input.invoiceId) {
-        return {
-          ...inv,
-          status: 'PAID' as const,
-          paidAt,
-          paymentMethod: input.paymentMethod,
-          receiptFolio: emittedFolio,
-        };
-      }
-      return inv;
-    });
+    // 2. Actualizar en memoria si el fallback en memoria está habilitado
+    if (isInMemoryFallbackAllowed()) {
+      const unitInvoices = inMemoryInvoicesByUnit[input.unitId] ?? [];
+      inMemoryInvoicesByUnit[input.unitId] = unitInvoices.map((inv) => {
+        if (inv.id === input.invoiceId) {
+          return {
+            ...inv,
+            status: 'PAID' as const,
+            paidAt,
+            paymentMethod: input.paymentMethod,
+            receiptFolio: emittedFolio,
+          };
+        }
+        return inv;
+      });
 
-    // Recalcular saldo y solvencia de la unidad
-    inMemoryFallbackResidents = inMemoryFallbackResidents.map((unit) => {
-      if (unit.unitId === input.unitId) {
-        const remainingInvoices = inMemoryInvoicesByUnit[input.unitId]?.filter(
-          (inv) => inv.status === 'OVERDUE'
-        ) ?? [];
-        const newBalance = remainingInvoices.reduce((sum, inv) => sum + (parseFloat(inv.amount) || 0), 0);
-        return {
-          ...unit,
-          currentBalance: newBalance.toFixed(2),
-          solvencyStatus: newBalance <= 0 ? 'SOLVENT' : 'DELINQUENT',
-          pendingInvoicesCount: remainingInvoices.length,
-        };
-      }
-      return unit;
-    });
+      // Recalcular saldo y solvencia de la unidad
+      inMemoryFallbackResidents = inMemoryFallbackResidents.map((unit) => {
+        if (unit.unitId === input.unitId) {
+          const remainingInvoices = inMemoryInvoicesByUnit[input.unitId]?.filter(
+            (inv) => inv.status === 'OVERDUE'
+          ) ?? [];
+          const newBalance = remainingInvoices.reduce((sum, inv) => sum + (parseFloat(inv.amount) || 0), 0);
+          return {
+            ...unit,
+            currentBalance: newBalance.toFixed(2),
+            solvencyStatus: newBalance <= 0 ? 'SOLVENT' : 'DELINQUENT',
+            pendingInvoicesCount: remainingInvoices.length,
+          };
+        }
+        return unit;
+      });
+    }
 
     revalidatePath('/admin');
     revalidatePath('/admin/residentes');
@@ -917,36 +936,38 @@ export async function revertInvoicePaymentAction(input: {
       };
     }
 
-    const unitInvoices = inMemoryInvoicesByUnit[input.unitId] ?? [];
-    inMemoryInvoicesByUnit[input.unitId] = unitInvoices.map((inv) => {
-      if (inv.id === input.invoiceId) {
-        return {
-          ...inv,
-          status: 'OVERDUE' as const,
-          paidAt: undefined,
-          paymentMethod: undefined,
-          receiptFolio: undefined,
-        };
-      }
-      return inv;
-    });
+    if (isInMemoryFallbackAllowed()) {
+      const unitInvoices = inMemoryInvoicesByUnit[input.unitId] ?? [];
+      inMemoryInvoicesByUnit[input.unitId] = unitInvoices.map((inv) => {
+        if (inv.id === input.invoiceId) {
+          return {
+            ...inv,
+            status: 'OVERDUE' as const,
+            paidAt: undefined,
+            paymentMethod: undefined,
+            receiptFolio: undefined,
+          };
+        }
+        return inv;
+      });
 
-    // Recalcular saldo de la unidad
-    inMemoryFallbackResidents = inMemoryFallbackResidents.map((unit) => {
-      if (unit.unitId === input.unitId) {
-        const remainingInvoices = inMemoryInvoicesByUnit[input.unitId]?.filter(
-          (inv) => inv.status === 'OVERDUE'
-        ) ?? [];
-        const newBalance = remainingInvoices.reduce((sum, inv) => sum + (parseFloat(inv.amount) || 0), 0);
-        return {
-          ...unit,
-          currentBalance: newBalance.toFixed(2),
-          solvencyStatus: newBalance <= 0 ? 'SOLVENT' : 'DELINQUENT',
-          pendingInvoicesCount: remainingInvoices.length,
-        };
-      }
-      return unit;
-    });
+      // Recalcular saldo de la unidad
+      inMemoryFallbackResidents = inMemoryFallbackResidents.map((unit) => {
+        if (unit.unitId === input.unitId) {
+          const remainingInvoices = inMemoryInvoicesByUnit[input.unitId]?.filter(
+            (inv) => inv.status === 'OVERDUE'
+          ) ?? [];
+          const newBalance = remainingInvoices.reduce((sum, inv) => sum + (parseFloat(inv.amount) || 0), 0);
+          return {
+            ...unit,
+            currentBalance: newBalance.toFixed(2),
+            solvencyStatus: newBalance <= 0 ? 'SOLVENT' : 'DELINQUENT',
+            pendingInvoicesCount: remainingInvoices.length,
+          };
+        }
+        return unit;
+      });
+    }
 
     try {
       await db.transaction(async (tx) => {
@@ -991,6 +1012,7 @@ export async function revertInvoicePaymentAction(input: {
           );
       });
     } catch (dbErr) {
+      if (!isInMemoryFallbackAllowed()) throw dbErr;
       console.warn('Advertencia DB al revertir pago:', dbErr);
     }
 
@@ -1297,6 +1319,7 @@ export async function getFallbackResidentByUnit(
   unitId: string,
   unitNumber?: string
 ): Promise<ResidentItem | null> {
+  if (!isInMemoryFallbackAllowed()) return null;
   const normalizedNum = unitNumber?.trim().toLowerCase();
   const match = inMemoryFallbackResidents.find(
     (r) => r.unitId === unitId || (normalizedNum ? r.unitNumber.toLowerCase() === normalizedNum : false)
