@@ -487,9 +487,9 @@ export async function getUnitDetail(unitId: string): Promise<UnitDetail> {
 
   try {
     const unitScope =
-      context.role === 'LOCAL_ADMIN'
-        ? and(eq(units.id, unitId), eq(units.clusterId, context.clusterId))
-        : eq(units.id, unitId);
+      context.role === 'SUPERUSER'
+        ? eq(units.id, unitId)
+        : and(eq(units.id, unitId), eq(units.clusterId, context.clusterId));
 
     const [row] = await db
       .select({
@@ -518,6 +518,17 @@ export async function getUnitDetail(unitId: string): Promise<UnitDetail> {
       )
       .where(unitScope)
       .limit(1);
+
+    if (!row && context.role !== 'SUPERUSER') {
+      const [existsElsewhere] = await db
+        .select({ id: units.id })
+        .from(units)
+        .where(eq(units.id, unitId))
+        .limit(1);
+      if (existsElsewhere) {
+        throw new Error('No estás autorizado para consultar viviendas de otro clúster.');
+      }
+    }
 
     if (row) {
       await ensureCurrentMonthInvoiceForUnit(row.unit.id, row.cluster.id);
@@ -581,6 +592,9 @@ export async function getUnitDetail(unitId: string): Promise<UnitDetail> {
       }
     }
   } catch (err) {
+    if (err instanceof Error && err.message.includes('No estás autorizado')) {
+      throw err;
+    }
     console.warn('Advertencia DB al consultar detalle de vivienda:', err);
   }
 
@@ -636,10 +650,27 @@ export async function updateResidentAndUnit(
 ): Promise<{ ok: boolean; message: string }> {
   try {
     const context = await requireFinanceAdminContext(true);
-    if (context.role === 'LOCAL_ADMIN') {
-      const [targetUnit] = await db.select({ clusterId: units.clusterId }).from(units).where(eq(units.id, input.unitId)).limit(1);
-      if (targetUnit && targetUnit.clusterId !== context.clusterId) {
-        return { ok: false, message: 'No estás autorizado para modificar viviendas de otro clúster.' };
+    const [targetUnit] = await db
+      .select({ clusterId: units.clusterId })
+      .from(units)
+      .where(eq(units.id, input.unitId))
+      .limit(1);
+    if (context.role !== 'SUPERUSER' && targetUnit && targetUnit.clusterId !== context.clusterId) {
+      return { ok: false, message: 'No estás autorizado para modificar viviendas de otro clúster.' };
+    }
+    if (input.residentId) {
+      const [residentScope] = await db
+        .select({ id: userAssignments.id })
+        .from(userAssignments)
+        .where(
+          and(
+            eq(userAssignments.userId, input.residentId),
+            eq(userAssignments.unitId, input.unitId)
+          )
+        )
+        .limit(1);
+      if (!residentScope) {
+        return { ok: false, message: 'El residente especificado no pertenece a esta vivienda.' };
       }
     }
 
@@ -696,7 +727,11 @@ export async function updateResidentAndUnit(
           currentBalance: formattedBalance,
           solvencyStatus: solvency,
         })
-        .where(eq(units.id, input.unitId));
+        .where(
+          context.role === 'SUPERUSER'
+            ? eq(units.id, input.unitId)
+            : and(eq(units.id, input.unitId), eq(units.clusterId, context.clusterId))
+        );
 
       if (input.residentId) {
         await db
@@ -762,10 +797,10 @@ export async function payInvoiceAction(
         .where(eq(units.id, input.unitId))
         .limit(1);
 
-      if (unitRow && context.role === 'LOCAL_ADMIN' && unitRow.clusterId !== context.clusterId) {
+      if (unitRow && context.role !== 'SUPERUSER' && unitRow.clusterId !== context.clusterId) {
         return { ok: false, message: 'No estás autorizado para registrar pagos de otro clúster.' };
       }
-      if (invoiceRow && unitRow && invoiceRow.unitId !== unitRow.id) {
+      if (!unitRow || !invoiceRow || invoiceRow.unitId !== unitRow.id) {
         return { ok: false, message: 'La factura no pertenece a la vivienda especificada.' };
       }
 
@@ -856,7 +891,31 @@ export async function revertInvoicePaymentAction(input: {
   invoiceId: string;
 }): Promise<{ ok: boolean; message: string }> {
   try {
-    await requireFinanceAdminContext(true);
+    const context = await requireFinanceAdminContext(true);
+
+    const [scopedInvoice] = await db
+      .select({
+        invoiceId: maintenanceInvoices.id,
+        unitId: units.id,
+        clusterId: units.clusterId,
+      })
+      .from(maintenanceInvoices)
+      .innerJoin(units, eq(units.id, maintenanceInvoices.unitId))
+      .where(
+        and(
+          eq(maintenanceInvoices.id, input.invoiceId),
+          eq(maintenanceInvoices.unitId, input.unitId),
+          context.role === 'SUPERUSER' ? sql`true` : eq(units.clusterId, context.clusterId)
+        )
+      )
+      .limit(1);
+
+    if (!scopedInvoice) {
+      return {
+        ok: false,
+        message: 'No estás autorizado para revertir pagos de esta vivienda o la cuota no pertenece a tu clúster.',
+      };
+    }
 
     const unitInvoices = inMemoryInvoicesByUnit[input.unitId] ?? [];
     inMemoryInvoicesByUnit[input.unitId] = unitInvoices.map((inv) => {
@@ -891,19 +950,31 @@ export async function revertInvoicePaymentAction(input: {
 
     try {
       await db.transaction(async (tx) => {
-        // Eliminar recibo emitido y revertir estatus
-        await tx.delete(paymentReceipts).where(eq(paymentReceipts.invoiceId, input.invoiceId));
+        // Eliminar recibo emitido y revertir estatus acotando por clusterId y unitId
+        await tx
+          .delete(paymentReceipts)
+          .where(
+            and(
+              eq(paymentReceipts.invoiceId, scopedInvoice.invoiceId),
+              eq(paymentReceipts.clusterId, scopedInvoice.clusterId)
+            )
+          );
         await tx
           .update(maintenanceInvoices)
           .set({ status: 'OVERDUE' })
-          .where(eq(maintenanceInvoices.id, input.invoiceId));
+          .where(
+            and(
+              eq(maintenanceInvoices.id, scopedInvoice.invoiceId),
+              eq(maintenanceInvoices.unitId, scopedInvoice.unitId)
+            )
+          );
 
         const [balanceRow] = await tx
           .select({
             balance: sql<string>`coalesce(sum(case when ${maintenanceInvoices.status} in ('PENDING', 'OVERDUE') then ${maintenanceInvoices.amount} else 0 end), 0)`,
           })
           .from(maintenanceInvoices)
-          .where(eq(maintenanceInvoices.unitId, input.unitId));
+          .where(eq(maintenanceInvoices.unitId, scopedInvoice.unitId));
 
         const balance = Number(balanceRow?.balance ?? 0).toFixed(2);
         await tx
@@ -912,7 +983,12 @@ export async function revertInvoicePaymentAction(input: {
             currentBalance: balance,
             solvencyStatus: Number(balance) <= 0 ? 'SOLVENT' : 'DELINQUENT',
           })
-          .where(eq(units.id, input.unitId));
+          .where(
+            and(
+              eq(units.id, scopedInvoice.unitId),
+              eq(units.clusterId, scopedInvoice.clusterId)
+            )
+          );
       });
     } catch (dbErr) {
       console.warn('Advertencia DB al revertir pago:', dbErr);
