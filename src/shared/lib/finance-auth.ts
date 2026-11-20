@@ -2,7 +2,7 @@ import { and, eq, inArray, or } from 'drizzle-orm';
 import { redirect } from 'next/navigation';
 import { db } from '@/shared/db/client';
 import { userAssignments, clusterMemberships } from '@/shared/db/schema';
-import { getCurrentClusterContext } from './cluster-context';
+import { getCurrentClusterContext, isDevFallbackAllowed } from './cluster-context';
 
 const financeAdminRoles = ['SUPERUSER', 'TENANT_ADMIN', 'LOCAL_ADMIN', 'CLUBHOUSE_STAFF'] as const;
 
@@ -63,10 +63,7 @@ export async function requireFinanceAdminContext(allowDevFallback = false) {
     }
 
     // En desarrollo o staging con FALLBACK_DEV_AUTH explícito, permitir acceso
-    if (
-      process.env.NODE_ENV !== 'production' &&
-      (process.env.FALLBACK_DEV_AUTH === 'true' || process.env.NODE_ENV === 'development')
-    ) {
+    if (isDevFallbackAllowed()) {
       return context;
     }
   }

@@ -26,7 +26,8 @@ export type ClusterContext = {
 
 export function isDevFallbackAllowed(): boolean {
   if (process.env.NODE_ENV === 'production') return false;
-  return process.env.FALLBACK_DEV_AUTH === 'true' || process.env.NODE_ENV === 'development';
+  if (process.env.FALLBACK_DEV_AUTH === 'false') return false;
+  return process.env.FALLBACK_DEV_AUTH === 'true';
 }
 
 const developmentSecret = 'qoreliving-development-only-secret-change-me';

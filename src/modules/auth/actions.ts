@@ -11,6 +11,7 @@ import { clusters, clusterMemberships, developments, userAssignments, users } fr
 import {
   getSessionCookieOptions,
   getSessionSecretForAuth,
+  isDevFallbackAllowed,
   SESSION_JWT_EXPIRATION,
   type SessionRole,
 } from '@/shared/lib/cluster-context';
@@ -191,9 +192,7 @@ const defaultFlags = {
 };
 
 function assertDemoEnabled() {
-  const isDev = process.env.NODE_ENV === 'development';
-  const isStagingDemo = process.env.NODE_ENV !== 'production' && process.env.FALLBACK_DEV_AUTH === 'true';
-  if (!isDev && !isStagingDemo) {
+  if (!isDevFallbackAllowed()) {
     throw new Error('El acceso demo no está habilitado en este entorno de producción.');
   }
 }
@@ -206,9 +205,7 @@ async function issueSession(email: string, expectedRole?: SessionRole) {
     cluster: typeof clusters.$inferSelect | null;
   }> = [];
 
-  const allowFallback =
-    process.env.NODE_ENV !== 'production' &&
-    (process.env.FALLBACK_DEV_AUTH === 'true' || process.env.NODE_ENV === 'development');
+  const allowFallback = isDevFallbackAllowed();
 
   try {
     records = await db
@@ -406,9 +403,7 @@ export async function loginWithCredentials(
       user = rows[0];
     } catch (dbErr) {
       console.warn('[AUTH] Advertencia DB al consultar usuario en loginWithCredentials:', dbErr);
-      const allowFallback =
-        process.env.NODE_ENV !== 'production' &&
-        (process.env.FALLBACK_DEV_AUTH === 'true' || process.env.NODE_ENV === 'development');
+      const allowFallback = isDevFallbackAllowed();
       if (allowFallback && fallbackDemoProfiles[email]) {
         console.log(`[AUTH] Utilizando perfil fallback en memoria para: "${email}"`);
         await resetLoginRateLimit(email);
@@ -420,9 +415,7 @@ export async function loginWithCredentials(
 
     if (!user) {
       console.warn(`[AUTH] Usuario no encontrado en PostgreSQL: "${email}"`);
-      const allowFallback =
-        process.env.NODE_ENV !== 'production' &&
-        (process.env.FALLBACK_DEV_AUTH === 'true' || process.env.NODE_ENV === 'development');
+      const allowFallback = isDevFallbackAllowed();
       if (allowFallback && fallbackDemoProfiles[email]) {
         console.log(`[AUTH] Fallback demo activo para usuario no registrado: "${email}"`);
         await resetLoginRateLimit(email);
