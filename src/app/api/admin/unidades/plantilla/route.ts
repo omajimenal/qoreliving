@@ -1,10 +1,27 @@
 import { NextResponse } from 'next/server';
 import * as XLSX from 'xlsx';
+import { getApiSessionContext } from '@/server/services/session.service';
 
 export const dynamic = 'force-dynamic';
 
+const ADMIN_ROLES = new Set(['SUPERUSER', 'TENANT_ADMIN', 'LOCAL_ADMIN']);
+
 export async function GET(req: Request) {
   try {
+    const session = await getApiSessionContext('protected');
+    if (!session) {
+      return NextResponse.json(
+        { error: 'No autorizado. Se requiere sesión activa.' },
+        { status: 401 }
+      );
+    }
+    if (!ADMIN_ROLES.has(session.role)) {
+      return NextResponse.json(
+        { error: 'Permisos insuficientes. Se requiere rol administrativo.' },
+        { status: 403 }
+      );
+    }
+
     const url = new URL(req.url);
     const format = url.searchParams.get('format')?.toLowerCase();
 
