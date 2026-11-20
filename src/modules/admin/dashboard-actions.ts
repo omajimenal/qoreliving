@@ -11,6 +11,7 @@ import {
   userAssignments,
   users,
 } from '@/shared/db/schema';
+import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
 
 export interface LocalAdminDashboardData {
   clusterName: string;
@@ -98,6 +99,10 @@ const MONTH_SHORT_ES = [
 export async function getLocalAdminDashboardData(
   clusterId: string
 ): Promise<LocalAdminDashboardData> {
+  const context = await requireFinanceAdminContext(true);
+  if (context.role !== 'SUPERUSER' && context.clusterId !== clusterId) {
+    clusterId = context.clusterId;
+  }
   const now = new Date();
   const currentMonthIdx = now.getMonth();
   const currentYear = now.getFullYear();

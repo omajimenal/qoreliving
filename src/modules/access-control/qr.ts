@@ -74,6 +74,15 @@ export async function verifyAccessQR(jwtToken: string, expectedClusterId: string
     };
   }
 
+  const context = await getCurrentClusterContext('protected');
+  if (!['SECURITY_GUARD', 'LOCAL_ADMIN', 'TENANT_ADMIN', 'SUPERUSER', 'CLUBHOUSE_STAFF'].includes(context.role)) {
+    return { isValid: false, isSolvent: false, unitNumber: '', residentName: '', currentBalance: '0.00', reason: 'Se requiere autorización de vigilancia.' };
+  }
+  const effectiveClusterId = context.role === 'SUPERUSER' ? expectedClusterId : context.clusterId;
+  if (expectedClusterId !== effectiveClusterId) {
+    return { isValid: false, isSolvent: false, unitNumber: '', residentName: '', currentBalance: '0.00', reason: 'El código no pertenece a este clúster.' };
+  }
+
   try {
     const { payload } = await jwtVerify(jwtToken, getSessionSecretForAuth());
     if (payload.type !== 'RESIDENT_ACCESS' || typeof payload.unitId !== 'string' || typeof payload.clusterId !== 'string' || payload.clusterId !== expectedClusterId) return { isValid: false, isSolvent: false, unitNumber: '', residentName: '', currentBalance: '0.00', reason: 'El código no pertenece a este clúster.' };
@@ -359,6 +368,15 @@ export async function verifyVisitorPass(token: string, expectedClusterId: string
   const rateLimit = await checkScannerRateLimit('visitor-pass');
   if (!rateLimit.success) {
     return { isValid: false, reason: rateLimit.message || 'Límite de solicitudes alcanzado. Espera unos segundos.' };
+  }
+
+  const context = await getCurrentClusterContext('protected');
+  if (!['SECURITY_GUARD', 'LOCAL_ADMIN', 'TENANT_ADMIN', 'SUPERUSER', 'CLUBHOUSE_STAFF'].includes(context.role)) {
+    return { isValid: false, reason: 'Se requiere autorización de vigilancia.' };
+  }
+  const effectiveClusterId = context.role === 'SUPERUSER' ? expectedClusterId : context.clusterId;
+  if (expectedClusterId !== effectiveClusterId) {
+    return { isValid: false, reason: 'Pase inválido o de otro clúster.' };
   }
 
   try {

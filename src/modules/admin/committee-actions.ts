@@ -9,6 +9,7 @@ import {
   type CommitteeRole,
 } from '@/shared/db/schema';
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
+import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
 
 export interface UpdateCommitteeStatusInput {
   committeeRole: CommitteeRole;
@@ -29,6 +30,12 @@ export async function getResidentCommitteeStatus(
   clusterId: string
 ): Promise<{ committeeRole: CommitteeRole; canHostCommunityEvents: boolean }> {
   try {
+    const context = await getCurrentClusterContext('protected');
+    const effectiveClusterId = context.role === 'SUPERUSER' ? clusterId : context.clusterId;
+    const effectiveUserId = ['RESIDENT_OWNER', 'RESIDENT_TENANT'].includes(context.role)
+      ? context.userId
+      : userId;
+
     const [membership] = await db
       .select({
         committeeRole: clusterMemberships.committeeRole,
@@ -37,8 +44,8 @@ export async function getResidentCommitteeStatus(
       .from(clusterMemberships)
       .where(
         and(
-          eq(clusterMemberships.userId, userId),
-          eq(clusterMemberships.clusterId, clusterId)
+          eq(clusterMemberships.userId, effectiveUserId),
+          eq(clusterMemberships.clusterId, effectiveClusterId)
         )
       )
       .limit(1);
@@ -73,10 +80,39 @@ export async function updateResidentCommitteeStatusAction(
       return { success: false, error: 'Identificadores de usuario o clúster no proporcionados.' };
     }
 
-    if (context.role === 'LOCAL_ADMIN' && context.clusterId !== clusterId) {
+    if (context.role !== 'SUPERUSER' && context.clusterId !== clusterId) {
       return {
         success: false,
         error: '403 Forbidden: No cuentas con privilegios para administrar este clúster.',
+      };
+    }
+
+    const [residentInCluster] = await db
+      .select({ id: userAssignments.id })
+      .from(userAssignments)
+      .where(
+        and(
+          eq(userAssignments.userId, targetUserId),
+          eq(userAssignments.clusterId, clusterId)
+        )
+      )
+      .limit(1);
+
+    const [existingMembershipCheck] = await db
+      .select({ id: clusterMemberships.id })
+      .from(clusterMemberships)
+      .where(
+        and(
+          eq(clusterMemberships.userId, targetUserId),
+          eq(clusterMemberships.clusterId, clusterId)
+        )
+      )
+      .limit(1);
+
+    if (!residentInCluster && !existingMembershipCheck) {
+      return {
+        success: false,
+        error: 'El usuario especificado no pertenece al clúster activo.',
       };
     }
 

@@ -10,6 +10,7 @@ import {
   developments,
   notifications,
   pushSubscriptions,
+  units,
   userAssignments,
   users,
   type ScopeLevel,
@@ -128,11 +129,30 @@ export async function sendAnnouncementAction(data: SendAnnouncementInput) {
       };
     }
 
-    // Establecer cluster / tenant objetivo
+    // Establecer cluster / tenant objetivo forzando el contexto si no es rol superior
     const effectiveTenantId =
-      data.targetTenantId || context.tenantId || undefined;
-    const effectiveClusterId =
-      data.targetClusterId || context.clusterId || undefined;
+      context.role === 'SUPERUSER'
+        ? data.targetTenantId || context.tenantId || undefined
+        : context.tenantId || undefined;
+    let effectiveClusterId =
+      context.role === 'LOCAL_ADMIN'
+        ? context.clusterId || undefined
+        : data.targetClusterId || context.clusterId || undefined;
+
+    if (context.role === 'TENANT_ADMIN' && effectiveClusterId) {
+      const [clusterScope] = await db
+        .select({ id: clusters.id })
+        .from(clusters)
+        .innerJoin(developments, eq(developments.id, clusters.developmentId))
+        .where(and(eq(clusters.id, effectiveClusterId), eq(developments.tenantId, context.tenantId)))
+        .limit(1);
+      if (!clusterScope) {
+        return {
+          success: false,
+          error: 'No estás autorizado para emitir comunicados a un clúster fuera de tu organización.',
+        };
+      }
+    }
 
     // 2. Determinar destinatarios (User IDs únicos)
     const recipientUserIds = new Set<string>();
@@ -142,6 +162,34 @@ export async function sendAnnouncementAction(data: SendAnnouncementInput) {
         if (!data.targetUserId) {
           return { success: false, error: 'Debe especificar el usuario destinatario.' };
         }
+        if (context.role !== 'SUPERUSER' && effectiveClusterId) {
+          const [assignInCluster] = await db
+            .select({ userId: userAssignments.userId })
+            .from(userAssignments)
+            .where(
+              and(
+                eq(userAssignments.userId, data.targetUserId),
+                eq(userAssignments.clusterId, effectiveClusterId)
+              )
+            )
+            .limit(1);
+          const [memInCluster] = await db
+            .select({ userId: clusterMemberships.userId })
+            .from(clusterMemberships)
+            .where(
+              and(
+                eq(clusterMemberships.userId, data.targetUserId),
+                eq(clusterMemberships.clusterId, effectiveClusterId)
+              )
+            )
+            .limit(1);
+          if (!assignInCluster && !memInCluster) {
+            return {
+              success: false,
+              error: 'El usuario destinatario no pertenece al clúster activo.',
+            };
+          }
+        }
         recipientUserIds.add(data.targetUserId);
         break;
       }
@@ -149,6 +197,24 @@ export async function sendAnnouncementAction(data: SendAnnouncementInput) {
       case 'CLUSTER_DIRECT_UNIT': {
         if (!data.targetUnitId) {
           return { success: false, error: 'Debe especificar la unidad o casa destinataria.' };
+        }
+        if (context.role !== 'SUPERUSER' && effectiveClusterId) {
+          const [scopedUnit] = await db
+            .select({ id: units.id })
+            .from(units)
+            .where(
+              and(
+                eq(units.id, data.targetUnitId),
+                eq(units.clusterId, effectiveClusterId)
+              )
+            )
+            .limit(1);
+          if (!scopedUnit) {
+            return {
+              success: false,
+              error: 'La vivienda destinataria no pertenece al clúster activo.',
+            };
+          }
         }
         const unitUsers = await db
           .select({ userId: userAssignments.userId })

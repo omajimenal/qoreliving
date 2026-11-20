@@ -186,7 +186,36 @@ export async function resetSubordinatePasswordAction(
       return { success: false, error: 'El usuario destino no existe o no fue encontrado.' };
     }
 
-    // 4. Determinar el rol del usuario destino y validar jerarquía estricta
+    // 4. Determinar el rol del usuario destino y validar pertenencia al clúster + jerarquía estricta
+    if (actorRole !== 'SUPERUSER') {
+      const [inMemberships] = await db
+        .select({ id: clusterMemberships.id })
+        .from(clusterMemberships)
+        .where(
+          and(
+            eq(clusterMemberships.userId, targetUserId),
+            eq(clusterMemberships.clusterId, clusterId)
+          )
+        )
+        .limit(1);
+      const [inAssignments] = await db
+        .select({ id: userAssignments.id })
+        .from(userAssignments)
+        .where(
+          and(
+            eq(userAssignments.userId, targetUserId),
+            eq(userAssignments.clusterId, clusterId)
+          )
+        )
+        .limit(1);
+      if (!inMemberships && !inAssignments) {
+        return {
+          success: false,
+          error: '403 Forbidden: El usuario destino no pertenece al clúster especificado.',
+        };
+      }
+    }
+
     const targetRole = await resolveUserRoleInCluster(targetUserId, clusterId, actorRole);
     const effectiveActorCluster = actorRole === 'SUPERUSER' ? clusterId : clusterId;
     const isAllowed = canResetUserPassword(
@@ -335,7 +364,36 @@ export async function toggleUserStatusAction(
       return { success: false, error: 'El usuario destino no existe o no fue encontrado.' };
     }
 
-    // 4. Validar jerarquía estricta
+    // 4. Validar pertenencia al clúster + jerarquía estricta
+    if (actorRole !== 'SUPERUSER') {
+      const [inMemberships] = await db
+        .select({ id: clusterMemberships.id })
+        .from(clusterMemberships)
+        .where(
+          and(
+            eq(clusterMemberships.userId, targetUserId),
+            eq(clusterMemberships.clusterId, clusterId)
+          )
+        )
+        .limit(1);
+      const [inAssignments] = await db
+        .select({ id: userAssignments.id })
+        .from(userAssignments)
+        .where(
+          and(
+            eq(userAssignments.userId, targetUserId),
+            eq(userAssignments.clusterId, clusterId)
+          )
+        )
+        .limit(1);
+      if (!inMemberships && !inAssignments) {
+        return {
+          success: false,
+          error: '403 Forbidden: El usuario destino no pertenece al clúster especificado.',
+        };
+      }
+    }
+
     const targetRole = await resolveUserRoleInCluster(targetUserId, clusterId, actorRole);
     const effectiveActorCluster = actorRole === 'SUPERUSER' ? clusterId : clusterId;
     const isAllowed = canManageUserLifecycle(
