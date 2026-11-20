@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, or } from 'drizzle-orm';
 import { db, pool } from './client';
 import {
   clusters,
@@ -43,10 +43,14 @@ async function testAuthDb() {
     );
 
     // Asegurar existencia de Tenant y Clúster de referencia para las asignaciones
+    const REFERENCE_TENANT_ID = '10000000-0000-4000-8000-000000000001';
+    const REFERENCE_DEV_ID = '10000000-0000-4000-8000-000000000002';
+    const REFERENCE_CLUSTER_ID = '10000000-0000-4000-8000-000000000003';
+
     let [tenant] = await db
       .select()
       .from(tenants)
-      .where(eq(tenants.tradeName, 'SADASI'))
+      .where(or(eq(tenants.id, REFERENCE_TENANT_ID), eq(tenants.tradeName, 'SADASI')))
       .limit(1);
 
     if (!tenant) {
@@ -54,20 +58,28 @@ async function testAuthDb() {
       const [newT] = await db
         .insert(tenants)
         .values({
-          id: '10000000-0000-4000-8000-000000000001',
+          id: REFERENCE_TENANT_ID,
           tradeName: 'SADASI',
           legalName: 'SADASI S.A. de C.V.',
           taxId: 'SAD850101XYZ',
           isActive: true,
         })
+        .onConflictDoNothing()
         .returning();
-      tenant = newT;
+      tenant =
+        newT ??
+        (await db.select().from(tenants).where(eq(tenants.id, REFERENCE_TENANT_ID)).limit(1))[0];
     }
 
     let [development] = await db
       .select()
       .from(developments)
-      .where(eq(developments.name, 'Los Héroes Tecámac'))
+      .where(
+        or(
+          eq(developments.id, REFERENCE_DEV_ID),
+          eq(developments.name, 'Los Héroes Tecámac')
+        )
+      )
       .limit(1);
 
     if (!development) {
@@ -75,20 +87,28 @@ async function testAuthDb() {
       const [newD] = await db
         .insert(developments)
         .values({
-          id: '10000000-0000-4000-8000-000000000002',
+          id: REFERENCE_DEV_ID,
           tenantId: tenant.id,
           name: 'Los Héroes Tecámac',
           locationCity: 'Tecámac',
           locationState: 'Estado de México',
         })
+        .onConflictDoNothing()
         .returning();
-      development = newD;
+      development =
+        newD ??
+        (await db.select().from(developments).where(eq(developments.id, REFERENCE_DEV_ID)).limit(1))[0];
     }
 
     let [cluster] = await db
       .select()
       .from(clusters)
-      .where(eq(clusters.name, 'Senderos Mz 18 Lt 1'))
+      .where(
+        or(
+          eq(clusters.id, REFERENCE_CLUSTER_ID),
+          eq(clusters.name, 'Senderos Mz 18 Lt 1')
+        )
+      )
       .limit(1);
 
     if (!cluster) {
@@ -96,13 +116,16 @@ async function testAuthDb() {
       const [newC] = await db
         .insert(clusters)
         .values({
-          id: '10000000-0000-4000-8000-000000000003',
+          id: REFERENCE_CLUSTER_ID,
           developmentId: development.id,
           name: 'Senderos Mz 18 Lt 1',
           maintenanceFee: '850.00',
         })
+        .onConflictDoNothing()
         .returning();
-      cluster = newC;
+      cluster =
+        newC ??
+        (await db.select().from(clusters).where(eq(clusters.id, REFERENCE_CLUSTER_ID)).limit(1))[0];
     }
 
     // c) Verificar y conciliar cuenta LOCAL_ADMIN: admin.senderos@qoreliving.com
