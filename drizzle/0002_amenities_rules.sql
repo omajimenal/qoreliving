@@ -1,10 +1,17 @@
-ALTER TYPE booking_status ADD VALUE IF NOT EXISTS 'PENDING_APPROVAL';
-ALTER TYPE booking_status ADD VALUE IF NOT EXISTS 'REJECTED';
+ALTER TYPE booking_status ADD VALUE IF NOT EXISTS 'PENDING_APPROVAL';--> statement-breakpoint
+ALTER TYPE booking_status ADD VALUE IF NOT EXISTS 'REJECTED';--> statement-breakpoint
 
-ALTER TABLE amenities RENAME COLUMN schedule_rules TO rules_config;
-ALTER TABLE amenities ADD COLUMN IF NOT EXISTS description text;
-ALTER TABLE amenities ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true;
-ALTER TABLE amenity_bookings ADD COLUMN IF NOT EXISTS notes text;
+DO $$ BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'amenities' AND column_name = 'schedule_rules'
+  ) THEN
+    ALTER TABLE amenities RENAME COLUMN schedule_rules TO rules_config;
+  END IF;
+END $$;--> statement-breakpoint
+ALTER TABLE amenities ADD COLUMN IF NOT EXISTS description text;--> statement-breakpoint
+ALTER TABLE amenities ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true;--> statement-breakpoint
+ALTER TABLE amenity_bookings ADD COLUMN IF NOT EXISTS notes text;--> statement-breakpoint
 
 UPDATE amenities
 SET rules_config = jsonb_strip_nulls(jsonb_build_object(
@@ -22,7 +29,7 @@ SET rules_config = jsonb_strip_nulls(jsonb_build_object(
   'close_time', rules_config->'close_time',
   'description', NULL
 ))
-WHERE rules_config ? 'booking_mode';
+WHERE rules_config ? 'booking_mode';--> statement-breakpoint
 
-CREATE INDEX IF NOT EXISTS amenity_bookings_active_lookup_idx ON amenity_bookings (amenity_id, booking_date, status);
+CREATE INDEX IF NOT EXISTS amenity_bookings_active_lookup_idx ON amenity_bookings (amenity_id, booking_date, status);--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS amenities_active_idx ON amenities (cluster_id, is_active);
