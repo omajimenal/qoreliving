@@ -27,7 +27,8 @@ export function renderPaymentReceiptEmail({
 }: PaymentReceiptEmailProps): { subject: string; html: string; text: string } {
   const safeAppUrl = (appUrl || getAppUrl()).replace(/qoreliving\.com/gi, 'qoreliving.xyz');
   const subject = `Comprobante de Pago Aplicado - Folio ${receiptFolio} - ${unitAddress}`;
-  const receiptUrl = `${safeAppUrl}/recibos/${receiptFolio}`;
+  const hashQuery = verificationHash ? `?h=${encodeURIComponent(verificationHash)}` : '';
+  const receiptUrl = `${safeAppUrl}/recibos/${encodeURIComponent(receiptFolio)}${hashQuery}`;
 
   const numAmount = typeof amount === 'number' ? amount : parseFloat(String(amount).replace(/[^0-9.-]+/g, '')) || 0;
   const formattedAmount = numAmount.toLocaleString('es-MX', {

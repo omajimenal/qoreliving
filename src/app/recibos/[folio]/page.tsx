@@ -35,7 +35,9 @@ export default async function ReciboFolioPage({
 
   // 1. Obtener la sesión del usuario si está autenticado
   const cookieStore = await cookies();
-  const sessionToken = cookieStore.get('qoreliving_session')?.value;
+  const sessionToken =
+    cookieStore.get('qoreliving_session')?.value ||
+    cookieStore.get('qore_session')?.value;
   let authContext: {
     userId: string;
     unitId?: string;
@@ -83,8 +85,30 @@ export default async function ReciboFolioPage({
       .limit(1);
 
     if (row) {
-      // 2. HARDENING RBAC Y PREVENCIÓN DE IDOR:
-      if (authContext) {
+      const cleanHashParam = hashParam?.trim();
+      const hasValidHash =
+        Boolean(cleanHashParam) &&
+        cleanHashParam === row.receipt.verificationHash;
+
+      // 2. HARDENING RBAC Y PREVENCIÓN DE IDOR / EXPOSICIÓN PÚBLICA (B-08 / H-07):
+      // Sin sesión válida autorizada ni hash de verificación (?h=) correcto, mostrar vista genérica sin datos personales ni financieros
+      if (!authContext && !hasValidHash) {
+        return (
+          <main className="flex min-h-screen items-center justify-center bg-slate-900 p-4 text-white">
+            <div className="max-w-md rounded-3xl border border-slate-800 bg-slate-950/70 p-8 text-center shadow-xl">
+              <p className="text-xs font-semibold uppercase tracking-widest text-amber-400">
+                Verificación Requerida
+              </p>
+              <h1 className="mt-2 text-2xl font-bold">Comprobante Protegido</h1>
+              <p className="mt-3 text-sm text-slate-400">
+                Para visualizar los datos de este comprobante necesitas iniciar sesión con una cuenta autorizada o escanear el código QR oficial con su sello criptográfico de verificación.
+              </p>
+            </div>
+          </main>
+        );
+      }
+
+      if (authContext && !hasValidHash) {
         // Residente: Únicamente puede consultar recibos de su propia vivienda
         if (['RESIDENT_OWNER', 'RESIDENT_TENANT'].includes(authContext.role)) {
           if (!authContext.unitId || row.unit.id !== authContext.unitId) {
@@ -273,9 +297,9 @@ export default async function ReciboFolioPage({
     console.warn('Advertencia DB al consultar recibo por folio:', error);
   }
 
-  // Fallback demo únicamente en desarrollo o cuando dev fallback está permitido
+  // Fallback demo únicamente cuando dev fallback está explícitamente habilitado
   if (!receiptData && (folio.startsWith('REC-') || folio.startsWith('rec-'))) {
-    if (isDevFallbackAllowed() || !authContext || authContext.role !== 'RESIDENT_OWNER') {
+    if (isDevFallbackAllowed()) {
       receiptData = {
         receiptFolio: folio.toUpperCase(),
         amountPaid: '850.00',

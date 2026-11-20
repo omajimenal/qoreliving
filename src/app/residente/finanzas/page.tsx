@@ -316,7 +316,7 @@ export default async function ResidentFinancePage() {
 
                       <a
                         className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-700 active:scale-95 transition"
-                        href={`/recibos/${receipt.receiptFolio}`}
+                        href={`/recibos/${encodeURIComponent(receipt.receiptFolio)}?h=${encodeURIComponent(receipt.verificationHash)}`}
                         target="_blank"
                         rel="noreferrer"
                       >

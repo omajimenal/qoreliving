@@ -46,10 +46,13 @@ export type ReceiptData = {
 export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
   const [copied, setCopied] = useState(false);
 
+  const hashSuffix = receipt.verificationHash
+    ? `?h=${encodeURIComponent(receipt.verificationHash)}`
+    : '';
   const receiptUrl =
     typeof window !== 'undefined'
-      ? window.location.href
-      : `https://app.qoreliving.xyz/recibos/${receipt.receiptFolio}`;
+      ? `${window.location.origin}/recibos/${encodeURIComponent(receipt.receiptFolio)}${hashSuffix}`
+      : `https://app.qoreliving.xyz/recibos/${encodeURIComponent(receipt.receiptFolio)}${hashSuffix}`;
 
   const copyLink = () => {
     if (typeof window !== 'undefined') {
