@@ -106,9 +106,11 @@ export async function getBookingsWithStatusForAmenity(amenityId: string): Promis
         unitId: amenityBookings.unitId,
       })
       .from(amenityBookings)
+      .innerJoin(amenities, eq(amenities.id, amenityBookings.amenityId))
       .where(
         and(
           eq(amenityBookings.amenityId, amenityId),
+          eq(amenities.clusterId, context.clusterId),
           inArray(amenityBookings.status, ['CONFIRMED', 'PENDING_APPROVAL', 'PENDING'])
         )
       );
@@ -719,20 +721,36 @@ export async function getConfirmedClusterBookings(clusterId: string, allowDevFal
 
 export async function reviewBooking(bookingId: string, decision: 'APPROVE' | 'REJECT'): Promise<AmenityActionResult> {
   try {
+    const context = await requireFinanceAdminContext();
     const newStatus = decision === 'APPROVE' ? 'CONFIRMED' : 'REJECTED';
 
-    // Actualizar en memoria
-    inMemoryBookings = inMemoryBookings.map((b) => (b.id === bookingId ? { ...b, status: newStatus } : b));
+    // Verificar pertenencia de la reservación al clúster de la sesión activa
+    const [scopedBooking] = await db
+      .select({ id: amenityBookings.id })
+      .from(amenityBookings)
+      .innerJoin(amenities, eq(amenities.id, amenityBookings.amenityId))
+      .where(
+        and(
+          eq(amenityBookings.id, bookingId),
+          context.role === 'SUPERUSER' ? sql`true` : eq(amenities.clusterId, context.clusterId)
+        )
+      )
+      .limit(1);
 
-    // Actualizar en base de datos si existe
-    try {
-      await db
-        .update(amenityBookings)
-        .set({ status: newStatus })
-        .where(eq(amenityBookings.id, bookingId));
-    } catch (dbErr) {
-      console.warn('Advertencia DB al revisar reservación (guardado en memoria):', dbErr);
+    if (!scopedBooking) {
+      return {
+        ok: false,
+        message: 'Reservación no encontrada o no pertenece al clúster de tu sesión.',
+      };
     }
+
+    await db
+      .update(amenityBookings)
+      .set({ status: newStatus })
+      .where(eq(amenityBookings.id, scopedBooking.id));
+
+    // Actualizar en memoria si aplica
+    inMemoryBookings = inMemoryBookings.map((b) => (b.id === bookingId ? { ...b, status: newStatus } : b));
 
     revalidatePath('/admin/amenidades');
     revalidatePath('/residente/amenidades');
@@ -756,7 +774,24 @@ export async function checkUnitAmenityEligibilityAction(
   amenityId: string,
   targetDate?: string
 ): Promise<AmenityEligibilityResult> {
-  await requireFinanceAdminContext(true);
+  const context = await requireFinanceAdminContext(true);
+  if (context.role !== 'SUPERUSER') {
+    const [scoped] = await db
+      .select({ id: units.id })
+      .from(units)
+      .innerJoin(amenities, eq(amenities.clusterId, units.clusterId))
+      .where(
+        and(
+          eq(units.id, unitId),
+          eq(amenities.id, amenityId),
+          eq(units.clusterId, context.clusterId)
+        )
+      )
+      .limit(1);
+    if (!scoped) {
+      throw new Error('La vivienda o la amenidad no pertenecen a tu clúster activo.');
+    }
+  }
   return checkAmenityBookingEligibility(unitId, amenityId, targetDate, {
     enforceWindowForAdmin: false,
   });
@@ -783,6 +818,24 @@ export async function createAdminBooking(formData: FormData): Promise<AmenityAct
 
     if (endTime <= startTime) {
       return { ok: false, message: 'La hora de fin debe ser posterior a la hora de inicio.' };
+    }
+
+    if (context.role !== 'SUPERUSER') {
+      const [scopedTarget] = await db
+        .select({ unitId: units.id })
+        .from(units)
+        .innerJoin(amenities, eq(amenities.clusterId, units.clusterId))
+        .where(
+          and(
+            eq(units.id, unitId),
+            eq(amenities.id, amenityId),
+            eq(units.clusterId, context.clusterId)
+          )
+        )
+        .limit(1);
+      if (!scopedTarget) {
+        return { ok: false, message: 'La vivienda o la amenidad no pertenecen a tu clúster activo.' };
+      }
     }
 
     // Validar elegibilidad equitativa de la vivienda (solvencia, enfriamiento 3m, límite anual 3, fin de semana)
@@ -1185,6 +1238,35 @@ export async function recordAmenityCheckIn(input: {
 
     if (!unitRow) {
       return { ok: false, message: 'Vivienda no encontrada en este clúster.' };
+    }
+
+    if (input.bookingId) {
+      const [scopedBooking] = await db
+        .select({ id: amenityBookings.id })
+        .from(amenityBookings)
+        .innerJoin(amenities, eq(amenities.id, amenityBookings.amenityId))
+        .where(
+          and(
+            eq(amenityBookings.id, input.bookingId),
+            eq(amenityBookings.unitId, unitRow.unit.id),
+            eq(amenities.clusterId, context.clusterId)
+          )
+        )
+        .limit(1);
+      if (!scopedBooking) {
+        return { ok: false, message: 'La reservación no pertenece a esta vivienda o clúster.' };
+      }
+    }
+
+    if (input.amenityId) {
+      const [scopedAmenity] = await db
+        .select({ id: amenities.id })
+        .from(amenities)
+        .where(and(eq(amenities.id, input.amenityId), eq(amenities.clusterId, context.clusterId)))
+        .limit(1);
+      if (!scopedAmenity) {
+        return { ok: false, message: 'La amenidad no pertenece a este clúster.' };
+      }
     }
 
     const residentName = unitRow.resident
