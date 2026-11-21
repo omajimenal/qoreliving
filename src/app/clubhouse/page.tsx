@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ArrowUpRight, CalendarDays, CheckCircle2, Clock, QrCode, Sparkles, Users } from 'lucide-react';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
-import { amenityBookings, amenities } from '@/shared/db/schema';
+import { amenityBookings, amenities, units, userAssignments, users } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
+import { hasCapability } from '@/shared/lib/authorization';
+import { getClusterTodayStr } from '@/shared/lib/timezone';
 import { AppShell } from '@/shared/components/AppShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -21,19 +23,35 @@ export default async function ClubhouseHubPage() {
     redirect('/login?error=forbidden');
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getClusterTodayStr();
   let events: Array<{
     booking: { id: string; startTime: string; endTime: string };
     amenity: { name: string };
+    unit?: { unitNumber: string } | null;
+    user?: { firstName: string; lastName: string } | null;
   }> = [];
   let amenityMetric = [{ count: 3 }];
 
   try {
     const results = await Promise.all([
       db
-        .select({ booking: amenityBookings, amenity: amenities })
+        .select({
+          booking: amenityBookings,
+          amenity: amenities,
+          unit: units,
+          user: users,
+        })
         .from(amenityBookings)
         .innerJoin(amenities, eq(amenities.id, amenityBookings.amenityId))
+        .leftJoin(units, eq(units.id, amenityBookings.unitId))
+        .leftJoin(
+          userAssignments,
+          and(
+            eq(userAssignments.unitId, units.id),
+            inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT'])
+          )
+        )
+        .leftJoin(users, eq(users.id, userAssignments.userId))
         .where(
           and(
             eq(amenities.clusterId, context.clusterId),
@@ -59,6 +77,7 @@ export default async function ClubhouseHubPage() {
   }
 
   const totalActiveAmenities = Number(amenityMetric[0]?.count ?? 0);
+  const canManageFinance = hasCapability(context.role, 'finance.manage');
 
   return (
     <AppShell context={context}>
@@ -154,26 +173,50 @@ export default async function ClubhouseHubPage() {
           </Link>
 
           {/* 4. Acceso a Solvencia y Finanzas */}
-          <Link
-            href="/admin/finanzas"
-            className="group rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[110px] hover:border-emerald-500/50 hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
-            title="Ver solvencia y finanzas del clúster"
-          >
-            <div className="flex items-center justify-between">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700 transition-transform group-hover:scale-105">
-                <CheckCircle2 size={18} />
-              </span>
-              <ArrowUpRight size={14} className="text-slate-300 group-hover:text-amber-600 transition-colors" />
+          {canManageFinance ? (
+            <Link
+              href="/admin/finanzas"
+              className="group rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[110px] hover:border-emerald-500/50 hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
+              title="Ver solvencia y finanzas del clúster"
+            >
+              <div className="flex items-center justify-between">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700 transition-transform group-hover:scale-105">
+                  <CheckCircle2 size={18} />
+                </span>
+                <ArrowUpRight size={14} className="text-slate-300 group-hover:text-amber-600 transition-colors" />
+              </div>
+              <div className="mt-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-amber-700 transition-colors">
+                  Finanzas
+                </p>
+                <p className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
+                  Panel Financiero
+                </p>
+              </div>
+            </Link>
+          ) : (
+            <div
+              className="rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[110px]"
+              title="Verificación de solvencia automática"
+            >
+              <div className="flex items-center justify-between">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                  <CheckCircle2 size={18} />
+                </span>
+                <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700 text-[10px] font-bold">
+                  Activa
+                </Badge>
+              </div>
+              <div className="mt-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Solvencia
+                </p>
+                <p className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
+                  Filtro Automático
+                </p>
+              </div>
             </div>
-            <div className="mt-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-amber-700 transition-colors">
-                Solvencia
-              </p>
-              <p className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
-                Verificación Activa
-              </p>
-            </div>
-          </Link>
+          )}
         </div>
 
         {/* AGENDA DEL DÍA (SI EXISTEN EVENTOS HOY) */}
@@ -189,12 +232,18 @@ export default async function ClubhouseHubPage() {
               </Badge>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {events.map(({ booking, amenity }) => (
+              {events.map(({ booking, amenity, unit, user }) => (
                 <div
                   key={booking.id}
                   className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3 text-xs flex items-center justify-between"
                 >
-                  <span className="font-bold text-slate-800">{amenity.name}</span>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="font-bold text-slate-800">{amenity.name}</span>
+                    <span className="text-[11px] text-slate-500">
+                      {unit ? `Unidad ${unit.unitNumber}` : 'Sin unidad'}
+                      {user ? ` · ${user.firstName} ${user.lastName}` : ''}
+                    </span>
+                  </div>
                   <span className="font-semibold text-slate-500 inline-flex items-center gap-1">
                     <Clock size={13} className="text-blue-600" />
                     {booking.startTime} – {booking.endTime}

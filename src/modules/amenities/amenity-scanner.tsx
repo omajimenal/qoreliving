@@ -336,7 +336,11 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
                         : 'border-rose-200 bg-rose-50 text-rose-700'
                     )}
                   >
-                    {result.isSolvent ? '✓ Al corriente' : `Adeudo $${Number(result.currentBalance).toFixed(2)}`}
+                    {result.isSolvent
+                      ? '✓ Al corriente'
+                      : result.currentBalance && Number(result.currentBalance) > 0
+                      ? `Adeudo $${Number(result.currentBalance).toFixed(2)}`
+                      : '✗ Adeudo pendiente'}
                   </Badge>
 
                   <Badge
