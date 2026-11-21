@@ -1,0 +1,87 @@
+name: CI Verification
+
+on:
+  workflow_call:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches-ignore:
+      - main
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: qoreadmin
+          POSTGRES_PASSWORD: qoresecret
+          POSTGRES_DB: qoreliving_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://qoreadmin:qoresecret@localhost:5432/qoreliving_db
+      STORAGE_DRIVER: local
+      UPLOAD_DIR: ./uploads
+      SESSION_SECRET: validation-only-32-byte-secret-key-2026
+      TZ: America/Mexico_City
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Push Schema to Postgres
+        run: npx drizzle-kit push
+
+      - name: Seed Validation Database
+        run: npx tsx tests/validation/seed-validation.ts
+
+      - name: Type check (tsc --noEmit)
+        run: npx tsc --noEmit
+
+      - name: Run Backend Regression & Isolation Suites
+        run: |
+          npx tsx tests/validation/test_timezone_regression.ts
+          npx tsx tests/validation/test_b07_rbac.ts
+          npx tsx tests/validation/test_push_banner_suite.ts
+          npx tsx tests/validation/test_images_unoptimized.ts
+          npx tsx tests/validation/test_b13_suite.ts
+          npx tsx tests/validation/test_actions_isolation_server.ts
+          npx tsx tests/validation/run-backend-validation.ts
+
+      - name: Build Next.js
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+
+      - name: Start Next.js Server & Run 38 Screens E2E Validation
+        run: |
+          npm start -- -p 3099 &
+          SERVER_PID=$!
+          echo "Waiting for Next.js to be ready on port 3099..."
+          for i in {1..30}; do
+            if curl -s -o /dev/null http://127.0.0.1:3099/login; then
+              echo "Server ready after $i seconds."
+              break
+            fi
+            sleep 1
+          done
+          BASE_URL=http://127.0.0.1:3099 CHROME_PATH=/usr/bin/google-chrome npx tsx tests/validation/run-frontend-e2e-validation.ts
+          kill $SERVER_PID || true
