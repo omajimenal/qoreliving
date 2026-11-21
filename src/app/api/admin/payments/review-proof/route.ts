@@ -12,6 +12,7 @@ import {
 } from '@/shared/db/schema';
 import { processPaymentInDb } from '@/modules/finance/billing-service';
 import { getApiSessionContext } from '@/server/services/session.service';
+import { getClusterTodayStr } from '@/shared/lib/timezone';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -220,7 +221,7 @@ export async function POST(request: NextRequest) {
 
       // Restaurar o mantener la factura en PENDING u OVERDUE si no estaba pagada
       if (row.invoice.status !== 'PAID') {
-        const today = new Date().toISOString().slice(0, 10);
+        const today = getClusterTodayStr();
         const restoredStatus = row.invoice.dueDate < today ? 'OVERDUE' : 'PENDING';
         await tx
           .update(maintenanceInvoices)

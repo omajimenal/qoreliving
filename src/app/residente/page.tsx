@@ -14,6 +14,7 @@ import {
   units,
 } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
+import { getClusterTodayStr } from '@/shared/lib/timezone';
 import { ensureCurrentMonthInvoiceForUnit } from '@/modules/finance/billing-service';
 import { generateResidentDynamicQR } from '@/modules/access-control/qr';
 import { QuickAccessHero } from '@/modules/residents/portal/quick-access-hero';
@@ -25,7 +26,7 @@ export const dynamic = 'force-dynamic';
 export default async function ResidentHomePage() {
   const context = await getCurrentClusterContext('resident');
   const { featureFlags } = context;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getClusterTodayStr();
 
   let clusterRow: Array<{ cluster: { id: string; name: string }; development: { locationCity: string } }> = [
     {
