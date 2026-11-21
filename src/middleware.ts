@@ -134,7 +134,17 @@ export async function middleware(req: NextRequest) {
     if (err instanceof Error && err.message.startsWith('FATAL:')) {
       throw err;
     }
-    // Si el token es inválido o expiró, permitir que el layout o page maneje la redirección
+    // Si el token es inválido, expiró o fue firmado con un secreto anterior,
+    // limpiar las cookies de sesión y redirigir a /login sin bucle de redirecciones.
+    const response =
+      pathname === '/login'
+        ? NextResponse.next()
+        : NextResponse.redirect(new URL('/login', req.url));
+    response.cookies.delete('qoreliving_session');
+    response.cookies.delete('qore_session');
+    response.cookies.delete('qore_active_cluster_id');
+    response.cookies.delete('qoreliving_active_cluster_id');
+    return response;
   }
 
   return NextResponse.next();
