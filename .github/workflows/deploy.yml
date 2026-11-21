@@ -60,5 +60,5 @@ jobs:
           git pull origin main
           docker compose --env-file .env.production config >/dev/null
           docker compose --env-file .env.production pull web
-          docker compose --env-file .env.production up -d web
+          docker compose --env-file .env.production up -d --no-deps web
           docker image prune -f
