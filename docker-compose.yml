@@ -32,6 +32,7 @@ services:
       - .env.production
     environment:
       DATABASE_URL: "postgresql://qoreadmin:qoresecret@postgres:5432/qoreliving_db?sslmode=disable"
+      SESSION_SECRET: "${SESSION_SECRET:?SESSION_SECRET must be set in .env.production or environment}"
       UPLOAD_DIR: "/app/uploads/receipts"
     volumes:
       - /home/omarj/qoreliving-uploads/receipts:/app/uploads/receipts
