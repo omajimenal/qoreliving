@@ -138,32 +138,82 @@ export async function upsertClusterBillingProfile(data: {
 export async function generateSequentialFolio(
   tx: any,
   clusterId: string,
-  prefix: string
+  prefix: string,
+  overrideYear?: number
 ): Promise<string> {
-  const year = new Date().getUTCFullYear();
+  const year = overrideYear ?? new Date().getUTCFullYear();
   let cleanPrefix = prefix.trim().toUpperCase();
   if (!cleanPrefix.endsWith('-')) cleanPrefix += '-';
   const fullPrefix = `${cleanPrefix}${year}-`;
 
-  const [countRow] = await tx
-    .select({ count: sql<number>`count(*)::int` })
-    .from(paymentReceipts)
-    .where(sql`${paymentReceipts.receiptFolio} like ${`${fullPrefix}%`}`);
+  // Bloqueo transaccional por clúster y año para garantizar atomicidad y secuencialidad estricta (B-13).
+  // Se libera automáticamente al hacer COMMIT o ROLLBACK de la transacción actual.
+  const lockKey = `qoreliving:folio:${clusterId}:${year}`;
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
 
-  let nextSequence = Number(countRow?.count ?? 0) + 1;
+  // Extraer el MÁXIMO numérico entre payment_receipts y financial_audit_logs para este prefijo exacto.
+  // Requisito estricto: usar patrón [0-9]+$ (NO \d para evitar colapso en template strings JS).
+  const pattern = '[0-9]+$';
+  const likePattern = `${fullPrefix}%`;
+
+  const maxResult = await tx.execute(sql`
+    SELECT GREATEST(
+      COALESCE((
+        SELECT MAX(
+          CASE 
+            WHEN ${paymentReceipts.receiptFolio} ~ ${pattern} 
+            THEN SUBSTRING(${paymentReceipts.receiptFolio} FROM ${pattern})::int
+            ELSE 0
+          END
+        )
+        FROM ${paymentReceipts}
+        WHERE ${paymentReceipts.receiptFolio} LIKE ${likePattern}
+      ), 0),
+      COALESCE((
+        SELECT MAX(
+          CASE 
+            WHEN ${financialAuditLogs.receiptFolio} ~ ${pattern} 
+            THEN SUBSTRING(${financialAuditLogs.receiptFolio} FROM ${pattern})::int
+            ELSE 0
+          END
+        )
+        FROM ${financialAuditLogs}
+        WHERE ${financialAuditLogs.receiptFolio} LIKE ${likePattern}
+      ), 0)
+    )::int AS max_seq
+  `);
+
+  const maxRow = (maxResult as any).rows?.[0] || (maxResult as any)[0];
+  let nextSequence = Number(maxRow?.max_seq ?? 0) + 1;
   let candidateFolio = `${fullPrefix}${String(nextSequence).padStart(6, '0')}`;
 
-  // Comprobar colisión por si hay folios previos
+  // Comprobar colisión por si existieran folios previos en cualquiera de las dos tablas
   while (true) {
-    const [existing] = await tx
+    const [existingInReceipts] = await tx
       .select({ id: paymentReceipts.id })
       .from(paymentReceipts)
       .where(eq(paymentReceipts.receiptFolio, candidateFolio))
       .limit(1);
 
-    if (!existing) break;
-    nextSequence += 1;
-    candidateFolio = `${fullPrefix}${String(nextSequence).padStart(6, '0')}`;
+    if (existingInReceipts) {
+      nextSequence += 1;
+      candidateFolio = `${fullPrefix}${String(nextSequence).padStart(6, '0')}`;
+      continue;
+    }
+
+    const [existingInAudit] = await tx
+      .select({ id: financialAuditLogs.id })
+      .from(financialAuditLogs)
+      .where(eq(financialAuditLogs.receiptFolio, candidateFolio))
+      .limit(1);
+
+    if (existingInAudit) {
+      nextSequence += 1;
+      candidateFolio = `${fullPrefix}${String(nextSequence).padStart(6, '0')}`;
+      continue;
+    }
+
+    break;
   }
 
   return candidateFolio;
