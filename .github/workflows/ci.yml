@@ -36,10 +36,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        # actions/checkout@v4.1.1 pinned by commit SHA
+        uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        # actions/setup-node@v4.0.2 pinned by commit SHA
+        uses: actions/setup-node@60edb5dd545a775178f525247059d6428449c466
         with:
           node-version: 20
           cache: 'npm'
@@ -60,6 +62,8 @@ jobs:
         run: |
           npx tsx tests/validation/test_timezone_regression.ts
           npx tsx tests/validation/test_b07_rbac.ts
+          npx tsx tests/validation/test_b07_server_actions.ts
+          npx tsx tests/validation/test_storage_suite.ts
           npx tsx tests/validation/test_push_banner_suite.ts
           npx tsx tests/validation/test_images_unoptimized.ts
           npx tsx tests/validation/test_b13_suite.ts

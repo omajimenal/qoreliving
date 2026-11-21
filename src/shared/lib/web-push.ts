@@ -3,8 +3,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
 import { pushSubscriptions } from '@/shared/db/schema';
 
-const VAPID_SUBJECT =
-  process.env.VAPID_SUBJECT?.trim() || 'mailto:contacto@notificaciones.qoreliving.xyz';
+const VAPID_SUBJECT = process.env.VAPID_SUBJECT?.trim() || '';
 const VAPID_PUBLIC_KEY =
   process.env.VAPID_PUBLIC_KEY?.trim() ||
   process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() ||
@@ -13,7 +12,7 @@ const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY?.trim() || '';
 
 let vapidInitialized = false;
 
-if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
+if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY && VAPID_SUBJECT) {
   try {
     webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
     vapidInitialized = true;
@@ -22,7 +21,7 @@ if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
   }
 } else {
   console.warn(
-    '[web-push] Web Push deshabilitado: VAPID_PUBLIC_KEY o VAPID_PRIVATE_KEY no están configuradas.'
+    '[web-push] Web Push deshabilitado: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY o VAPID_SUBJECT (obligatorio) no están configuradas.'
   );
 }
 

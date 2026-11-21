@@ -95,9 +95,9 @@ export async function GET(
             .limit(1);
 
           if (proofRecord) {
-            authorized = proofRecord.tenantId === session.tenantId && allowedClusterIds.has(proofRecord.clusterId);
+            authorized = proofRecord.clusterId === session.clusterId;
           } else {
-            authorized = session.tenantId === pathTenantId;
+            authorized = false;
           }
         }
       } else if (RESIDENT_ROLES.has(session.role)) {

@@ -15,6 +15,42 @@ const ALLOWED_MIME_TYPES = new Set([
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
+function validateMagicBytes(buffer: Buffer, mimeType: string): boolean {
+  if (buffer.length < 4) return false;
+  if (mimeType === 'image/jpeg') {
+    return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+  if (mimeType === 'image/png') {
+    return (
+      buffer.length >= 8 &&
+      buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47 &&
+      buffer[4] === 0x0d &&
+      buffer[5] === 0x0a &&
+      buffer[6] === 0x1a &&
+      buffer[7] === 0x0a
+    );
+  }
+  if (mimeType === 'application/pdf') {
+    return (
+      buffer[0] === 0x25 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x44 &&
+      buffer[3] === 0x46 // %PDF
+    );
+  }
+  if (mimeType === 'image/webp') {
+    return (
+      buffer.length >= 12 &&
+      buffer.toString('ascii', 0, 4) === 'RIFF' &&
+      buffer.toString('ascii', 8, 12) === 'WEBP'
+    );
+  }
+  return false;
+}
+
 export async function POST(req: NextRequest) {
   try {
     // 1. Verificación de sesión autenticada
@@ -75,9 +111,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 5. Conversión a Buffer y subida mediante la capa de almacenamiento desacoplada
+    // 5. Conversión a Buffer y validación de Magic Bytes
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+
+    if (!validateMagicBytes(buffer, file.type)) {
+      return NextResponse.json(
+        { error: 'Contenido del archivo no coincide con el tipo MIME declarado (magic bytes inválidos).' },
+        { status: 400 }
+      );
+    }
 
     const folder: StorageFolder = ['tickets', 'receipts', 'parcels', 'amenities', 'expenses'].includes(folderInput)
       ? folderInput
