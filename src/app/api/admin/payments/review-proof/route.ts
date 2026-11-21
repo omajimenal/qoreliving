@@ -13,6 +13,7 @@ import {
 import { processPaymentInDb } from '@/modules/finance/billing-service';
 import { getApiSessionContext } from '@/server/services/session.service';
 import { getClusterTodayStr } from '@/shared/lib/timezone';
+import { sendPushToUser } from '@/shared/lib/web-push';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -233,8 +234,20 @@ export async function POST(request: NextRequest) {
         status: 'REJECTED' as const,
         receiptFolio: undefined,
         unitId: row.unit.id,
+        uploadedBy: row.proof.uploadedBy,
+        rejectionReason: reasonText,
       };
     });
+
+    if (result.status === 'REJECTED' && result.uploadedBy) {
+      void sendPushToUser(result.uploadedBy, {
+        title: 'Comprobante rechazado',
+        message: `Tu comprobante fue rechazado: ${result.rejectionReason}. Puedes subir uno nuevo.`,
+        category: 'FINANCE',
+        actionUrl: '/residente/finanzas',
+        tag: `proof-${proofId}`,
+      });
+    }
 
     revalidatePath('/admin/finanzas');
     revalidatePath('/admin/finanzas/conciliaciones');

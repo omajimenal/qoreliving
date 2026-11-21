@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
+  AlertTriangle,
   Camera,
   CheckCircle2,
   CircleDollarSign,
@@ -31,6 +32,7 @@ export interface ResidentInvoiceItem {
   amount: string;
   status: 'PAID' | 'OVERDUE' | 'PENDING' | 'UNDER_REVIEW';
   proofUrl?: string | null;
+  rejectedReason?: string | null;
 }
 
 interface ResidentReceiptConciliatorProps {
@@ -337,6 +339,17 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
           </div>
         </CardHeader>
         <CardContent className="p-5 pt-0">
+          {invoices.some((inv) => inv.rejectedReason && (inv.status === 'PENDING' || inv.status === 'OVERDUE')) && (
+            <div className="mb-4 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50/90 p-4 text-xs text-amber-900 shadow-sm">
+              <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
+              <div>
+                <p className="font-bold text-amber-900">Comprobante rechazado por administración</p>
+                <p className="mt-0.5 text-amber-800">
+                  Uno de tus comprobantes de pago fue rechazado. Revisa el motivo en la lista y puedes subir un nuevo comprobante corregido.
+                </p>
+              </div>
+            </div>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-sm">
               <thead className="border-b border-slate-100 bg-slate-50/75 text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -353,7 +366,15 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
                   const isPayable = invoice.status === 'PENDING' || invoice.status === 'OVERDUE';
                   return (
                     <tr className="hover:bg-slate-50/60" key={invoice.id}>
-                      <td className="p-3 font-medium text-slate-900">{invoice.concept}</td>
+                      <td className="p-3 font-medium text-slate-900">
+                        <div>{invoice.concept}</div>
+                        {invoice.rejectedReason && isPayable && (
+                          <div className="mt-1.5 flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800">
+                            <AlertTriangle size={13} className="shrink-0 text-rose-600" />
+                            <span>Tu comprobante fue rechazado: {invoice.rejectedReason}. Puedes subir uno nuevo</span>
+                          </div>
+                        )}
+                      </td>
                       <td className="p-3 text-xs text-slate-500">{invoice.dueDate}</td>
                       <td className="p-3 font-semibold text-slate-900">${invoice.amount}</td>
                       <td className="p-3">

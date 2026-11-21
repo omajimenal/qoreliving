@@ -75,16 +75,36 @@ export function usePushNotifications() {
       const registration = await navigator.serviceWorker.ready;
       let subscription = await registration.pushManager.getSubscription();
 
-      const vapidPublicKey =
-        process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || DEFAULT_VAPID_PUBLIC_KEY;
+      let vapidPublicKey = '';
+      try {
+        const keyRes = await fetch('/api/push/public-key');
+        if (keyRes.ok) {
+          const keyData = await keyRes.json();
+          vapidPublicKey = keyData.publicKey?.trim() || '';
+        }
+      } catch (err) {
+        console.warn('No fue posible consultar /api/push/public-key en runtime:', err);
+      }
+
+      if (!vapidPublicKey) {
+        vapidPublicKey =
+          process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || DEFAULT_VAPID_PUBLIC_KEY;
+      }
+
       const convertedVapidKey = urlBase64ToUint8Array(vapidPublicKey);
 
-      if (!subscription) {
-        subscription = await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: convertedVapidKey as unknown as BufferSource,
-        });
+      if (subscription) {
+        try {
+          await subscription.unsubscribe();
+        } catch (unsubErr) {
+          console.warn('Error renovando suscripción Push existente:', unsubErr);
+        }
       }
+
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: convertedVapidKey as unknown as BufferSource,
+      });
 
       const json = subscription.toJSON();
       const p256dh = json.keys?.p256dh;

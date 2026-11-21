@@ -1,8 +1,14 @@
 import webpush from 'web-push';
+import { eq, inArray } from 'drizzle-orm';
+import { db } from '@/shared/db/client';
+import { pushSubscriptions } from '@/shared/db/schema';
 
 const VAPID_SUBJECT =
   process.env.VAPID_SUBJECT?.trim() || 'mailto:contacto@notificaciones.qoreliving.xyz';
-const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() || '';
+const VAPID_PUBLIC_KEY =
+  process.env.VAPID_PUBLIC_KEY?.trim() ||
+  process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() ||
+  '';
 const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY?.trim() || '';
 
 let vapidInitialized = false;
@@ -16,7 +22,7 @@ if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
   }
 } else {
   console.warn(
-    '[web-push] Web Push deshabilitado: NEXT_PUBLIC_VAPID_PUBLIC_KEY o VAPID_PRIVATE_KEY no están configuradas.'
+    '[web-push] Web Push deshabilitado: VAPID_PUBLIC_KEY o VAPID_PRIVATE_KEY no están configuradas.'
   );
 }
 
@@ -83,3 +89,70 @@ export async function sendWebPushNotification(
 export function getVapidPublicKey(): string {
   return VAPID_PUBLIC_KEY;
 }
+
+/**
+ * Despacha una notificación push a todos los dispositivos registrados de un usuario.
+ * Limpia automáticamente las suscripciones caducadas (404 / 410) y no arroja excepciones si faltan llaves.
+ */
+export async function sendPushToUser(
+  userId: string,
+  payload: PushNotificationPayload
+): Promise<{ sent: number; failed: number }> {
+  if (!vapidInitialized) {
+    return { sent: 0, failed: 0 };
+  }
+
+  try {
+    const subscriptions = await db
+      .select({
+        id: pushSubscriptions.id,
+        endpoint: pushSubscriptions.endpoint,
+        p256dh: pushSubscriptions.p256dh,
+        auth: pushSubscriptions.auth,
+      })
+      .from(pushSubscriptions)
+      .where(eq(pushSubscriptions.userId, userId));
+
+    if (subscriptions.length === 0) {
+      return { sent: 0, failed: 0 };
+    }
+
+    let sent = 0;
+    let failed = 0;
+    const deadSubscriptionIds: string[] = [];
+
+    await Promise.all(
+      subscriptions.map(async (sub) => {
+        const result = await sendWebPushNotification(
+          {
+            endpoint: sub.endpoint,
+            keys: { p256dh: sub.p256dh, auth: sub.auth },
+          },
+          payload
+        );
+
+        if (result.success) {
+          sent++;
+        } else {
+          failed++;
+          if (result.statusCode === 404 || result.statusCode === 410) {
+            deadSubscriptionIds.push(sub.id);
+          }
+        }
+      })
+    );
+
+    if (deadSubscriptionIds.length > 0) {
+      await db
+        .delete(pushSubscriptions)
+        .where(inArray(pushSubscriptions.id, deadSubscriptionIds))
+        .catch((err) => console.warn('[web-push] Error eliminando suscripciones caducadas:', err));
+    }
+
+    return { sent, failed };
+  } catch (error) {
+    console.warn('[web-push] Error en sendPushToUser:', error);
+    return { sent: 0, failed: 0 };
+  }
+}
+

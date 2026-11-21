@@ -20,6 +20,7 @@ import {
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
 import { getCurrentClusterContext, isInMemoryFallbackAllowed } from '@/shared/lib/cluster-context';
 import { sanitizeClientError } from '@/shared/lib/errors';
+import { sendPushToUser } from '@/shared/lib/web-push';
 import {
   ensureCurrentMonthInvoiceForUnit,
   getClusterBillingProfile,
@@ -1139,6 +1140,25 @@ export async function revertInvoicePaymentAction(input: {
     revalidatePath('/admin/finanzas');
     revalidatePath('/residente');
     revalidatePath('/residente/finanzas');
+
+    // Notificar a los residentes de la vivienda por Push
+    try {
+      const assignees = await db
+        .select({ userId: userAssignments.userId })
+        .from(userAssignments)
+        .where(eq(userAssignments.unitId, scopedInvoice.unitId));
+      for (const a of assignees) {
+        void sendPushToUser(a.userId, {
+          title: 'Pago revertido',
+          message: `El pago de tu cuota fue revertido: ${reversalReason}. Puedes subir un nuevo comprobante.`,
+          category: 'FINANCE',
+          actionUrl: '/residente/finanzas',
+          tag: `reversal-${scopedInvoice.invoiceId}`,
+        });
+      }
+    } catch (pushErr) {
+      console.warn('Advertencia push en reversión:', pushErr);
+    }
 
     return {
       ok: true,

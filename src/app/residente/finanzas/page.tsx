@@ -97,13 +97,14 @@ export default async function ResidentFinancePage() {
           invoiceId: paymentProofs.invoiceId,
           proofFileUrl: paymentProofs.proofFileUrl,
           status: sql<string>`${paymentProofs.status}::text`,
+          adminNotes: paymentProofs.adminNotes,
         })
         .from(paymentProofs)
         .innerJoin(maintenanceInvoices, eq(maintenanceInvoices.id, paymentProofs.invoiceId))
         .where(
           and(
             eq(maintenanceInvoices.unitId, context.unitId),
-            sql`${paymentProofs.status}::text in ('PENDING_REVIEW', 'PRE_CONCILIATED')`
+            sql`${paymentProofs.status}::text in ('PENDING_REVIEW', 'PRE_CONCILIATED', 'REJECTED')`
           )
         )
         .catch((err) => {
@@ -141,7 +142,26 @@ export default async function ResidentFinancePage() {
   const proofByInvoiceId = new Map(activeProofs.map((p) => [p.invoiceId, p]));
   const conciliatorInvoices: ResidentInvoiceItem[] = invoices.map((inv) => {
     const proof = proofByInvoiceId.get(inv.id);
-    const isUnderReview = inv.status !== 'PAID' && Boolean(proof);
+    const isUnderReview =
+      inv.status !== 'PAID' &&
+      (proof?.status === 'PENDING_REVIEW' || proof?.status === 'PRE_CONCILIATED');
+    let rejectedReason: string | null = null;
+    if (proof?.status === 'REJECTED' && inv.status !== 'PAID') {
+      if ((proof as any).adminNotes) {
+        try {
+          const parsed = JSON.parse((proof as any).adminNotes);
+          rejectedReason = parsed.rejectionReason || (proof as any).adminNotes;
+        } catch {
+          rejectedReason = String((proof as any).adminNotes).replace(
+            /^Pago revertido por administración:\s*/,
+            ''
+          );
+        }
+      } else {
+        rejectedReason = 'Verifica el monto o referencia del comprobante.';
+      }
+    }
+
     return {
       id: inv.id,
       concept: inv.concept,
@@ -149,6 +169,7 @@ export default async function ResidentFinancePage() {
       amount: inv.amount,
       status: isUnderReview ? 'UNDER_REVIEW' : inv.status,
       proofUrl: proof?.proofFileUrl ?? null,
+      rejectedReason,
     };
   });
 
