@@ -10,6 +10,7 @@ import {
   developments,
   financialAuditLogs,
   maintenanceInvoices,
+  paymentProofs,
   paymentReceipts,
   units,
   userAssignments,
@@ -22,6 +23,8 @@ import { sanitizeClientError } from '@/shared/lib/errors';
 import {
   ensureCurrentMonthInvoiceForUnit,
   getClusterBillingProfile,
+  getClusterOverdueCutoffDateStr,
+  getMexicoCurrentDateParts,
   processPaymentInDb,
   upsertClusterBillingProfile,
 } from '@/modules/finance/billing-service';
@@ -908,6 +911,7 @@ export async function payInvoiceAction(
 export async function revertInvoicePaymentAction(input: {
   unitId: string;
   invoiceId: string;
+  reason?: string;
 }): Promise<{ ok: boolean; message: string }> {
   try {
     const context = await requireFinanceAdminContext(true);
@@ -917,9 +921,15 @@ export async function revertInvoicePaymentAction(input: {
         invoiceId: maintenanceInvoices.id,
         unitId: units.id,
         clusterId: units.clusterId,
+        status: maintenanceInvoices.status,
+        amount: maintenanceInvoices.amount,
+        dueDate: maintenanceInvoices.dueDate,
+        concept: maintenanceInvoices.concept,
+        graceDays: clusters.graceDays,
       })
       .from(maintenanceInvoices)
       .innerJoin(units, eq(units.id, maintenanceInvoices.unitId))
+      .innerJoin(clusters, eq(clusters.id, units.clusterId))
       .where(
         and(
           eq(maintenanceInvoices.id, input.invoiceId),
@@ -936,13 +946,35 @@ export async function revertInvoicePaymentAction(input: {
       };
     }
 
+    if (scopedInvoice.status !== 'PAID') {
+      return {
+        ok: false,
+        message: 'Solo se pueden revertir cuotas en estado pagado.',
+      };
+    }
+
+    const trimmedReason = input.reason?.trim();
+    const reversalReason =
+      trimmedReason && trimmedReason.length >= 5
+        ? trimmedReason
+        : 'Reversión de pago de cuota por administración';
+
+    const { todayStr } = getMexicoCurrentDateParts();
+    const overdueCutoffStr = getClusterOverdueCutoffDateStr(todayStr, scopedInvoice.graceDays);
+    const invoiceDueDateStr =
+      typeof scopedInvoice.dueDate === 'string'
+        ? scopedInvoice.dueDate
+        : (scopedInvoice.dueDate as Date).toISOString().slice(0, 10);
+    const newInvoiceStatus: 'PENDING' | 'OVERDUE' =
+      invoiceDueDateStr < overdueCutoffStr ? 'OVERDUE' : 'PENDING';
+
     if (isInMemoryFallbackAllowed()) {
       const unitInvoices = inMemoryInvoicesByUnit[input.unitId] ?? [];
       inMemoryInvoicesByUnit[input.unitId] = unitInvoices.map((inv) => {
         if (inv.id === input.invoiceId) {
           return {
             ...inv,
-            status: 'OVERDUE' as const,
+            status: newInvoiceStatus,
             paidAt: undefined,
             paymentMethod: undefined,
             receiptFolio: undefined,
@@ -954,14 +986,21 @@ export async function revertInvoicePaymentAction(input: {
       // Recalcular saldo de la unidad
       inMemoryFallbackResidents = inMemoryFallbackResidents.map((unit) => {
         if (unit.unitId === input.unitId) {
-          const remainingInvoices = inMemoryInvoicesByUnit[input.unitId]?.filter(
-            (inv) => inv.status === 'OVERDUE'
-          ) ?? [];
-          const newBalance = remainingInvoices.reduce((sum, inv) => sum + (parseFloat(inv.amount) || 0), 0);
+          const remainingInvoices =
+            inMemoryInvoicesByUnit[input.unitId]?.filter(
+              (inv) => inv.status === 'OVERDUE' || inv.status === 'PENDING'
+            ) ?? [];
+          const newBalance = remainingInvoices.reduce(
+            (sum, inv) => sum + (parseFloat(inv.amount) || 0),
+            0
+          );
+          const hasOverdueInvoices = remainingInvoices.some(
+            (inv) => inv.status === 'OVERDUE' || (inv.dueDate && inv.dueDate < overdueCutoffStr)
+          );
           return {
             ...unit,
             currentBalance: newBalance.toFixed(2),
-            solvencyStatus: newBalance <= 0 ? 'SOLVENT' : 'DELINQUENT',
+            solvencyStatus: hasOverdueInvoices ? 'DELINQUENT' : 'SOLVENT',
             pendingInvoicesCount: remainingInvoices.length,
           };
         }
@@ -971,7 +1010,50 @@ export async function revertInvoicePaymentAction(input: {
 
     try {
       await db.transaction(async (tx) => {
-        // Eliminar recibo emitido y revertir estatus acotando por clusterId y unitId
+        // Concurrencia: bloquear la cuota para evitar doble reversión simultánea
+        const [lockedInvoice] = await tx
+          .select({
+            id: maintenanceInvoices.id,
+            status: maintenanceInvoices.status,
+            amount: maintenanceInvoices.amount,
+          })
+          .from(maintenanceInvoices)
+          .where(
+            and(
+              eq(maintenanceInvoices.id, scopedInvoice.invoiceId),
+              eq(maintenanceInvoices.unitId, scopedInvoice.unitId)
+            )
+          )
+          .for('update')
+          .limit(1);
+
+        if (!lockedInvoice || lockedInvoice.status !== 'PAID') {
+          throw new Error('La cuota no se encuentra en estado pagado.');
+        }
+
+        // Obtener y bloquear el recibo emitido para extraer su folio
+        const [receiptRow] = await tx
+          .select({
+            id: paymentReceipts.id,
+            receiptFolio: paymentReceipts.receiptFolio,
+            amountPaid: paymentReceipts.amountPaid,
+          })
+          .from(paymentReceipts)
+          .where(
+            and(
+              eq(paymentReceipts.invoiceId, scopedInvoice.invoiceId),
+              eq(paymentReceipts.clusterId, scopedInvoice.clusterId)
+            )
+          )
+          .for('update')
+          .limit(1);
+
+        const originalFolio =
+          receiptRow?.receiptFolio ||
+          `REC-REV-${scopedInvoice.invoiceId.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
+        const reversalFolio = `${originalFolio.replace(/-REV$/, '')}-REV`;
+
+        // 1. Eliminar recibo emitido acotando por clusterId e invoiceId
         await tx
           .delete(paymentReceipts)
           .where(
@@ -980,9 +1062,11 @@ export async function revertInvoicePaymentAction(input: {
               eq(paymentReceipts.clusterId, scopedInvoice.clusterId)
             )
           );
+
+        // 2. Revertir estado de la factura (PENDING u OVERDUE según dueDate + graceDays)
         await tx
           .update(maintenanceInvoices)
-          .set({ status: 'OVERDUE' })
+          .set({ status: newInvoiceStatus })
           .where(
             and(
               eq(maintenanceInvoices.id, scopedInvoice.invoiceId),
@@ -990,19 +1074,52 @@ export async function revertInvoicePaymentAction(input: {
             )
           );
 
+        // 3. Sincronizar payment_proofs asociados: cambiar APPROVED, PRE_CONCILIATED, PENDING_REVIEW a REJECTED
+        await tx
+          .update(paymentProofs)
+          .set({
+            status: 'REJECTED',
+            adminNotes: `Pago revertido por administración: ${reversalReason}`,
+          })
+          .where(
+            and(
+              eq(paymentProofs.invoiceId, scopedInvoice.invoiceId),
+              inArray(paymentProofs.status, ['APPROVED', 'PRE_CONCILIATED', 'PENDING_REVIEW'])
+            )
+          );
+
+        // 4. Asentar registro en la bitácora financiera inmutable con sufijo -REV
+        await tx.insert(financialAuditLogs).values({
+          clusterId: scopedInvoice.clusterId,
+          unitId: scopedInvoice.unitId,
+          invoiceId: scopedInvoice.invoiceId,
+          performedByAdminId: context.userId,
+          actionType: 'PAYMENT_REVERSAL',
+          previousStatus: 'PAID',
+          newStatus: newInvoiceStatus,
+          amount: scopedInvoice.amount,
+          paymentMethod: 'TRANSFERENCIA',
+          referenceFolio: originalFolio,
+          reason: reversalReason,
+          receiptFolio: reversalFolio,
+        });
+
+        // 5. Recalcular saldo y solvencia de la vivienda con reglas canónicas
         const [balanceRow] = await tx
           .select({
             balance: sql<string>`coalesce(sum(case when ${maintenanceInvoices.status} in ('PENDING', 'OVERDUE') then ${maintenanceInvoices.amount} else 0 end), 0)`,
+            overdueCount: sql<number>`count(case when ${maintenanceInvoices.status} = 'OVERDUE' or (${maintenanceInvoices.status} = 'PENDING' and ${maintenanceInvoices.dueDate}::text < ${overdueCutoffStr}) then 1 end)::int`,
           })
           .from(maintenanceInvoices)
           .where(eq(maintenanceInvoices.unitId, scopedInvoice.unitId));
 
         const balance = Number(balanceRow?.balance ?? 0).toFixed(2);
+        const hasOverdue = Number(balanceRow?.overdueCount ?? 0) > 0;
         await tx
           .update(units)
           .set({
             currentBalance: balance,
-            solvencyStatus: Number(balance) <= 0 ? 'SOLVENT' : 'DELINQUENT',
+            solvencyStatus: hasOverdue ? 'DELINQUENT' : 'SOLVENT',
           })
           .where(
             and(
@@ -1025,7 +1142,7 @@ export async function revertInvoicePaymentAction(input: {
 
     return {
       ok: true,
-      message: 'El pago ha sido revertido a estado pendiente.',
+      message: `El pago ha sido revertido a estado ${newInvoiceStatus === 'OVERDUE' ? 'vencido' : 'pendiente'}.`,
     };
   } catch (error) {
     console.error('revertInvoicePaymentAction', error);

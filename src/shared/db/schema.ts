@@ -14,7 +14,7 @@ export const ticketPriority = pgEnum('ticket_priority', ['LOW', 'MEDIUM', 'HIGH'
 export const ticketStatus = pgEnum('ticket_status', ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED']);
 export const bookingDepositStatus = pgEnum('booking_deposit_status', ['NOT_REQUIRED', 'PENDING', 'PAID', 'REFUNDED']);
 export const bookingStatus = pgEnum('booking_status', ['PENDING', 'PENDING_APPROVAL', 'CONFIRMED', 'REJECTED', 'CANCELLED', 'COMPLETED']);
-export const financialActionType = pgEnum('financial_action_type', ['MANUAL_PAYMENT_OVERRIDE', 'BALANCE_ADJUSTMENT', 'CANCELLATION']);
+export const financialActionType = pgEnum('financial_action_type', ['MANUAL_PAYMENT_OVERRIDE', 'BALANCE_ADJUSTMENT', 'CANCELLATION', 'PAYMENT_REVERSAL']);
 export const financialPaymentMethod = pgEnum('financial_payment_method', ['TRANSFERENCIA', 'EFECTIVO', 'TARJETA', 'OTRO']);
 
 export type FeatureFlags = { has_amenities: boolean; amenities_booking_system: boolean; has_security_booth: boolean; has_parcel_management: boolean; has_developer_warranty: boolean; enforce_solvency_for_qr: boolean; enable_voting_module: boolean };
