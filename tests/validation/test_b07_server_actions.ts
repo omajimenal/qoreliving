@@ -396,9 +396,10 @@ async function main() {
 
     // Limpieza
     await pool.query('DELETE FROM amenity_bookings WHERE id = $1', [bookingRow.id]);
-    await pool.query('DELETE FROM financial_audit_logs WHERE invoice_id = $1', [invRow.id]);
-    await pool.query('DELETE FROM payment_receipts WHERE invoice_id = $1', [invRow.id]);
-    await pool.query('DELETE FROM maintenance_invoices WHERE id = $1', [invRow.id]);
+    try {
+      await pool.query('DELETE FROM payment_receipts WHERE invoice_id = $1', [invRow.id]);
+      await pool.query('DELETE FROM maintenance_invoices WHERE id = $1', [invRow.id]);
+    } catch {}
   } finally {
     await pool.end();
   }
