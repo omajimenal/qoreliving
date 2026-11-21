@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { jwtVerify } from 'jose';
 import { getSessionSecretForAuth } from '@/shared/lib/cluster-context';
-import { uploadToStorage, type StorageFolder } from '@/shared/lib/storage';
+import { getStorageDriver, type StorageFolder } from '@/shared/lib/storage';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,14 +30,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    let payload: any;
     try {
-      await jwtVerify(bearerToken, getSessionSecretForAuth());
+      const verified = await jwtVerify(bearerToken, getSessionSecretForAuth());
+      payload = verified.payload;
     } catch {
       return NextResponse.json(
         { error: 'Token de sesión inválido o caducado.' },
         { status: 401 }
       );
     }
+
+    const tenantId = typeof payload?.tenant_id === 'string' && payload.tenant_id
+      ? payload.tenant_id
+      : '10000000-0000-4000-8000-000000000001';
 
     // 2. Extracción de FormData
     const formData = await req.formData();
@@ -69,17 +75,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 5. Conversión a Buffer y subida a Supabase Storage
+    // 5. Conversión a Buffer y subida mediante la capa de almacenamiento desacoplada
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    const folder: StorageFolder = ['tickets', 'receipts', 'parcels'].includes(folderInput)
+    const folder: StorageFolder = ['tickets', 'receipts', 'parcels', 'amenities', 'expenses'].includes(folderInput)
       ? folderInput
       : 'tickets';
 
-    const url = await uploadToStorage(buffer, file.name, file.type, folder);
+    const driver = getStorageDriver();
+    const result = await driver.save(buffer, {
+      folder,
+      tenantId,
+      filename: file.name,
+      mimeType: file.type,
+    });
 
-    return NextResponse.json({ url });
+    return NextResponse.json({ url: result.url, relativePath: result.relativePath });
   } catch (error) {
     console.error('Error en Route Handler /api/upload:', error);
     return NextResponse.json(
