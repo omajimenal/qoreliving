@@ -68,6 +68,9 @@ const nextConfig = {
   poweredByHeader: false,
   distDir: process.env.NEXT_DIST_DIR || '.next',
   experimental: { typedRoutes: true },
+  images: {
+    unoptimized: true,
+  },
   async headers() {
     return [
       {
