@@ -58,6 +58,7 @@ jobs:
         run: |
           cd /home/omarj/apps/qore/qore-living
           git pull origin main
-          docker compose pull web
-          docker compose up -d web
+          docker compose --env-file .env.production config >/dev/null
+          docker compose --env-file .env.production pull web
+          docker compose --env-file .env.production up -d web
           docker image prune -f
