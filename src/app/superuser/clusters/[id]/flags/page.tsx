@@ -20,23 +20,23 @@ export default async function ClusterFlagsPage({ params }: { params: { id: strin
     <section className="mx-auto max-w-4xl space-y-6 pb-16">
       <Link
         href="/superuser/desarrollos"
-        className="inline-flex min-h-[44px] items-center gap-2 text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors"
+        className="inline-flex min-h-[44px] items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
       >
         <ArrowLeft size={16} /> Volver a desarrollos
       </Link>
       <header className="liquid-glass-elevated rounded-[2.25rem] p-6 sm:p-8">
         <div className="flex items-start gap-4">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-violet-500/10 text-violet-700">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-violet-500/10 text-violet-700 dark:text-violet-400">
             <Flag size={22} />
           </span>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-violet-700">
+            <p className="text-xs font-bold uppercase tracking-wider text-violet-700 dark:text-violet-400">
               {tenant.tradeName} · {development.name}
             </p>
-            <h2 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+            <h2 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               {cluster.name}
             </h2>
-            <p className="mt-1.5 text-xs sm:text-sm text-slate-500 max-w-xl">
+            <p className="mt-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-xl">
               Controla qué capacidades ve y utiliza esta privada. Los cambios se aplican en la siguiente consulta del residente.
             </p>
           </div>

@@ -133,7 +133,7 @@ export function PublicVisitorPassView({
       <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-blue-500/10 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
 
-      <div className="w-full max-w-md overflow-hidden rounded-[2.5rem] liquid-glass-elevated bg-white/95 backdrop-blur-2xl shadow-2xl border border-white/40 relative z-10">
+      <div className="w-full max-w-md overflow-hidden rounded-[2.5rem] liquid-glass-elevated bg-white/95 dark:bg-slate-900/90 backdrop-blur-2xl shadow-2xl border border-white/40 dark:border-white/10 relative z-10">
         <div className="bg-gradient-to-r from-slate-950 via-slate-900 to-slate-800 p-6 sm:p-7 text-white">
           <div className="flex items-start justify-between">
             <div>
@@ -155,32 +155,32 @@ export function PublicVisitorPassView({
         </div>
 
         <div className="p-6 sm:p-7">
-          <div className="border-b border-slate-200/60 pb-4">
+          <div className="border-b border-slate-200/60 dark:border-white/10 pb-4">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Visitante Autorizado
             </span>
-            <p className="mt-1 text-2xl font-extrabold text-slate-900">{pass.visitorName}</p>
+            <p className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-white">{pass.visitorName}</p>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 border-b border-slate-200/60 py-4 text-sm">
+          <div className="grid grid-cols-2 gap-4 border-b border-slate-200/60 dark:border-white/10 py-4 text-sm">
             <div>
               <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
-                <Home size={14} className="text-blue-600" /> Destino
+                <Home size={14} className="text-blue-500" /> Destino
               </span>
-              <p className="mt-1 font-bold text-slate-900">{pass.unitNumber}</p>
+              <p className="mt-1 font-bold text-slate-900 dark:text-white">{pass.unitNumber}</p>
             </div>
             <div>
               <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
-                <User size={14} className="text-emerald-600" /> Anfitrión
+                <User size={14} className="text-emerald-500" /> Anfitrión
               </span>
-              <p className="mt-1 font-bold text-slate-900">{pass.hostName}</p>
+              <p className="mt-1 font-bold text-slate-900 dark:text-white">{pass.hostName}</p>
             </div>
             <div>
               <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
-                {pass.accessType === 'VEHICLE' ? <Car size={14} className="text-indigo-600" /> : <UserCheck size={14} className="text-indigo-600" />}
+                {pass.accessType === 'VEHICLE' ? <Car size={14} className="text-indigo-400" /> : <UserCheck size={14} className="text-indigo-400" />}
                 Acceso
               </span>
-              <p className="mt-1 font-bold text-slate-900">
+              <p className="mt-1 font-bold text-slate-900 dark:text-white">
                 {pass.accessType === 'VEHICLE'
                   ? `Vehicular (${pass.vehiclePlates || 'N/A'})`
                   : 'Peatonal'}
@@ -188,14 +188,14 @@ export function PublicVisitorPassView({
             </div>
             <div>
               <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
-                <Clock size={14} className="text-amber-600" /> Vigencia
+                <Clock size={14} className="text-amber-400" /> Vigencia
               </span>
-              <p className="mt-1 font-bold text-slate-900">{validUntilStr}</p>
+              <p className="mt-1 font-bold text-slate-900 dark:text-white">{validUntilStr}</p>
             </div>
           </div>
 
           <div className="my-6 flex flex-col items-center justify-center text-center">
-            <div className="rounded-3xl border-2 border-slate-200/90 bg-white p-4 shadow-sm">
+            <div className="rounded-3xl border-2 border-slate-200/90 dark:border-white/20 bg-white p-4 shadow-sm">
               <QRCodeCanvas
                 id="public-pass-qr"
                 value={pass.token}
@@ -204,10 +204,10 @@ export function PublicVisitorPassView({
                 includeMargin
               />
             </div>
-            <div className="mt-3.5 inline-flex items-center gap-2 liquid-pill bg-slate-100 px-4 py-1 font-mono text-xs font-semibold text-slate-700">
+            <div className="mt-3.5 inline-flex items-center gap-2 liquid-pill bg-slate-100 dark:bg-white/10 px-4 py-1 font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">
               <span>ID Pase: #{pass.passId.slice(-8).toUpperCase()}</span>
             </div>
-            <p className="mt-2.5 text-xs font-semibold text-slate-700">
+            <p className="mt-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
               Muestra este código al personal de seguridad en caseta
             </p>
             <p className="mt-0.5 text-[11px] text-slate-400">

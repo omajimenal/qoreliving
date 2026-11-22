@@ -78,20 +78,20 @@ export default async function PlatformMetricsPage() {
   ];
 
   return (
-    <main className="min-h-screen pb-16 pt-4 text-slate-900">
+    <main className="min-h-screen pb-16 pt-4 text-slate-900 dark:text-white">
       <div className="mx-auto max-w-7xl px-4 md:px-8 space-y-6">
         {/* Cabecera del Platform Owner */}
         <div className="liquid-glass-elevated rounded-[2.25rem] p-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <div className="flex items-center gap-2">
-              <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#0284C7] bg-[#0284C7]/10">
+              <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#0284C7] dark:text-sky-300 bg-[#0284C7]/10 dark:bg-sky-500/20">
                 Platform Owner Console
               </span>
             </div>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl">
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white md:text-3xl">
               Consola Central de la Plataforma
             </h1>
-            <p className="mt-1 text-xs md:text-sm text-slate-500">
+            <p className="mt-1 text-xs md:text-sm text-slate-500 dark:text-slate-400">
               Gestión B2B: ingresos de suscripción SaaS, empresas cliente y monitoreo de la red residencial.
             </p>
           </div>
@@ -99,7 +99,7 @@ export default async function PlatformMetricsPage() {
           <div className="flex items-center gap-2">
             <Link
               href="/superuser/desarrollos"
-              className="liquid-pill inline-flex min-h-[44px] items-center gap-2 border border-slate-200/80 bg-white/80 px-5 text-xs md:text-sm font-semibold text-slate-700 shadow-sm transition hover:border-[#0284C7] hover:text-[#0284C7] active:scale-[0.99]"
+              className="liquid-pill inline-flex min-h-[44px] items-center gap-2 border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-white/10 px-5 text-xs md:text-sm font-semibold text-slate-700 dark:text-slate-200 shadow-sm transition hover:border-[#0284C7] dark:hover:border-sky-400 hover:text-[#0284C7] dark:hover:text-sky-400 active:scale-[0.99]"
             >
               <Flag size={16} />
               Desarrollos y Clústeres
@@ -114,38 +114,38 @@ export default async function PlatformMetricsPage() {
             return (
               <div
                 key={card.label}
-                className="rounded-[2rem] liquid-glass-elevated p-4.5 sm:p-5 shadow-sm hover:border-[#0284C7]/40 hover:shadow-lg active:scale-[0.98] transition-all flex flex-col items-center justify-center text-center min-h-[135px] md:items-start md:text-left md:justify-between md:min-h-[160px] group cursor-pointer"
+                className="rounded-[2rem] liquid-glass-elevated p-4.5 sm:p-5 shadow-sm hover:border-[#0284C7]/40 dark:hover:border-sky-400/40 hover:shadow-lg active:scale-[0.98] transition-all flex flex-col items-center justify-center text-center min-h-[135px] md:items-start md:text-left md:justify-between md:min-h-[160px] group cursor-pointer"
               >
                 <div className="flex flex-col items-center md:items-start w-full">
                   <div className="flex items-center justify-between w-full mb-1.5 md:mb-3">
                     <span
-                      className={`w-11 h-11 md:w-10 md:h-10 rounded-2xl md:rounded-xl flex items-center justify-center shrink-0 ${card.tone} transition-transform group-hover:scale-105`}
+                      className={`w-11 h-11 md:w-10 md:h-10 rounded-2xl md:rounded-xl flex items-center justify-center shrink-0 ${card.tone} dark:bg-white/10 dark:text-sky-400 transition-transform group-hover:scale-105`}
                     >
                       <Icon size={20} strokeWidth={1.8} />
                     </span>
                     <span
-                      className={`hidden md:inline-flex liquid-pill px-2.5 py-0.5 text-[10px] font-bold ${card.badgeTone}`}
+                      className={`hidden md:inline-flex liquid-pill px-2.5 py-0.5 text-[10px] font-bold ${card.badgeTone} dark:bg-white/10 dark:text-slate-200`}
                     >
                       {card.badge}
                     </span>
                   </div>
 
-                  <h2 className="text-sm md:text-base font-bold tracking-tight text-slate-900 group-hover:text-[#0284C7] transition-colors line-clamp-1 md:line-clamp-none">
+                  <h2 className="text-sm md:text-base font-bold tracking-tight text-slate-900 dark:text-white group-hover:text-[#0284C7] dark:group-hover:text-sky-400 transition-colors line-clamp-1 md:line-clamp-none">
                     <span className="md:hidden">{card.shortLabel}</span>
                     <span className="hidden md:inline">{card.label}</span>
                   </h2>
 
-                  <p className="hidden md:block text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed">
+                  <p className="hidden md:block text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
                     {card.note}
                   </p>
                 </div>
 
-                <div className="w-full mt-auto pt-1 md:pt-3 md:border-t md:border-slate-200/50 flex items-center justify-center md:justify-between">
-                  <span className="text-xs md:text-sm font-semibold text-slate-800">
+                <div className="w-full mt-auto pt-1 md:pt-3 md:border-t md:border-slate-200/50 dark:md:border-white/10 flex items-center justify-center md:justify-between">
+                  <span className="text-xs md:text-sm font-semibold text-slate-800 dark:text-slate-200">
                     <span className="md:hidden">{card.valueMobile}</span>
                     <span className="hidden md:inline">{card.value}</span>
                   </span>
-                  <span className="hidden md:inline-block text-xs text-slate-400">
+                  <span className="hidden md:inline-block text-xs text-slate-400 dark:text-slate-500">
                     {card.badge}
                   </span>
                 </div>

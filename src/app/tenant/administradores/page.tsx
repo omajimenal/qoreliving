@@ -20,14 +20,14 @@ export default async function TenantAdministradoresPage() {
         <header className="liquid-glass-elevated rounded-[2.25rem] p-6 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-500/10">
+              <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300 bg-blue-500/10 dark:bg-blue-500/20">
                 Tenant & Multitenancy
               </span>
             </div>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl">
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white md:text-3xl">
               Administración Multiclúster
             </h1>
-            <p className="mt-1 text-xs text-slate-500 md:text-sm">
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 md:text-sm">
               Asigna una o múltiples privadas/manzanas a los administradores locales para que puedan alternar de privada sin cerrar sesión.
             </p>
           </div>

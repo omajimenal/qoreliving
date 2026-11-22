@@ -112,11 +112,11 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
   const subtextoTerritorial = `${clusterTitle} · ${receipt.developmentName || receipt.locationCity}`;
 
   return (
-    <div className="min-h-screen bg-slate-100/70 p-4 font-sans text-slate-900 print:bg-white print:p-0">
+    <div className="min-h-screen bg-slate-100/70 dark:bg-slate-950 p-4 font-sans text-slate-900 dark:text-slate-100 print:bg-white print:text-slate-900 print:p-0">
       {/* Barra de Acciones Superior (Oculta al Imprimir) */}
       <div className="mx-auto mb-6 flex max-w-3xl items-center justify-between gap-4 liquid-glass rounded-2xl p-4 print:hidden">
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-          <ShieldCheck size={18} className="text-emerald-600" />
+        <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <ShieldCheck size={18} className="text-emerald-600 dark:text-emerald-400" />
           <span>Comprobante Digital Oficial Validado</span>
         </div>
 
@@ -126,16 +126,16 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
             variant="outline"
             size="sm"
             onClick={copyLink}
-            className="liquid-pill h-10 border-slate-200/80 bg-white/80 text-xs font-semibold text-slate-700 hover:bg-white"
+            className="liquid-pill h-10 border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-white/5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-white/10"
           >
             {copied ? (
               <>
-                <CheckCircle2 size={14} className="mr-1.5 text-emerald-600" />
+                <CheckCircle2 size={14} className="mr-1.5 text-emerald-600 dark:text-emerald-400" />
                 Copiado
               </>
             ) : (
               <>
-                <Copy size={14} className="mr-1.5 text-slate-500" />
+                <Copy size={14} className="mr-1.5 text-slate-500 dark:text-slate-400" />
                 Copiar Enlace
               </>
             )}
@@ -153,36 +153,41 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
       </div>
 
       {/* Recibo Oficial - Tarjeta Printable (Estilo Documento Formal Liquid Glass) */}
-      <div className="mx-auto max-w-3xl overflow-hidden rounded-[2.5rem] liquid-glass-elevated bg-white/95 p-8 shadow-md print:max-w-none print:rounded-none print:border-none print:p-6 print:shadow-none">
+      <div className="mx-auto max-w-3xl overflow-hidden rounded-[2.5rem] liquid-glass-elevated bg-white/95 dark:bg-slate-900/90 p-8 shadow-md print:max-w-none print:rounded-none print:border-none print:p-6 print:shadow-none print:bg-white print:text-slate-900">
         {/* Cabecera del Documento */}
-        <div className="flex flex-wrap items-start justify-between gap-6 border-b border-slate-200 pb-6">
+        <div className="flex flex-wrap items-start justify-between gap-6 border-b border-slate-200 dark:border-white/10 pb-6 print:border-slate-200">
           <div className="space-y-3">
             <div className="flex items-center gap-3">
               <QoreLogo
                 variant="dark"
                 layout="horizontal"
-                className="h-14 max-h-[56px] w-auto print:h-14 print:max-h-[56px]"
+                className="h-14 max-h-[56px] w-auto dark:hidden print:block print:h-14 print:max-h-[56px]"
+              />
+              <QoreLogo
+                variant="light"
+                layout="horizontal"
+                className="h-14 max-h-[56px] w-auto hidden dark:block print:hidden"
               />
             </div>
 
-            <div className="text-xs text-slate-600 space-y-1">
+            <div className="text-xs text-slate-600 dark:text-slate-300 print:text-slate-600 space-y-1">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Razón Social</p>
-                <p className="font-bold text-slate-900 text-sm leading-tight">{razonSocial}</p>
+                <p className="font-bold text-slate-900 dark:text-white print:text-slate-900 text-sm leading-tight">{razonSocial}</p>
                 {rfc && (
-                  <p className="text-[11px] font-mono text-slate-500 font-medium">RFC: {rfc}</p>
+                  <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 print:text-slate-500 font-medium">RFC: {rfc}</p>
                 )}
               </div>
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Administración</p>
-                <p className="font-semibold text-slate-800 leading-tight">{administracion}</p>
+                <p className="font-semibold text-slate-800 dark:text-slate-200 print:text-slate-800 leading-tight">{administracion}</p>
               </div>
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Ubicación</p>
-                <p className="text-slate-600 leading-tight">{ubicacion}</p>
+                <p className="text-slate-600 dark:text-slate-300 print:text-slate-600 leading-tight">{ubicacion}</p>
               </div>
               {(receipt.contactEmail || receipt.contactPhone) && (
-                <p className="text-slate-500 pt-0.5 text-[11px]">
+                <p className="text-slate-500 dark:text-slate-400 print:text-slate-500 pt-0.5 text-[11px]">
                   Contacto: {receipt.contactEmail} {receipt.contactPhone ? `· Tel: ${receipt.contactPhone}` : ''}
                 </p>
               )}
@@ -190,42 +195,42 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
           </div>
 
           <div className="text-right">
-            <span className="liquid-pill inline-block border border-emerald-500/20 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold text-emerald-800">
+            <span className="liquid-pill inline-block border border-emerald-500/20 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold text-emerald-800 dark:text-emerald-300 print:text-emerald-800">
               ✓ PAGO ACREDITADO
             </span>
             <p className="mt-3 text-xs uppercase tracking-wider text-slate-400 font-semibold">
               Folio de Recibo
             </p>
-            <p className="font-mono text-base font-bold text-slate-900">{receipt.receiptFolio}</p>
-            <p className="mt-1 text-xs text-slate-500">
-              Fecha de emisión: <span className="font-medium text-slate-700">{receipt.issuedAt}</span>
+            <p className="font-mono text-base font-bold text-slate-900 dark:text-white print:text-slate-900">{receipt.receiptFolio}</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 print:text-slate-500">
+              Fecha de emisión: <span className="font-medium text-slate-700 dark:text-slate-300 print:text-slate-700">{receipt.issuedAt}</span>
             </p>
           </div>
         </div>
 
         {/* Datos de la Vivienda y Residente */}
-        <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-2xl border border-slate-100 bg-slate-50/80 p-5">
+        <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-2xl border border-slate-100 dark:border-white/10 bg-slate-50/80 dark:bg-white/5 p-5 print:bg-slate-50/80 print:border-slate-100">
           <div className="space-y-1">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Inmueble / Vivienda
             </p>
-            <p className="text-lg font-bold text-slate-900 leading-tight">
+            <p className="text-lg font-bold text-slate-900 dark:text-white print:text-slate-900 leading-tight">
               {unitTitle}
             </p>
-            <p className="text-xs font-medium text-slate-600">
+            <p className="text-xs font-medium text-slate-600 dark:text-slate-300 print:text-slate-600">
               {subtextoTerritorial}
             </p>
           </div>
 
-          <div className="space-y-1 border-t sm:border-t-0 sm:border-l border-slate-200/60 pt-3 sm:pt-0 sm:pl-4">
+          <div className="space-y-1 border-t sm:border-t-0 sm:border-l border-slate-200/60 dark:border-white/10 pt-3 sm:pt-0 sm:pl-4 print:border-slate-200/60">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Titular / Residente
             </p>
-            <p className="text-lg font-bold text-slate-900 leading-tight">
+            <p className="text-lg font-bold text-slate-900 dark:text-white print:text-slate-900 leading-tight">
               {receipt.residentName}
             </p>
-            <p className="text-xs text-slate-500">
-              Emitido por: <span className="font-medium text-slate-700">{receipt.adminName || 'Administración Condominal'}</span>
+            <p className="text-xs text-slate-500 dark:text-slate-400 print:text-slate-500">
+              Emitido por: <span className="font-medium text-slate-700 dark:text-slate-300 print:text-slate-700">{receipt.adminName || 'Administración Condominal'}</span>
             </p>
           </div>
         </div>
@@ -234,36 +239,36 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
         <div className="mt-6">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-slate-200 dark:border-white/10 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 print:border-slate-200 print:text-slate-500">
                 <th className="py-3 px-2">Concepto</th>
                 <th className="py-3 px-2 text-center">Forma de Pago</th>
                 <th className="py-3 px-2 text-center">Referencia</th>
                 <th className="py-3 px-2 text-right">Importe</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-white/5 print:divide-slate-100">
               <tr>
                 <td className="py-4 px-2">
-                  <p className="font-bold text-slate-900">{receipt.concept}</p>
-                  <p className="text-xs text-slate-500">Cuota ordinaria de mantenimiento y servicios</p>
+                  <p className="font-bold text-slate-900 dark:text-white print:text-slate-900">{receipt.concept}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 print:text-slate-500">Cuota ordinaria de mantenimiento y servicios</p>
                 </td>
-                <td className="py-4 px-2 text-center text-xs font-semibold text-slate-700">
+                <td className="py-4 px-2 text-center text-xs font-semibold text-slate-700 dark:text-slate-300 print:text-slate-700">
                   {receipt.paymentMethod}
                 </td>
-                <td className="py-4 px-2 text-center text-xs font-mono text-slate-500">
+                <td className="py-4 px-2 text-center text-xs font-mono text-slate-500 dark:text-slate-400 print:text-slate-500">
                   {receipt.referenceFolio || 'Cobranza Digital'}
                 </td>
-                <td className="py-4 px-2 text-right font-mono font-bold text-slate-900">
+                <td className="py-4 px-2 text-right font-mono font-bold text-slate-900 dark:text-white print:text-slate-900">
                   ${formattedAmount} MXN
                 </td>
               </tr>
             </tbody>
             <tfoot>
-              <tr className="border-t-2 border-slate-900 font-bold">
-                <td colSpan={3} className="py-3 px-2 text-right text-xs uppercase tracking-wider text-slate-600">
+              <tr className="border-t-2 border-slate-900 dark:border-white/20 font-bold print:border-slate-900">
+                <td colSpan={3} className="py-3 px-2 text-right text-xs uppercase tracking-wider text-slate-600 dark:text-slate-300 print:text-slate-600">
                   Total Pagado en Moneda Nacional:
                 </td>
-                <td className="py-3 px-2 text-right font-mono text-lg text-emerald-700">
+                <td className="py-3 px-2 text-right font-mono text-lg text-emerald-700 dark:text-emerald-400 print:text-emerald-700">
                   ${formattedAmount} MXN
                 </td>
               </tr>
@@ -272,16 +277,16 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
         </div>
 
         {/* Certificación Criptográfica y QR */}
-        <div className="mt-8 flex flex-col-reverse items-center justify-between gap-6 rounded-2xl border border-slate-200 bg-slate-50/50 p-5 sm:flex-row">
-          <div className="flex-1 space-y-1.5 text-xs text-slate-600">
-            <div className="flex items-center gap-1.5 font-bold text-slate-900">
-              <FileCheck2 size={16} className="text-[#00875a]" />
+        <div className="mt-8 flex flex-col-reverse items-center justify-between gap-6 rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/5 p-5 sm:flex-row print:bg-slate-50/50 print:border-slate-200">
+          <div className="flex-1 space-y-1.5 text-xs text-slate-600 dark:text-slate-300 print:text-slate-600">
+            <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white print:text-slate-900">
+              <FileCheck2 size={16} className="text-[#00875a] dark:text-emerald-400 print:text-[#00875a]" />
               Sello Digital de Autenticidad (SHA-256)
             </div>
-            <p className="font-mono text-[11px] text-slate-700 break-all select-all bg-white rounded-lg border border-slate-200 p-2">
+            <p className="font-mono text-[11px] text-slate-700 dark:text-slate-300 print:text-slate-700 break-all select-all bg-white dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-white/10 print:bg-white print:border-slate-200 p-2">
               {receipt.verificationHash}
             </p>
-            <p className="text-[11px] text-slate-500 leading-relaxed pt-1">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 print:text-slate-500 leading-relaxed pt-1">
               Este comprobante certifica la recepción de la cuota condominal y avala la solvencia del inmueble para el período amparado conforme al reglamento interno.
             </p>
           </div>
@@ -300,8 +305,8 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
         </div>
 
         {/* Pie de Recibo */}
-        <div className="mt-6 border-t border-slate-100 pt-4 flex flex-col items-center justify-center text-center gap-1.5 text-slate-400">
-          <p className="font-semibold uppercase tracking-wider text-[11px] text-slate-500">
+        <div className="mt-6 border-t border-slate-100 dark:border-white/10 pt-4 flex flex-col items-center justify-center text-center gap-1.5 text-slate-400 print:border-slate-100">
+          <p className="font-semibold uppercase tracking-wider text-[11px] text-slate-500 dark:text-slate-400 print:text-slate-500">
             Documento informativo sin validez fiscal
           </p>
           <p className="text-[10px]">

@@ -203,11 +203,11 @@ export function AccessScanner({
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500" />
             </span>
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">
               Caseta Principal · Monitoreo en Vivo
             </span>
           </div>
-          <p className="text-[11px] text-slate-500 pl-5">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 pl-5">
             Registro de ingresos vehiculares y peatonales en tiempo real
           </p>
         </div>
@@ -220,8 +220,8 @@ export function AccessScanner({
             className={cn(
               'liquid-pill px-3.5 py-2 text-xs font-semibold transition-all min-h-[40px] text-center',
               activeLane === 'ALL'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'bg-white/60 text-slate-600 hover:bg-white hover:text-slate-900'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs'
+                : 'bg-white/60 dark:bg-white/10 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/20 hover:text-slate-900 dark:hover:text-white'
             )}
           >
             Todos los Carriles
@@ -233,7 +233,7 @@ export function AccessScanner({
               'liquid-pill px-3.5 py-2 text-xs font-semibold transition-all min-h-[40px] text-center',
               activeLane === 'RESIDENTS'
                 ? 'bg-blue-600 text-white shadow-xs'
-                : 'bg-white/60 text-slate-600 hover:bg-white hover:text-slate-900'
+                : 'bg-white/60 dark:bg-white/10 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/20 hover:text-slate-900 dark:hover:text-white'
             )}
           >
             Residentes
@@ -245,7 +245,7 @@ export function AccessScanner({
               'liquid-pill px-3.5 py-2 text-xs font-semibold transition-all min-h-[40px] text-center',
               activeLane === 'VISITORS'
                 ? 'bg-emerald-600 text-white shadow-xs'
-                : 'bg-white/60 text-slate-600 hover:bg-white hover:text-slate-900'
+                : 'bg-white/60 dark:bg-white/10 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/20 hover:text-slate-900 dark:hover:text-white'
             )}
           >
             Visitas
@@ -257,7 +257,7 @@ export function AccessScanner({
               'liquid-pill px-3.5 py-2 text-xs font-semibold transition-all min-h-[40px] text-center',
               activeLane === 'DELIVERY'
                 ? 'bg-amber-600 text-white shadow-xs'
-                : 'bg-white/60 text-slate-600 hover:bg-white hover:text-slate-900'
+                : 'bg-white/60 dark:bg-white/10 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/20 hover:text-slate-900 dark:hover:text-white'
             )}
           >
             Paquetería
@@ -270,13 +270,13 @@ export function AccessScanner({
         {/* COLUMNA CÁMARA Y CONTROLES (7 COLS EN DESKTOP) */}
         <div className="w-full md:col-span-7 space-y-4">
           <div className="liquid-glass-elevated rounded-[2.25rem] overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-white/20 flex items-center justify-between">
+            <div className="p-4 sm:p-5 border-b border-white/20 dark:border-white/10 flex items-center justify-between">
               <div>
-                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <ShieldCheck size={19} className="text-blue-600" />
+                <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <ShieldCheck size={19} className="text-blue-600 dark:text-blue-400" />
                   <span>{heading}</span>
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Alinea el código QR del carnet digital o pase de visita
                 </p>
               </div>
@@ -359,14 +359,14 @@ export function AccessScanner({
                 <div className="relative flex-1">
                   <Search
                     size={16}
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
                   />
                   <input
                     type="text"
                     value={tokenInput}
                     onChange={(e) => setTokenInput(e.target.value)}
                     placeholder="Número de casa (ej. Casa 01), placa o token..."
-                    className="liquid-input w-full pl-9 pr-3.5 py-2.5 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 min-h-[44px]"
+                    className="liquid-input w-full pl-9 pr-3.5 py-2.5 text-base md:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 min-h-[44px]"
                   />
                 </div>
                 <Button
@@ -431,7 +431,7 @@ export function AccessScanner({
                   {result.type === 'RESIDENT' && (
                     <Badge
                       variant="outline"
-                      className="border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-lg px-2.5 py-1"
+                      className="border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-bold rounded-lg px-2.5 py-1"
                     >
                       ✓ Residente al Corriente
                     </Badge>
@@ -440,7 +440,7 @@ export function AccessScanner({
                   {result.type === 'VISITOR' && (
                     <Badge
                       variant="outline"
-                      className="border-blue-200 bg-blue-50 text-blue-700 text-xs font-bold rounded-lg px-2.5 py-1"
+                      className="border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 text-xs font-bold rounded-lg px-2.5 py-1"
                     >
                       ✓ Visita Aprobada
                     </Badge>
@@ -449,7 +449,7 @@ export function AccessScanner({
                   {result.type === 'VEHICLE' && (
                     <Badge
                       variant="outline"
-                      className="border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-lg px-2.5 py-1"
+                      className="border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-xs font-bold rounded-lg px-2.5 py-1"
                     >
                       ✓ Vehículo Autorizado
                     </Badge>
@@ -458,7 +458,7 @@ export function AccessScanner({
                   {result.type === 'RESTRICTED' && (
                     <Badge
                       variant="outline"
-                      className="border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold rounded-lg px-2.5 py-1"
+                      className="border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 text-xs font-bold rounded-lg px-2.5 py-1"
                     >
                       × Restringido
                     </Badge>
@@ -467,7 +467,7 @@ export function AccessScanner({
                   {result.balance && Number(result.balance) > 0 && (
                     <Badge
                       variant="outline"
-                      className="border-amber-200 bg-amber-50 text-amber-700 text-xs font-bold rounded-lg px-2.5 py-1"
+                      className="border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-bold rounded-lg px-2.5 py-1"
                     >
                       Adeudo: ${Number(result.balance).toFixed(2)} MXN
                     </Badge>
@@ -476,14 +476,14 @@ export function AccessScanner({
 
                 {/* Detalles complementarios */}
                 {result.details && (
-                  <div className="liquid-glass-subtle rounded-2xl p-3.5 text-xs text-slate-700">
+                  <div className="liquid-glass-subtle rounded-2xl p-3.5 text-xs text-slate-700 dark:text-slate-300">
                     <p className="font-semibold">{result.details}</p>
                   </div>
                 )}
 
                 {/* Motivo de restricción si fue denegado */}
                 {!result.allowed && result.reason && (
-                  <div className="rounded-2xl border border-rose-200 bg-rose-50/80 p-3.5 text-xs text-rose-800 space-y-1">
+                  <div className="rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/80 dark:bg-rose-500/10 p-3.5 text-xs text-rose-800 dark:text-rose-300 space-y-1">
                     <p className="font-bold">Motivo de restricción:</p>
                     <p className="leading-relaxed">{result.reason}</p>
                   </div>
@@ -491,7 +491,7 @@ export function AccessScanner({
 
                 {/* Mensaje de acción de pluma */}
                 {gateActionStatus && (
-                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-center text-xs font-bold text-emerald-800 animate-in fade-in">
+                  <div className="rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 p-3 text-center text-xs font-bold text-emerald-800 dark:text-emerald-300 animate-in fade-in">
                     {gateActionStatus}
                   </div>
                 )}
@@ -527,7 +527,7 @@ export function AccessScanner({
                       setTokenInput('');
                       setGateActionStatus(null);
                     }}
-                    className="liquid-pill w-full min-h-[44px] text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                    className="liquid-pill w-full min-h-[44px] text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
                   >
                     Escanear siguiente
                   </Button>
@@ -536,14 +536,14 @@ export function AccessScanner({
             </div>
           ) : (
             /* Tarjeta vacía en espera (Diseño cuadrado) */
-            <div className="liquid-glass rounded-[2.25rem] p-6 sm:p-8 text-center text-slate-800 shadow-xs h-full flex flex-col items-center justify-center min-h-[280px]">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600 mb-3">
+            <div className="liquid-glass rounded-[2.25rem] p-6 sm:p-8 text-center text-slate-800 dark:text-slate-100 shadow-xs h-full flex flex-col items-center justify-center min-h-[280px]">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 mb-3">
                 <QrCode size={26} />
               </div>
-              <h3 className="text-base font-bold text-slate-800">
+              <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
                 Esperando Lectura en Caseta
               </h3>
-              <p className="mt-1 text-xs text-slate-400 max-w-xs leading-relaxed">
+              <p className="mt-1 text-xs text-slate-400 dark:text-slate-400 max-w-xs leading-relaxed">
                 Apunta la cámara al código QR del carnet digital o busca por placa/número de casa para autorizar el ingreso.
               </p>
             </div>
@@ -553,61 +553,61 @@ export function AccessScanner({
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3 w-full">
             <div className="w-full liquid-glass-subtle rounded-2xl p-3 sm:p-4 shadow-xs flex flex-col justify-between gap-2 min-h-[88px] sm:min-h-[96px]">
               <div className="flex items-center justify-between w-full">
-                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 font-bold text-xs">
+                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold text-xs">
                   <Check size={16} />
                 </span>
-                <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-emerald-700">
+                <span className="inline-flex items-center rounded-full bg-emerald-500/10 dark:bg-emerald-500/20 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                   Habilitado
                 </span>
               </div>
               <div>
-                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">Pases Válidos</p>
-                <p className="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">Automático</p>
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">Pases Válidos</p>
+                <p className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">Automático</p>
               </div>
             </div>
 
             <div className="w-full liquid-glass-subtle rounded-2xl p-3 sm:p-4 shadow-xs flex flex-col justify-between gap-2 min-h-[88px] sm:min-h-[96px]">
               <div className="flex items-center justify-between w-full">
-                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 font-bold text-xs">
+                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold text-xs">
                   <CarFront size={16} />
                 </span>
-                <span className="inline-flex items-center rounded-full bg-blue-500/10 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-blue-700">
+                <span className="inline-flex items-center rounded-full bg-blue-500/10 dark:bg-blue-500/20 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-blue-700 dark:text-blue-300">
                   Pluma
                 </span>
               </div>
               <div>
-                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">Vehículos</p>
-                <p className="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">Control Carril</p>
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">Vehículos</p>
+                <p className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">Control Carril</p>
               </div>
             </div>
 
             <div className="w-full liquid-glass-subtle rounded-2xl p-3 sm:p-4 shadow-xs flex flex-col justify-between gap-2 min-h-[88px] sm:min-h-[96px]">
               <div className="flex items-center justify-between w-full">
-                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 font-bold text-xs">
+                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold text-xs">
                   <Home size={16} />
                 </span>
-                <span className="inline-flex items-center rounded-full bg-indigo-500/10 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-indigo-700">
+                <span className="inline-flex items-center rounded-full bg-indigo-500/10 dark:bg-indigo-500/20 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
                   Carnet QR
                 </span>
               </div>
               <div>
-                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">Residentes</p>
-                <p className="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">Solvencia en Vivo</p>
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">Residentes</p>
+                <p className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">Solvencia en Vivo</p>
               </div>
             </div>
 
             <div className="w-full liquid-glass-subtle rounded-2xl p-3 sm:p-4 shadow-xs flex flex-col justify-between gap-2 min-h-[88px] sm:min-h-[96px]">
               <div className="flex items-center justify-between w-full">
-                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 font-bold text-xs">
+                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold text-xs">
                   <AlertTriangle size={16} />
                 </span>
-                <span className="inline-flex items-center rounded-full bg-amber-500/10 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-amber-700">
+                <span className="inline-flex items-center rounded-full bg-amber-500/10 dark:bg-amber-500/20 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-amber-700 dark:text-amber-300">
                   Retención
                 </span>
               </div>
               <div>
-                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">Atención Req.</p>
-                <p className="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">Con Adeudo</p>
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">Atención Req.</p>
+                <p className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">Con Adeudo</p>
               </div>
             </div>
           </div>

@@ -35,7 +35,7 @@ export default async function TenantClusterFlagsPage({
         <div>
           <Link
             href="/tenant/clusters"
-            className="inline-flex min-h-[44px] items-center gap-2 text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors"
+            className="inline-flex min-h-[44px] items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
           >
             <ArrowLeft size={16} />
             <span>Volver a Clústeres y Desarrollos</span>
@@ -45,24 +45,24 @@ export default async function TenantClusterFlagsPage({
         <header className="liquid-glass-elevated rounded-[2.25rem] p-6 sm:p-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-start gap-4">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-blue-500/10 text-blue-700">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-blue-500/10 text-blue-700 dark:text-blue-400">
                 <Sliders size={22} />
               </span>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-blue-700">
+                <p className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
                   {tenant.tradeName} · {development.name}
                 </p>
-                <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+                <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
                   {cluster.name}
                 </h1>
-                <p className="mt-1.5 text-xs sm:text-sm text-slate-500 max-w-xl">
+                <p className="mt-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-xl">
                   Configura los módulos operativos y restricciones activas para esta privada. Los cambios surten efecto de inmediato para administradores y residentes.
                 </p>
               </div>
             </div>
 
             <div className="self-start sm:self-center">
-              <span className="liquid-pill inline-flex items-center gap-1.5 px-3.5 py-1 text-xs font-bold text-emerald-700 bg-emerald-500/10 border border-emerald-500/20">
+              <span className="liquid-pill inline-flex items-center gap-1.5 px-3.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/20 dark:border-emerald-500/30">
                 <Flag size={13} />
                 <span>Feature Flags</span>
               </span>
