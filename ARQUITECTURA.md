@@ -101,7 +101,27 @@ flowchart TD
 
 ---
 
-## 4. Auditoría de Infraestructura y Uso de Supabase
+## 4. Experiencia de Usuario Desktop y Mobile PWA (Oleadas 1, 2 y 3)
+
+### Oleada 1 — Ergonomía Global & Navegación PWA:
+- Dock inferior móvil con 4 accesos directos + botón **"Más"** con apertura de un **iOS Bottom Sheet** (`Sheet`) que da acceso al 100% de los módulos del rol, selector de clúster activo, configuración de cuenta y cierre de sesión.
+- Layouts de nivel de ruta unificados para `tenant/`, `seguridad/` y `clubhouse/` sin parpadeos visuales al navegar.
+- Hero compacto en el portal del residente con acceso rápido en dos columnas (*Ver Carnet QR* y *Nuevo Pase*).
+
+### Oleada 2 — Densidad de Información & Tablas Adaptables:
+- Selector de visualización en el Padrón Residencial (`/admin/residentes`): **Tarjetas** vs. **Tabla Densa**, escaneando cientos de propiedades con indicadores de solvencia, saldo y acciones directas.
+- Buscador y filtros pegajosos (`sticky top-16 z-20`) para no perder el contexto al hacer scroll en pantallas táctiles.
+- Tablero de incidencias adaptado a móvil mediante pestañas segmentadas (`Abiertas`, `En Proceso`, `Resueltas`), eliminando el scroll horizontal forzado.
+- Modal de reporte de incidencias accesible en cualquier punto del scroll y botón con captura de cámara trasera (`capture="environment"`) en conciliación bancaria.
+
+### Oleada 3 — Desktop Avanzado, Previews en Vivo y Web Share:
+- Formulario de configuración de privada (`/admin/configuracion`) segmentado en pestañas (*Cobranza y Cuotas*, *Contactos y Caseta*, *Identidad del Recibo*) y maquetado con **Live Receipt Preview** interactivo en tiempo real a 5 columnas.
+- Expediente de vivienda (`/admin/residentes/[id]`) con **Cajón Lateral Deslizante (`Sheet` / Drawer)** para auditar recibos y cuotas sin perder de vista la información del residente.
+- Botones de **Compartición Nativa Web Share API** (`navigator.share()`) con fallback automático a copiar al portapapeles en pases públicos (`/pases/[id]`) y recibos oficiales (`/recibos/[folio]`).
+
+---
+
+## 5. Auditoría de Infraestructura y Uso de Supabase
 
 Tras auditar el código fuente, dependencias en `package.json`, variables de entorno y servicios en `src/`, el rol de Supabase en la arquitectura actual es el siguiente:
 

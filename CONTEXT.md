@@ -138,6 +138,15 @@ Estado: implementado e integrado en backend y PWA del residente (`/residente/fin
 - **Comprobante de Pago Móvil con Captura Rápida (`src/modules/finance/resident-receipt-conciliator.tsx`):**
   * En dispositivos móviles, se habilitó un botón táctil directo **"Tomar Foto"** / **"Foto"** con activación de cámara trasera (`capture="environment"`), junto a la opción tradicional **"Subir Captura / PDF"**, agilizando el reporte de transferencias bancarias y practicajas desde iPhone y Android.
 
+## Oleada 3 UX/UI: Experiencia Desktop Avanzada, Previews en Vivo y Compartición Nativa (2026-11-22)
+- **Configuración de Privada con Pestañas y Vista Previa en Vivo (`src/app/admin/configuracion/page.tsx` y `cluster-settings-tabs.tsx`):**
+  * División semántica en 3 pestañas: *Cobranza y Cuotas* (monto mensual, día de corte, días de gracia, capacidad total), *Contactos y Caseta* (teléfonos de WhatsApp y caseta) e *Identidad del Recibo Oficial* (razón social, responsable, prefijo correlativo, dirección).
+  * En Desktop (`lg:grid-cols-12`), se integró un **Live Receipt Preview** (5 columnas fijas a la derecha) que renderiza en tiempo real la maqueta del recibo institucional mientras el administrador edita cualquiera de los parámetros de cobranza y emisión.
+- **Expediente de Vivienda con Cajón Lateral de Recibos (`src/app/admin/residentes/[id]/page.tsx` y `resident-receipt-drawer.tsx`):**
+  * Se incorporó el botón **"Detalle"** en cada cuota pagada para abrir un cajón lateral deslizante (`Sheet` / Drawer Liquid Glass), permitiendo auditar montos, fechas, método de pago aplicado y sellos sin abandonar la ficha de la vivienda, con botones directos para abrir o imprimir el recibo oficial completo (`/recibos/[folio]`).
+- **Compartición Nativa Web Share API en Pases y Recibos Públicos (`public-visitor-pass-view.tsx` y `public-receipt-view.tsx`):**
+  * En pases de visitante y recibos públicos se integró el botón prioritario **"Compartir por WhatsApp / App"** / **"Compartir Recibo"**, invocando `navigator.share()` nativo en iOS Safari y Android Chrome, con fallback automático a copiar al portapapeles y confirmación visual instantánea en Desktop.
+
 ## Convenciones de trabajo
 - Antes de cambiar código, revisar CONTEXT.md, README.md, AGENTS.md y `.skills/HALLMARK.md`.
 - Código en TypeScript tipado, Tailwind y componentes de `@/components/ui/*`.

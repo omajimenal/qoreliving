@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { getUnitDetail } from '@/modules/residents/actions';
 import { ResidentEditDialog } from '@/modules/residents/resident-edit-dialog';
 import { InvoicePaymentDialog } from '@/modules/residents/invoice-payment-dialog';
+import { ResidentReceiptDrawer } from '@/modules/residents/resident-receipt-drawer';
 import { ResetPasswordDialog } from '@/modules/auth/components/reset-password-dialog';
 import { UserStatusActionDialog } from '@/modules/auth/components/user-status-action-dialog';
 import { ResidentCommitteeCard } from '@/modules/admin/resident-committee-card';
@@ -373,7 +374,15 @@ export default async function ResidentDetailPage({
                         </span>
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end">
+                        <div className="flex items-center justify-end gap-2">
+                          {isPaid && (
+                            <ResidentReceiptDrawer
+                              invoice={inv}
+                              unitNumber={unit.unitNumber}
+                              clusterName={unit.clusterName}
+                              residentName={unit.isOccupied ? `${unit.firstName} ${unit.lastName}` : undefined}
+                            />
+                          )}
                           <InvoicePaymentDialog
                             invoice={inv}
                             unitId={unit.unitId}

@@ -9,6 +9,7 @@ import {
   FileCheck2,
   Printer,
   QrCode,
+  Share2,
   ShieldCheck,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
@@ -45,6 +46,7 @@ export type ReceiptData = {
 
 export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
   const [copied, setCopied] = useState(false);
+  const [shared, setShared] = useState(false);
 
   const hashSuffix = receipt.verificationHash
     ? `?h=${encodeURIComponent(receipt.verificationHash)}`
@@ -59,6 +61,30 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
       navigator.clipboard.writeText(receiptUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handleShare = async () => {
+    const shareData = {
+      title: `Recibo Oficial ${receipt.receiptFolio} - QoreLiving`,
+      text: `Comprobante de pago oficial acreditado para ${receipt.unitNumber} (${receipt.clusterName}) por un monto de $${Number(receipt.amountPaid).toFixed(2)} MXN. Puedes consultarlo aquí:`,
+      url: receiptUrl,
+    };
+
+    if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare && navigator.canShare(shareData)) {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
+      }
+    }
+
+    // Fallback copia al portapapeles
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      await navigator.clipboard.writeText(receiptUrl);
+      setShared(true);
+      setTimeout(() => setShared(false), 2500);
     }
   };
 
@@ -120,7 +146,27 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
           <span>Comprobante Digital Oficial Validado</span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleShare}
+            className="liquid-pill h-10 border-blue-500/30 bg-blue-500/15 text-xs font-bold text-blue-800 dark:text-blue-300 hover:bg-blue-500/25 cursor-pointer"
+          >
+            {shared ? (
+              <>
+                <CheckCircle2 size={14} className="mr-1.5 text-blue-600 dark:text-blue-400" />
+                ¡Enlace Copiado!
+              </>
+            ) : (
+              <>
+                <Share2 size={14} className="mr-1.5" />
+                Compartir Recibo
+              </>
+            )}
+          </Button>
+
           <Button
             type="button"
             variant="outline"

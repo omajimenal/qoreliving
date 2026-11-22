@@ -1,6 +1,18 @@
 'use client';
 
-import { Car, Clock, Download, Home, ShieldCheck, User, UserCheck } from 'lucide-react';
+import { useState } from 'react';
+import {
+  Car,
+  CheckCircle2,
+  Clock,
+  Copy,
+  Download,
+  Home,
+  Share2,
+  ShieldCheck,
+  User,
+  UserCheck,
+} from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -23,6 +35,37 @@ export function PublicVisitorPassView({
     status: string;
   };
 }) {
+  const [sharedOrCopied, setSharedOrCopied] = useState(false);
+
+  const passUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/pases/${encodeURIComponent(pass.passId)}`
+      : `https://app.qoreliving.xyz/pases/${encodeURIComponent(pass.passId)}`;
+
+  async function handleShare() {
+    const shareData = {
+      title: `Pase de Visitante - ${pass.visitorName}`,
+      text: `Hola ${pass.visitorName}, te comparto tu Pase Digital de Acceso a ${pass.clusterName} (${pass.unitNumber}). Presenta este código QR en la caseta de vigilancia:`,
+      url: passUrl,
+    };
+
+    if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare && navigator.canShare(shareData)) {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch (err) {
+        // Fallback si el usuario canceló la compartición o el navegador rechazó
+        if ((err as Error)?.name === 'AbortError') return;
+      }
+    }
+
+    // Fallback: Copiar enlace al portapapeles
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      await navigator.clipboard.writeText(passUrl);
+      setSharedOrCopied(true);
+      setTimeout(() => setSharedOrCopied(false), 2500);
+    }
+  }
   function downloadPass() {
     const qrCanvas = document.getElementById('public-pass-qr') as HTMLCanvasElement | null;
     if (!qrCanvas) return;
@@ -215,14 +258,35 @@ export function PublicVisitorPassView({
             </p>
           </div>
 
-          <Button
-            type="button"
-            onClick={downloadPass}
-            className="liquid-pill h-12 w-full bg-emerald-600 font-bold text-sm text-white shadow-md hover:bg-emerald-700 active:scale-[0.98] transition-all cursor-pointer"
-          >
-            <Download size={18} className="mr-2" />
-            Descargar Imagen del Pase
-          </Button>
+          <div className="space-y-2.5">
+            <Button
+              type="button"
+              onClick={handleShare}
+              className="liquid-pill h-12 w-full bg-blue-600 font-bold text-sm text-white shadow-md hover:bg-blue-700 active:scale-[0.98] transition-all cursor-pointer"
+            >
+              {sharedOrCopied ? (
+                <>
+                  <CheckCircle2 size={18} className="mr-2 text-white" />
+                  <span>¡Enlace de Pase Copiado!</span>
+                </>
+              ) : (
+                <>
+                  <Share2 size={18} className="mr-2" />
+                  <span>Compartir por WhatsApp / App</span>
+                </>
+              )}
+            </Button>
+
+            <Button
+              type="button"
+              onClick={downloadPass}
+              variant="outline"
+              className="liquid-pill h-11 w-full border-slate-300 dark:border-white/10 bg-white/70 dark:bg-white/5 font-semibold text-xs text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-white/10 active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <Download size={16} className="mr-2 text-slate-500 dark:text-slate-400" />
+              Descargar Imagen del Pase
+            </Button>
+          </div>
         </div>
       </div>
     </main>
