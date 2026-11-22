@@ -314,7 +314,7 @@ export async function sendAnnouncementAction(data: SendAnnouncementInput) {
         priority: data.priority || 'NORMAL',
         title: data.title,
         message: data.message,
-        actionUrl: data.actionUrl || null,
+        actionUrl: data.actionUrl || '/residente/comunicados',
       })
       .returning({ id: announcements.id });
 
@@ -322,13 +322,14 @@ export async function sendAnnouncementAction(data: SendAnnouncementInput) {
 
     // 4. Crear notificaciones en el buzón interno (in-app notifications)
     if (recipientList.length > 0) {
+      const defaultUrl = data.actionUrl || '/residente/comunicados';
       const notificationRows = recipientList.map((userId) => ({
         userId,
         announcementId: newAnnouncement.id,
         title: data.title,
         message: data.message,
         category: data.category,
-        actionUrl: data.actionUrl || null,
+        actionUrl: defaultUrl,
         isRead: false,
       }));
 
@@ -353,7 +354,7 @@ export async function sendAnnouncementAction(data: SendAnnouncementInput) {
       const deadSubscriptionIds: string[] = [];
       let pushSuccessCount = 0;
 
-      await Promise.all(
+      const settledResults = await Promise.allSettled(
         subscriptions.map(async (sub) => {
           const subKey: PushSubscriptionKeys = {
             endpoint: sub.endpoint,
@@ -367,21 +368,27 @@ export async function sendAnnouncementAction(data: SendAnnouncementInput) {
             title: data.title,
             message: data.message,
             category: data.category,
-            actionUrl: data.actionUrl || '/',
+            actionUrl: defaultUrl,
             tag: `announcement-${newAnnouncement.id}`,
           });
 
+          return { subId: sub.id, pushResult };
+        })
+      );
+
+      for (const res of settledResults) {
+        if (res.status === 'fulfilled') {
+          const { subId, pushResult } = res.value;
           if (pushResult.success) {
             pushSuccessCount++;
           } else if (
             pushResult.statusCode === 404 ||
             pushResult.statusCode === 410
           ) {
-            // Suscripción caducada o eliminada del navegador
-            deadSubscriptionIds.push(sub.id);
+            deadSubscriptionIds.push(subId);
           }
-        })
-      );
+        }
+      }
 
       // Limpiar suscripciones inválidas/caducadas
       if (deadSubscriptionIds.length > 0) {

@@ -10,6 +10,7 @@ import { isTrackingKeyAlreadyUsed, lockTrackingKey } from '@/server/services/rec
 import { normalizeTrackingKey } from '@/server/services/receipt-extractor.service';
 import { getApiSessionContext, isResidentContext } from '@/server/services/session.service';
 import { resolveReceiptPath, StorageError } from '@/server/services/storage.service';
+import { sendPushToClusterAdmins } from '@/shared/lib/web-push';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -212,6 +213,15 @@ export async function POST(request: NextRequest) {
       });
 
       return insertedProofId;
+    });
+
+    // Notificar a los administradores locales del clúster sobre el nuevo comprobante recibido
+    void sendPushToClusterAdmins(context.clusterId, {
+      title: '💰 Nuevo Comprobante de Pago',
+      message: `Comprobante de $${formattedAmount} MXN (${bank}) recibido para conciliación.`,
+      actionUrl: '/admin/finanzas/conciliaciones',
+      category: 'FINANZAS',
+      tag: `proof-new-${paymentId}`,
     });
 
     revalidatePath('/residente/finanzas');

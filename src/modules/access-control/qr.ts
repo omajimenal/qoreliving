@@ -7,6 +7,7 @@ import { db } from '@/shared/db/client';
 import { clusters, maintenanceInvoices, units, userAssignments, users, visitorPasses } from '@/shared/db/schema';
 import { getCurrentClusterContext, getSessionSecretForAuth } from '@/shared/lib/cluster-context';
 import { checkScannerRateLimit } from '@/shared/lib/rate-limit';
+import { sendPushToUser } from '@/shared/lib/web-push';
 
 const activeInvoiceStatuses = ['PENDING', 'OVERDUE'] as const;
 
@@ -92,7 +93,19 @@ export async function verifyAccessQR(jwtToken: string, expectedClusterId: string
     const overdueBalance = Number(row.overdueBalance ?? 0).toFixed(2);
     const hasOverdue = Number(row.overdueCount ?? 0) > 0;
     const isSolvent = row.unit.solvencyStatus === 'SOLVENT' && !hasOverdue;
-    return { isValid: isSolvent, isSolvent, unitNumber: row.unit.unitNumber, residentName: `${row.resident.firstName} ${row.resident.lastName}`, currentBalance, reason: isSolvent ? undefined : debtReason(Number(overdueBalance) > 0 ? overdueBalance : currentBalance) ?? 'Acceso restringido por estatus de cuenta.' };
+    const rejectionReason = isSolvent ? undefined : debtReason(Number(overdueBalance) > 0 ? overdueBalance : currentBalance) ?? 'Acceso restringido por estatus de cuenta.';
+
+    if (!isSolvent && row?.resident?.id) {
+      void sendPushToUser(row.resident.id, {
+        title: '⚠️ Acceso Restringido en Caseta',
+        message: `Intento de acceso para ${row.unit.unitNumber}. Motivo: ${rejectionReason}`,
+        actionUrl: '/residente/qr',
+        category: 'ACCESO_SEGURIDAD',
+        tag: `resident-qr-denied-${row.unit.id}`,
+      });
+    }
+
+    return { isValid: isSolvent, isSolvent, unitNumber: row.unit.unitNumber, residentName: `${row.resident.firstName} ${row.resident.lastName}`, currentBalance, reason: rejectionReason };
   } catch (error) {
     if (error instanceof errors.JWTExpired || (error instanceof errors.JOSEError && error.code === 'ERR_JWT_EXPIRED')) throw new Error('Código expirado, solicita un nuevo QR en la app');
     return { isValid: false, isSolvent: false, unitNumber: '', residentName: '', currentBalance: '0.00', reason: 'Código inválido o no verificable.' };
@@ -408,6 +421,15 @@ export async function verifyVisitorPass(token: string, expectedClusterId: string
 
     const now = Date.now();
     if (!pass || pass.pass.status !== 'ACTIVE' || now < pass.pass.validFrom.getTime() || now > pass.pass.validUntil.getTime()) {
+      if (pass?.pass?.createdBy) {
+        void sendPushToUser(pass.pass.createdBy, {
+          title: '⚠️ Intento de Acceso con Pase No Vigente',
+          message: `Se detectó un intento de ingreso en caseta con el pase de ${pass.pass.visitorName} (Estatus: ${pass.pass.status}).`,
+          actionUrl: '/residente/qr',
+          category: 'ACCESO_SEGURIDAD',
+          tag: `visit-invalid-${pass.pass.id}`,
+        });
+      }
       return { isValid: false, reason: 'El pase no está vigente o fue cancelado.' };
     }
 
@@ -418,6 +440,15 @@ export async function verifyVisitorPass(token: string, expectedClusterId: string
         .set({ usedAt: new Date() })
         .where(eq(visitorPasses.id, pass.pass.id));
     } catch {}
+
+    // Notificar al residente de la llegada
+    void sendPushToUser(pass.pass.createdBy, {
+      title: '🚗 Visita Ingresó al Fraccionamiento',
+      message: `${pass.pass.visitorName} acaba de registrar su ingreso en caseta (${pass.unit.unitNumber}).`,
+      actionUrl: '/residente/qr',
+      category: 'ACCESO_VISITA',
+      tag: `visit-entry-${pass.pass.id}`,
+    });
 
     return {
       isValid: true,

@@ -74,6 +74,48 @@ Estado: implementado e integrado en backend y PWA del residente (`/residente/fin
 ### Generación Automática (Lazy Check) de Cuotas Ordinarias Mensuales (`src/modules/finance/billing-service.ts`)
 - `ensureCurrentMonthInvoiceForUnit(unitId, clusterId, referenceDate)`: al cargar `/residente/finanzas`, `/residente` o el detalle de vivienda en administración (`getUnitDetail`), verifica de forma idempotente si existe en `maintenance_invoices` la cuota ordinaria del mes en curso (`YYYY-MM`). Si no existe, la crea automáticamente con concepto `"Cuota de Mantenimiento - <Mes> <Año>"` (ej. `"Cuota de Mantenimiento - Noviembre 2026"`), fecha de vencimiento el día 10 del mes (`YYYY-MM-10`), monto configurado en `clusters.maintenanceFee` (fallback `850.00`) y estatus `'PENDING'` (o `'OVERDUE'` si ya pasó el día 10), sincronizando `units.currentBalance` con la suma de cuotas pendientes/vencidas.
 
+## Dark/Light Mode bajo iOS Liquid Glass (implementado 2026-11-22)
+- Cobertura total en todos los portales: Residente, Admin, Caseta/Seguridad, Casa Club, Tenant Corporativo, Super Admin y Vistas Públicas (`/pases/[id]` y `/recibos/[folio]`).
+- La preferencia de apariencia (`Sistema` / `Claro` / `Oscuro`) se gestiona exclusivamente en `/cuenta` (`account-view.tsx`). No existen selectores en navbar ni botones flotantes.
+- Excepciones ópticas:
+  * QR en `/pases/[id]` mantiene fondo blanco puro permanente (`bg-white p-3.5 rounded-2xl`) para escaneo instantáneo en caseta.
+  * Recibos en `/recibos/[folio]` incluyen clases `print:bg-white print:text-slate-900` para impresión y exportación PDF limpia sin fondo oscuro.
+
+## Selector de Clúster Activo (`ClusterSwitcher`) y Autorización Multi-Tenant (2026-11-22)
+- `ClusterSwitcher` en la cabecera Desktop y Mobile de `AppShell.tsx` permite alternar la privada activa.
+- Server Action `switchClusterAction(targetClusterId)`:
+  * `SUPERUSER`: acceso global irrestricto.
+  * `TENANT_ADMIN`: acceso a cualquier clúster del tenant corporativo.
+  * `LOCAL_ADMIN` / `RESIDENTES`: restringido a clústeres donde posean membresía explícita (`clusterMemberships` o `userAssignments`).
+- Persistencia en cookie `active_cluster_id` (`HttpOnly`, `SameSite=Lax`, `Path=/`), resuelta por `getCurrentClusterContext()`.
+
+## Sistema Integral de Notificaciones: Web Push VAPID + In-App Dual Sync (2026-11-22)
+- Protocolo: Web Push RFC 8292 con llaves VAPID (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`).
+- Endpoints:
+  * `GET /api/push/public-key`: retorna clave pública en runtime.
+  * `POST /api/push/subscribe`: registra/actualiza suscripción de dispositivo en tabla `push_subscriptions`.
+  * `DELETE /api/push/subscribe`: elimina suscripción del usuario.
+  * `POST /api/push/test`: envía notificación push y registro in-app de prueba.
+- Service Worker (`worker/index.ts` compilado por `@ducanh2912/next-pwa`): escucha `push` y `notificationclick`, navegando a `data.url`.
+- Despachadores (`src/shared/lib/web-push.ts`):
+  * `sendPushToUser(userId, payload)`: inserta en `notifications` (buzón in-app), despacha Web Push con `Promise.allSettled`, poda suscripciones 404/410.
+  * `sendPushToClusterAdmins(clusterId, payload)`: notifica a todos los administradores del clúster.
+  * `sendPushToTenantAdmins(tenantId, payload)`: notifica a administradores de la desarrolladora/tenant.
+- Disparadores en vivo:
+  * Caseta/Accesos: ingreso de visita validado o QR no vigente -> residente (`/residente/qr`).
+  * Paquetería: paquete recibido con PIN o paquete entregado -> residente (`/residente/paquetes`).
+  * Finanzas: comprobante reportado por residente -> administradores locales (`/admin/finanzas/conciliaciones`); comprobante aprobado/rechazado o recordatorio 1-Click -> residente (`/residente/finanzas`).
+  * Comunicados: publicación masiva -> residentes (`/residente/comunicados`).
+  * Amenidades: solicitud de reservación -> administradores (`/admin/amenidades`); aprobación/rechazo -> residente (`/residente/amenidades/mis-reservas`).
+  * Incidencias y Garantías: nueva incidencia -> administradores (`/admin/incidencias`); actualización técnica -> residente (`/residente/incidencias`); garantía de constructora -> tenant admin (`/tenant/garantias`).
+- UI en `/cuenta`: tarjeta "Notificaciones Push en este Dispositivo" con estado en vivo (`Activadas`, `Permiso denegado`, `Pendiente de activar`, `En iOS: agrega la app a Inicio primero`), botón "Activar Notificaciones" y botón "Enviar Notificación de Prueba".
+
+## Auditoría del Uso de Supabase (2026-11-22)
+- PostgreSQL: se utiliza como motor relacional primario mediante `DATABASE_URL` (o Docker local) administrado exclusivamente con Drizzle ORM.
+- Storage: inactivo en Supabase; los comprobantes y archivos se almacenan en el sistema de archivos local (`UPLOAD_DIR`) y se sirven por `/api/payments/receipt-view/[...path]`.
+- Auth: gestionado internamente con bcrypt y JWT en cookie `qore_living_session`; sincronización opcional con `@supabase/supabase-js` si se configuran llaves de servicio.
+- Realtime: inactivo en Supabase; la plataforma utiliza optimismo en Server Actions, revalidación de caché Next.js y Web Push para segundo plano.
+
 ## Convenciones de trabajo
 - Antes de cambiar código, revisar CONTEXT.md, README.md, AGENTS.md y `.skills/HALLMARK.md`.
 - Código en TypeScript tipado, Tailwind y componentes de `@/components/ui/*`.

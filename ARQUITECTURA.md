@@ -1,0 +1,119 @@
+# QoreLiving — Especificación de Arquitectura Técnica
+
+> **Versión:** 2.4.0 (Noviembre 2026)  
+> **Ámbito:** Plataforma Integral Residencial y de Administración Condominal  
+> **Stack:** Next.js 14+ (App Router), TypeScript Estricto, Tailwind CSS, Lucide Icons, Shadcn UI / Radix UI, Drizzle ORM, Web Push VAPID RFC 8292, PWA.
+
+---
+
+## 1. Diseño Visual: iOS Liquid Glass en Dark y Light Mode
+
+La interfaz adopta la filosofía visual **iOS Liquid Glass**, combinando superficies translúcidas con desenfoque de fondo (`backdrop-blur-xl`), bordes finos con reflejo de luz, paleta de colores obsidian nocturna y acabados orgánicos en todos los portales.
+
+### Principios Fundamentales:
+1. **Gobernanza Centralizada del Tema:**
+   - No existen botones flotantes ni selectores de tema en barras de navegación o encabezados.
+   - La preferencia de apariencia (`Sistema` / `Claro` / `Oscuro`) se gestiona exclusivamente en `/cuenta` (`account-view.tsx`) y se sincroniza mediante `ThemeProvider` (`next-themes`) con clases CSS y variables de entorno.
+2. **Homologación de Componentes:**
+   - **Light Mode:** Superficies blancas flotantes (`bg-white/80` o `bg-slate-50`), bordes sutiles `border-slate-200/80` y sombras suaves (`shadow-xs` a `shadow-md`).
+   - **Dark Mode:** Acabados translúcidos oscuros (`dark:bg-slate-900/75 dark:hover:bg-slate-800/80 dark:border-white/10 dark:text-slate-100 backdrop-blur-xl`).
+3. **Excepciones Ópticas Obligatorias:**
+   - **Pases de Visita (`/pases/[id]`):** El contenedor del código QR mantiene fondo blanco puro permanente (`bg-white p-3.5 rounded-2xl`) para garantizar contraste y lectura inmediata por cualquier lector óptico o cámara en caseta.
+   - **Recibos Oficiales (`/recibos/[folio]`):** Incluye clases `print:bg-white print:text-slate-900` para exportación limpia a PDF o impresión física sin gasto innecesario de tinta oscura.
+
+---
+
+## 2. Multi-Tenancy y Cambio de Clúster Activo (`ClusterSwitcher`)
+
+### Jerarquía de Entidades:
+```
+Tenant (Desarrolladora o Empresa de Administración)
+  └── Developments (Desarrollos Inmobiliarios)
+        └── Clusters (Privadas, Condominios o Fases)
+              └── Units (Viviendas / Lotes)
+                    └── User Assignments & Memberships
+```
+
+### Mecanismo de Cambio de Clúster (`ClusterSwitcher` & Server Action):
+- El componente `ClusterSwitcher` en `AppShell.tsx` permite alternar entre privadas asignadas tanto en Desktop como en Mobile PWA.
+- La Server Action `switchClusterAction(targetClusterId)` aplica validación estricta de autorización:
+  * **SUPERUSER:** Puede alternar a cualquier clúster registrado en la base de datos.
+  * **TENANT_ADMIN:** Puede alternar a cualquier clúster perteneciente a desarrollos de su Tenant.
+  * **LOCAL_ADMIN / RESIDENTES:** Solo pueden alternar a clústeres donde cuenten con membresía activa verificada en `cluster_memberships` o asignación en `user_assignments`.
+- **Persistencia de Sesión:** El cambio se almacena en la cookie `active_cluster_id` (`HttpOnly`, `SameSite=Lax`, `Path=/`), permitiendo a `getCurrentClusterContext()` resolver el contexto activo en cada Server Component y Server Action con revalidación inmediata de rutas (`/admin`, `/residente`, `/seguridad`, `/casaclub`).
+
+---
+
+## 3. Arquitectura de Notificaciones: Web Push VAPID + In-App Dual Sync
+
+QoreLiving implementa un sistema unificado de notificaciones que sincroniza en tiempo real el buzón in-app (campana y popover) con alertas nativas Web Push RFC 8292 para dispositivos móviles (iOS/Android PWA) y de escritorio (macOS/Windows/Linux).
+
+```mermaid
+flowchart TD
+    E[Evento en Módulo\nCaseta / Finanzas / Amenidades / Tickets / Avisos] --> S[web-push.ts\nsendPushToUser / sendPushToClusterAdmins / sendPushToTenantAdmins]
+    S --> DB_NOTIF[1. Inserción In-App\nTabla notifications]
+    S --> DB_SUB[2. Consulta Suscripciones\nTabla push_subscriptions]
+    DB_SUB --> WP[3. webpush.sendNotification\nPromise.allSettled]
+    WP --> PWA[4. Service Worker\nworker/index.ts -> push event]
+    PWA --> UI_SYS[5. Alerta Push Nativa del SO\nBanner / Sonido / Notificación]
+    UI_SYS --> CLICK[6. notificationclick\nNavega a data.url y hace focus]
+    DB_NOTIF --> POP[NotificationsPopover\nCampana en AppShell]
+```
+
+### Componentes Clave:
+1. **Esquema de Base de Datos (`src/shared/db/schema.ts`):**
+   - `push_subscriptions`: Almacena `userId`, `endpoint`, `p256dh`, `auth`, `userAgent` y timestamps. Índice único sobre `endpoint`.
+   - `notifications`: Buzón individual por usuario con `userId`, `announcementId`, `title`, `message`, `category`, `actionUrl`, `isRead`, `readAt`.
+   - `announcements`: Registro histórico de comunicados emitidos en cascada (`scopeLevel`).
+2. **Endpoints API (`/api/push/**`):**
+   - `GET /api/push/public-key`: Entrega la llave pública VAPID en runtime.
+   - `POST /api/push/subscribe`: Registra o actualiza la suscripción del dispositivo autenticado.
+   - `DELETE /api/push/subscribe`: Elimina una suscripción cuando el usuario la revoca.
+   - `POST /api/push/test`: Dispara una notificación de prueba inmediata hacia el usuario conectado para validar recepción y configuración VAPID.
+3. **Service Worker (`worker/index.ts` & `@ducanh2912/next-pwa`):**
+   - Escucha el evento `push`, parsea el payload JSON y construye la notificación nativa con icono, badge y URL de acción.
+   - Escucha `notificationclick`, cierra la notificación, busca ventanas abiertas de QoreLiving y navega hacia `data.url`.
+4. **Funciones de Despacho (`src/shared/lib/web-push.ts`):**
+   - `sendPushToUser(userId, payload)`: Inserta el registro in-app, ejecuta `await Promise.allSettled` contra todas las terminales del usuario, y poda automáticamente suscripciones caducadas con código HTTP 404 o 410.
+   - `sendPushToClusterAdmins(clusterId, payload)`: Resuelve y notifica a todos los administradores locales del fraccionamiento.
+   - `sendPushToTenantAdmins(tenantId, payload)`: Notifica a administradores corporativos del Tenant.
+
+### Matriz de Disparadores Automáticos (Event Triggers):
+| Módulo | Evento Desencadenante | Destinatario | Ruta de Destino (`actionUrl`) | Categoría |
+| :--- | :--- | :--- | :--- | :--- |
+| **Caseta / Accesos** | Validación de ingreso de visita por QR | Residente anfitrión | `/residente/qr` | `ACCESO_VISITA` |
+| **Caseta / Accesos** | Intento de QR no vigente / expirado / restringido | Residente anfitrión | `/residente/qr` | `ACCESO_SEGURIDAD` |
+| **Paquetería** | Recepción de paquete en caseta (con PIN) | Residentes de la vivienda | `/residente/paquetes` | `PAQUETERIA` |
+| **Paquetería** | Entrega de paquete retirado con PIN | Residentes de la vivienda | `/residente/paquetes` | `PAQUETERIA` |
+| **Finanzas** | Residente reporta comprobante de pago | Administradores locales | `/admin/finanzas/conciliaciones` | `FINANZAS` |
+| **Finanzas** | Comprobante aprobado (emisión de recibo) | Residente remitente | `/residente/finanzas` | `FINANZAS` |
+| **Finanzas** | Comprobante rechazado (con motivo) | Residente remitente | `/residente/finanzas` | `FINANZAS` |
+| **Finanzas** | Recordatorio 1-Click de cuota vencida | Residentes de la vivienda | `/residente/finanzas` | `COBRANZA` |
+| **Comunicados** | Publicación de aviso masivo / urgente | Residentes del clúster | `/residente/comunicados` | `COMUNICADOS` |
+| **Amenidades** | Solicitud de reservación sujeta a aprobación | Administradores locales | `/admin/amenidades` | `AMENIDADES` |
+| **Amenidades** | Aprobación o rechazo de reservación | Residente solicitante | `/residente/amenidades/mis-reservas` | `AMENIDADES` |
+| **Incidencias** | Nueva incidencia comunitaria reportada | Administradores locales | `/admin/incidencias` | `INCIDENCIAS` |
+| **Incidencias** | Cambio de estatus o nota técnica de técnico | Residente creador | `/residente/incidencias` | `INCIDENCIAS` |
+| **Garantías** | Solicitud de garantía de vivienda registrada | Tenant Admins (Constructora) | `/tenant/garantias` | `GARANTIAS` |
+
+### Soporte Especial para Apple iOS / iPadOS:
+- Apple exige que las PWAs en iOS 16.4+ estén agregadas a la pantalla de Inicio para admitir la API Web Push.
+- `usePushNotifications` detecta el estado `isIosSafariNotInstalled` y en `/cuenta` orienta al residente con instrucciones precisas para agregar la aplicación a Inicio (`Compartir > Agregar a Inicio`).
+
+---
+
+## 4. Auditoría de Infraestructura y Uso de Supabase
+
+Tras auditar el código fuente, dependencias en `package.json`, variables de entorno y servicios en `src/`, el rol de Supabase en la arquitectura actual es el siguiente:
+
+1. **Base de Datos Relacional (PostgreSQL):**
+   - **Activa:** Supabase proporciona la instancia de PostgreSQL en la nube configurada en `DATABASE_URL` (`aws-1-us-west-2.pooler.supabase.com:5432/postgres`) a través del connection pooler, o fallback en contenedor local Docker para desarrollo/pruebas.
+   - **Acceso:** Todas las operaciones DDL/DML se realizan exclusivamente mediante **Drizzle ORM**, sin llamadas directas al cliente Supabase REST ni PostgREST.
+2. **Almacenamiento de Archivos (Storage):**
+   - **Inactivo en Supabase:** Los comprobantes de pago, fotografías de incidencias y evidencias se almacenan localmente en el sistema de archivos (`src/server/services/storage.service.ts` utilizando la variable `UPLOAD_DIR`, por defecto `./uploads/receipts` en dev y `/app/uploads/receipts` en prod).
+   - Los archivos se sirven de forma segura y autorizada a través de la ruta `/api/payments/receipt-view/[...path]`. Los buckets de Supabase Storage no están en uso activo.
+3. **Autenticación (Auth):**
+   - **Nativa en QoreLiving:** La autenticación principal de residentes, guardias y administradores se realiza mediante credenciales directas en PostgreSQL (contraseñas hasheadas con `bcryptjs`) y tokens JWT HS256 firmados con clave secreta y transmitidos en cookies `HttpOnly` (`qore_living_session`).
+   - **Sincronización Opcional:** Existe una sincronización secundaria con Supabase Auth (`@supabase/supabase-js`) en `src/modules/auth/change-password-action.ts` y `src/modules/auth/actions.ts` que se activa únicamente si se configuran `NEXT_PUBLIC_SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`.
+4. **Tiempo Real (Realtime):**
+   - **Inactivo en Supabase:** No se utilizan canales WebSocket de Supabase Realtime. Las actualizaciones en vivo se manejan mediante optimismo en Server Actions, revalidación de caché (`revalidatePath`), sondeo suave en la campana de notificaciones y Web Push nativo en segundo plano.

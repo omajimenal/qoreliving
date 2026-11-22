@@ -20,6 +20,7 @@ import { getCurrentClusterContext, getSessionSecretForAuth, isInMemoryFallbackAl
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
 import { checkScannerRateLimit } from '@/shared/lib/rate-limit';
 import { sanitizeClientError } from '@/shared/lib/errors';
+import { sendPushToClusterAdmins, sendPushToUser } from '@/shared/lib/web-push';
 import {
   amenityRulesConfigSchema,
   bookingPoliciesSchema,
@@ -279,13 +280,31 @@ export async function requestBooking(input: {
         })
         .returning({ id: amenityBookings.id });
 
-      return { id: booking.id, status };
+      return {
+        id: booking.id,
+        status,
+        amenityName: amenity.name,
+        bookingDate: eligibility.requestedDate,
+        startTime,
+        endTime,
+      };
     });
 
     const successMsg =
       result.status === 'PENDING_APPROVAL'
         ? 'Solicitud enviada para aprobación.'
         : 'Reservación confirmada.';
+
+    // Notificar a los administradores locales del clúster si requiere aprobación
+    if (result.status === 'PENDING_APPROVAL') {
+      void sendPushToClusterAdmins(context.clusterId, {
+        title: '📅 Nueva Solicitud de Amenidad',
+        message: `Solicitud recibida para ${result.amenityName} en fecha ${result.bookingDate} (${result.startTime} - ${result.endTime}).`,
+        actionUrl: '/admin/amenidades',
+        category: 'AMENIDADES',
+        tag: `booking-new-${result.id}`,
+      });
+    }
 
     return {
       ok: true,
@@ -739,7 +758,12 @@ export async function reviewBooking(bookingId: string, decision: 'APPROVE' | 'RE
 
     // Verificar pertenencia de la reservación al clúster de la sesión activa
     const [scopedBooking] = await db
-      .select({ id: amenityBookings.id })
+      .select({
+        id: amenityBookings.id,
+        reservedBy: amenityBookings.reservedBy,
+        bookingDate: amenityBookings.bookingDate,
+        amenityName: amenities.name,
+      })
       .from(amenityBookings)
       .innerJoin(amenities, eq(amenities.id, amenityBookings.amenityId))
       .where(
@@ -765,6 +789,19 @@ export async function reviewBooking(bookingId: string, decision: 'APPROVE' | 'RE
     // Actualizar en memoria si aplica
     if (isInMemoryFallbackAllowed()) {
       inMemoryBookings = inMemoryBookings.map((b) => (b.id === bookingId ? { ...b, status: newStatus } : b));
+    }
+
+    // Notificar al residente sobre la resolución de su solicitud
+    if (scopedBooking.reservedBy) {
+      void sendPushToUser(scopedBooking.reservedBy, {
+        title: decision === 'APPROVE' ? '🎉 Reservación Aprobada' : '❌ Reservación Rechazada',
+        message: `Tu solicitud para ${scopedBooking.amenityName} el día ${scopedBooking.bookingDate} ha sido ${
+          decision === 'APPROVE' ? 'aprobada' : 'rechazada'
+        }.`,
+        actionUrl: '/residente/amenidades/mis-reservas',
+        category: 'AMENIDADES',
+        tag: `booking-review-${bookingId}`,
+      });
     }
 
     revalidatePath('/admin/amenidades');

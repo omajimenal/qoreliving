@@ -27,14 +27,27 @@ export function usePushNotifications() {
   const [permission, setPermission] = useState<NotificationPermission>('default');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [isIosPwa, setIsIosPwa] = useState<boolean>(false);
+  const [isIosSafariNotInstalled, setIsIosSafariNotInstalled] = useState<boolean>(false);
 
   useEffect(() => {
-    if (
-      typeof window !== 'undefined' &&
-      'serviceWorker' in navigator &&
-      'PushManager' in window &&
-      'Notification' in window
-    ) {
+    if (typeof window === 'undefined') return;
+
+    const isIos =
+      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isStandalone =
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true ||
+      window.matchMedia('(display-mode: standalone)').matches;
+
+    setIsIosPwa(isIos && isStandalone);
+    setIsIosSafariNotInstalled(isIos && !isStandalone);
+
+    const hasSw = 'serviceWorker' in navigator;
+    const hasPush = 'PushManager' in window;
+    const hasNotif = 'Notification' in window;
+
+    if (hasSw && hasPush && hasNotif) {
       setIsSupported(true);
       setPermission(Notification.permission);
 
@@ -48,11 +61,19 @@ export function usePushNotifications() {
         .catch((err) => {
           console.warn('Error verificando suscripción Push existente:', err);
         });
+    } else {
+      setIsSupported(false);
     }
   }, []);
 
   async function subscribe(): Promise<{ success: boolean; error?: string }> {
     if (!isSupported) {
+      if (isIosSafariNotInstalled) {
+        const msg =
+          'En iPhone/iPad: agrega QoreLiving a tu pantalla de Inicio (Compartir > Agregar a Inicio) para habilitar notificaciones push.';
+        setError(msg);
+        return { success: false, error: msg };
+      }
       const msg = 'Tu navegador o dispositivo no soporta notificaciones Web Push.';
       setError(msg);
       return { success: false, error: msg };
@@ -66,7 +87,7 @@ export function usePushNotifications() {
       setPermission(requestedPermission);
 
       if (requestedPermission !== 'granted') {
-        const msg = 'Permiso de notificaciones denegado por el usuario.';
+        const msg = 'Permiso de notificaciones denegado en el navegador.';
         setError(msg);
         setIsLoading(false);
         return { success: false, error: msg };
@@ -83,7 +104,7 @@ export function usePushNotifications() {
           vapidPublicKey = keyData.publicKey?.trim() || '';
         }
       } catch (err) {
-        console.warn('No fue posible consultar /api/push/public-key en runtime:', err);
+        console.warn('No fue posible consultar /api/push/public-key:', err);
       }
 
       if (!vapidPublicKey) {
@@ -97,7 +118,7 @@ export function usePushNotifications() {
         try {
           await subscription.unsubscribe();
         } catch (unsubErr) {
-          console.warn('Error renovando suscripción Push existente:', unsubErr);
+          console.warn('Error renovando suscripción Push previa:', unsubErr);
         }
       }
 
@@ -111,17 +132,33 @@ export function usePushNotifications() {
       const auth = json.keys?.auth;
 
       if (!p256dh || !auth) {
-        throw new Error('No se pudieron obtener las llaves de suscripción Push.');
+        throw new Error('No se pudieron obtener las llaves criptográficas de suscripción.');
       }
 
+      // 1. Guardar vía Server Action
       const result = await saveSubscriptionAction({
         endpoint: subscription.endpoint,
         keys: { p256dh, auth },
         userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : undefined,
       });
 
+      // 2. Sincronizar también vía API endpoint
+      try {
+        await fetch('/api/push/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            endpoint: subscription.endpoint,
+            keys: { p256dh, auth },
+            userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : undefined,
+          }),
+        });
+      } catch (apiErr) {
+        console.warn('Sync /api/push/subscribe fallback:', apiErr);
+      }
+
       if (!result.success) {
-        throw new Error(result.error || 'Error al guardar la suscripción en el servidor.');
+        throw new Error(result.error || 'Error al persistir la suscripción en el servidor.');
       }
 
       setIsSubscribed(true);
@@ -136,12 +173,40 @@ export function usePushNotifications() {
     }
   }
 
+  async function sendTestNotification(): Promise<{ success: boolean; message: string }> {
+    try {
+      const res = await fetch('/api/push/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        return {
+          success: true,
+          message: data.message || 'Notificación de prueba enviada con éxito.',
+        };
+      }
+      return {
+        success: false,
+        message: data.error || 'Error al enviar notificación de prueba.',
+      };
+    } catch (err) {
+      return {
+        success: false,
+        message: err instanceof Error ? err.message : 'Error al enviar prueba.',
+      };
+    }
+  }
+
   return {
     isSupported,
     isSubscribed,
     permission,
     isLoading,
     error,
+    isIosPwa,
+    isIosSafariNotInstalled,
     subscribe,
+    sendTestNotification,
   };
 }

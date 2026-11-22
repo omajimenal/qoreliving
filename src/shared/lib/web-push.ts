@@ -1,7 +1,14 @@
 import webpush from 'web-push';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
-import { pushSubscriptions } from '@/shared/db/schema';
+import {
+  clusterMemberships,
+  clusters,
+  developments,
+  notifications,
+  pushSubscriptions,
+  userAssignments,
+} from '@/shared/db/schema';
 
 const VAPID_SUBJECT = process.env.VAPID_SUBJECT?.trim() || '';
 const VAPID_PUBLIC_KEY =
@@ -16,12 +23,13 @@ if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY && VAPID_SUBJECT) {
   try {
     webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
     vapidInitialized = true;
+    console.info('[web-push] VAPID configurado exitosamente.');
   } catch (error) {
     console.error('[web-push] Error al inicializar VAPID details:', error);
   }
 } else {
   console.warn(
-    '[web-push] Web Push deshabilitado: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY o VAPID_SUBJECT (obligatorio) no están configuradas.'
+    '[web-push] Web Push en modo degradado: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY o VAPID_SUBJECT no están configuradas.'
   );
 }
 
@@ -44,12 +52,19 @@ export interface PushSubscriptionKeys {
   };
 }
 
+export function isVapidReady(): boolean {
+  return vapidInitialized;
+}
+
+export function getVapidPublicKey(): string {
+  return VAPID_PUBLIC_KEY;
+}
+
 export async function sendWebPushNotification(
   subscription: PushSubscriptionKeys,
   payload: PushNotificationPayload
 ): Promise<{ success: boolean; statusCode?: number; error?: unknown }> {
   if (!vapidInitialized) {
-    console.warn('[web-push] Envío omitido: claves VAPID no configuradas.');
     return { success: false, error: 'Web Push disabled: missing VAPID keys' };
   }
   try {
@@ -64,8 +79,8 @@ export async function sendWebPushNotification(
         body: payload.message,
         category: payload.category || 'GENERAL',
         url: payload.actionUrl || '/',
-        icon: payload.icon || '/icons/icon-192x192.png',
-        badge: payload.badge || '/icons/icon-192x192.png',
+        icon: payload.icon || '/icon-192.png',
+        badge: payload.badge || '/icon-192.png',
         tag: payload.tag || `qore-${Date.now()}`,
         timestamp: payload.timestamp || Date.now(),
       }),
@@ -85,18 +100,31 @@ export async function sendWebPushNotification(
   }
 }
 
-export function getVapidPublicKey(): string {
-  return VAPID_PUBLIC_KEY;
-}
-
 /**
- * Despacha una notificación push a todos los dispositivos registrados de un usuario.
- * Limpia automáticamente las suscripciones caducadas (404 / 410) y no arroja excepciones si faltan llaves.
+ * Despacha una notificación a un usuario:
+ * 1. Inserta el registro en el buzón in-app (tabla `notifications`) para `NotificationsPopover`.
+ * 2. Si VAPID está activo, envía alertas Web Push con `Promise.allSettled` a todas sus suscripciones activas.
+ * 3. Limpia automáticamente suscripciones caducadas (404 / 410).
  */
 export async function sendPushToUser(
   userId: string,
   payload: PushNotificationPayload
 ): Promise<{ sent: number; failed: number }> {
+  // 1. Siempre registrar en el buzón in-app
+  try {
+    await db.insert(notifications).values({
+      userId,
+      title: payload.title,
+      message: payload.message,
+      category: payload.category || 'GENERAL',
+      actionUrl: payload.actionUrl || '/',
+      isRead: false,
+    });
+  } catch (dbErr) {
+    console.warn('[web-push] Advertencia al persistir notificación in-app para usuario', userId, dbErr);
+  }
+
+  // 2. Si VAPID no está activo, omitir despacho Web Push pero notificar en log
   if (!vapidInitialized) {
     return { sent: 0, failed: 0 };
   }
@@ -120,7 +148,7 @@ export async function sendPushToUser(
     let failed = 0;
     const deadSubscriptionIds: string[] = [];
 
-    await Promise.all(
+    const results = await Promise.allSettled(
       subscriptions.map(async (sub) => {
         const result = await sendWebPushNotification(
           {
@@ -129,17 +157,25 @@ export async function sendPushToUser(
           },
           payload
         );
+        return { subId: sub.id, result };
+      })
+    );
 
+    for (const res of results) {
+      if (res.status === 'fulfilled') {
+        const { subId, result } = res.value;
         if (result.success) {
           sent++;
         } else {
           failed++;
           if (result.statusCode === 404 || result.statusCode === 410) {
-            deadSubscriptionIds.push(sub.id);
+            deadSubscriptionIds.push(subId);
           }
         }
-      })
-    );
+      } else {
+        failed++;
+      }
+    }
 
     if (deadSubscriptionIds.length > 0) {
       await db
@@ -155,3 +191,112 @@ export async function sendPushToUser(
   }
 }
 
+/**
+ * Despacha notificación in-app y Web Push a todos los administradores responsables de un clúster.
+ */
+export async function sendPushToClusterAdmins(
+  clusterId: string,
+  payload: PushNotificationPayload
+): Promise<{ recipients: number; totalSent: number; totalFailed: number }> {
+  try {
+    const recipientIds = new Set<string>();
+
+    // 1. Asignaciones directas en el clúster con rol administrativo
+    const assignedAdmins = await db
+      .select({ userId: userAssignments.userId })
+      .from(userAssignments)
+      .where(
+        and(
+          eq(userAssignments.clusterId, clusterId),
+          inArray(userAssignments.role, ['LOCAL_ADMIN', 'TENANT_ADMIN', 'SUPERUSER'])
+        )
+      );
+    assignedAdmins.forEach((a) => recipientIds.add(a.userId));
+
+    // 2. Membresías en el clúster con rol LOCAL_ADMIN
+    const memberAdmins = await db
+      .select({ userId: clusterMemberships.userId })
+      .from(clusterMemberships)
+      .where(
+        and(
+          eq(clusterMemberships.clusterId, clusterId),
+          eq(clusterMemberships.role, 'LOCAL_ADMIN')
+        )
+      );
+    memberAdmins.forEach((m) => recipientIds.add(m.userId));
+
+    // 3. Administradores del Tenant al que pertenece el clúster
+    const [clusterRow] = await db
+      .select({ tenantId: developments.tenantId })
+      .from(clusters)
+      .innerJoin(developments, eq(developments.id, clusters.developmentId))
+      .where(eq(clusters.id, clusterId))
+      .limit(1);
+
+    if (clusterRow?.tenantId) {
+      const tenantAdmins = await db
+        .select({ userId: userAssignments.userId })
+        .from(userAssignments)
+        .where(
+          and(
+            eq(userAssignments.tenantId, clusterRow.tenantId),
+            eq(userAssignments.role, 'TENANT_ADMIN')
+          )
+        );
+      tenantAdmins.forEach((t) => recipientIds.add(t.userId));
+    }
+
+    let totalSent = 0;
+    let totalFailed = 0;
+
+    await Promise.allSettled(
+      Array.from(recipientIds).map(async (adminId) => {
+        const res = await sendPushToUser(adminId, payload);
+        totalSent += res.sent;
+        totalFailed += res.failed;
+      })
+    );
+
+    return { recipients: recipientIds.size, totalSent, totalFailed };
+  } catch (error) {
+    console.warn('[web-push] Error en sendPushToClusterAdmins:', error);
+    return { recipients: 0, totalSent: 0, totalFailed: 0 };
+  }
+}
+
+/**
+ * Despacha notificación in-app y Web Push a todos los administradores corporativos de un Tenant.
+ */
+export async function sendPushToTenantAdmins(
+  tenantId: string,
+  payload: PushNotificationPayload
+): Promise<{ recipients: number; totalSent: number; totalFailed: number }> {
+  try {
+    const adminRows = await db
+      .select({ userId: userAssignments.userId })
+      .from(userAssignments)
+      .where(
+        and(
+          eq(userAssignments.tenantId, tenantId),
+          inArray(userAssignments.role, ['TENANT_ADMIN', 'SUPERUSER'])
+        )
+      );
+
+    const recipientIds = Array.from(new Set(adminRows.map((r) => r.userId)));
+    let totalSent = 0;
+    let totalFailed = 0;
+
+    await Promise.allSettled(
+      recipientIds.map(async (adminId) => {
+        const res = await sendPushToUser(adminId, payload);
+        totalSent += res.sent;
+        totalFailed += res.failed;
+      })
+    );
+
+    return { recipients: recipientIds.length, totalSent, totalFailed };
+  } catch (error) {
+    console.warn('[web-push] Error en sendPushToTenantAdmins:', error);
+    return { recipients: 0, totalSent: 0, totalFailed: 0 };
+  }
+}

@@ -2,17 +2,22 @@
 
 import { useState, useTransition } from 'react';
 import {
+  AlertCircle,
   Bell,
+  BellRing,
   CheckCircle2,
   Eye,
   EyeOff,
   KeyRound,
+  Loader2,
   Lock,
   LogOut,
   Mail,
   Phone,
+  Send,
   Shield,
   ShieldAlert,
+  Smartphone,
   Sparkles,
   User,
   Building,
@@ -27,6 +32,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { changePasswordAction, logoutAction } from '@/modules/auth/actions';
 import { useTheme, type Theme } from '@/shared/components/theme-provider';
+import { usePushNotifications } from '@/shared/hooks/use-push-notifications';
 import type { ClusterContext, SessionRole } from '@/shared/lib/cluster-context';
 
 const roleMeta: Record<
@@ -101,6 +107,68 @@ export function AccountView({ context }: { context: ClusterContext }) {
   const [isPending, startTransition] = useTransition();
 
   const { theme, setTheme, resolvedTheme } = useTheme();
+
+  const {
+    isSupported,
+    isSubscribed,
+    permission,
+    isLoading: pushLoading,
+    error: pushError,
+    isIosSafariNotInstalled,
+    subscribe,
+    sendTestNotification,
+  } = usePushNotifications();
+
+  const [testStatus, setTestStatus] = useState<{ message: string; isError?: boolean } | null>(null);
+  const [isSendingTest, setIsSendingTest] = useState(false);
+
+  const handleSubscribe = async () => {
+    setTestStatus(null);
+    const res = await subscribe();
+    if (res.success) {
+      setTestStatus({ message: '¡Notificaciones Web Push activadas con éxito en este dispositivo!' });
+    } else if (res.error) {
+      setTestStatus({ message: res.error, isError: true });
+    }
+  };
+
+  const handleTestNotification = async () => {
+    setIsSendingTest(true);
+    setTestStatus(null);
+    try {
+      const res = await sendTestNotification();
+      setTestStatus({ message: res.message, isError: !res.success });
+    } catch (err) {
+      setTestStatus({
+        message: err instanceof Error ? err.message : 'Error enviando notificación de prueba.',
+        isError: true,
+      });
+    } finally {
+      setIsSendingTest(false);
+    }
+  };
+
+  let statusBadgeClass =
+    'border-slate-200/80 bg-slate-100/80 text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300';
+  let statusLabel = 'Pendiente de activar';
+  let StatusIcon = AlertCircle;
+
+  if (isIosSafariNotInstalled) {
+    statusBadgeClass =
+      'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-300';
+    statusLabel = 'En iOS: agrega la app a Inicio primero';
+    StatusIcon = Smartphone;
+  } else if (permission === 'denied') {
+    statusBadgeClass =
+      'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-300';
+    statusLabel = 'Permiso denegado';
+    StatusIcon = AlertCircle;
+  } else if (isSubscribed) {
+    statusBadgeClass =
+      'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-300';
+    statusLabel = 'Activadas';
+    StatusIcon = CheckCircle2;
+  }
 
   const meta = roleMeta[context.role] ?? roleMeta.LOCAL_ADMIN;
   const RoleIcon = meta.icon;
@@ -236,6 +304,137 @@ export function AccountView({ context }: { context: ClusterContext }) {
             <span className="text-[11px] text-slate-400 dark:text-slate-500">
               Preferencias guardadas localmente
             </span>
+          </div>
+        </div>
+      </div>
+
+      {/* SECCIÓN: NOTIFICACIONES PUSH EN ESTE DISPOSITIVO */}
+      <div className="overflow-hidden rounded-[2.25rem] liquid-glass-elevated border border-white/80 dark:border-white/10 shadow-sm">
+        <div className="border-b border-white/20 dark:border-white/10 bg-white/40 dark:bg-slate-800/40 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-sky-500/10 text-sky-600 dark:bg-sky-500/20 dark:text-sky-400">
+                <BellRing size={24} />
+              </span>
+              <div>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                  Notificaciones Push en este Dispositivo
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Alertas directas e instantáneas de accesos, paquetería, cuotas, amenidades y avisos comunitarios.
+                </p>
+              </div>
+            </div>
+
+            <span className={`liquid-pill px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 border shadow-xs ${statusBadgeClass}`}>
+              <StatusIcon size={14} />
+              <span>{statusLabel}</span>
+            </span>
+          </div>
+        </div>
+
+        <div className="p-6 space-y-5">
+          {/* Alerta contextual para iOS Safari no instalado */}
+          {isIosSafariNotInstalled && (
+            <div className="rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/40 p-4 text-xs text-amber-900 dark:text-amber-200 space-y-1">
+              <p className="font-bold flex items-center gap-1.5">
+                <Smartphone size={16} className="text-amber-600 dark:text-amber-400 shrink-0" />
+                Requisito de Apple iOS / iPadOS
+              </p>
+              <p className="leading-relaxed text-amber-800 dark:text-amber-300">
+                Apple exige que la aplicación esté agregada a tu pantalla de Inicio para permitir el envío de notificaciones push.
+                Pulsa el botón <strong>Compartir</strong> en Safari y selecciona <strong>"Agregar a Inicio"</strong>. Luego abre QoreLiving desde tu icono de inicio para activarlas.
+              </p>
+            </div>
+          )}
+
+          {/* Banner de feedback o error */}
+          {(testStatus || pushError) && (
+            <div
+              className={`flex items-start gap-2.5 rounded-2xl border p-4 text-xs font-medium animate-in fade-in ${
+                testStatus?.isError || pushError
+                  ? 'border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200'
+                  : 'border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200'
+              }`}
+            >
+              {testStatus?.isError || pushError ? (
+                <AlertCircle size={16} className="text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+              ) : (
+                <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+              )}
+              <span>{testStatus?.message || pushError}</span>
+            </div>
+          )}
+
+          {/* Grilla informativa de capacidades */}
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl liquid-glass-subtle p-4 border border-white/60 dark:border-white/10">
+              <p className="text-xs text-slate-400 dark:text-slate-500 font-medium">Protocolo</p>
+              <p className="mt-1 text-sm font-bold text-slate-800 dark:text-slate-200">Web Push VAPID RFC 8292</p>
+              <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                Entrega criptográfica con llaves públicas/privadas ECDSA P-256.
+              </p>
+            </div>
+
+            <div className="rounded-2xl liquid-glass-subtle p-4 border border-white/60 dark:border-white/10">
+              <p className="text-xs text-slate-400 dark:text-slate-500 font-medium">Cobertura</p>
+              <p className="mt-1 text-sm font-bold text-slate-800 dark:text-slate-200">Buzón + Push Nativo</p>
+              <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                Sincronización dual: campana interna y alertas flotantes en pantalla.
+              </p>
+            </div>
+
+            <div className="rounded-2xl liquid-glass-subtle p-4 border border-white/60 dark:border-white/10">
+              <p className="text-xs text-slate-400 dark:text-slate-500 font-medium">Dispositivos</p>
+              <p className="mt-1 text-sm font-bold text-slate-800 dark:text-slate-200">Multi-terminal</p>
+              <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                Recibe en iPhone, Android, Mac y PC simultáneamente.
+              </p>
+            </div>
+          </div>
+
+          {/* Barra de acciones */}
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            {!isSubscribed && (
+              <Button
+                type="button"
+                onClick={handleSubscribe}
+                disabled={pushLoading || isIosSafariNotInstalled}
+                className="liquid-pill h-11 bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-sm active:scale-[0.98] transition-all cursor-pointer gap-2"
+              >
+                {pushLoading ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" />
+                    <span>Activando...</span>
+                  </>
+                ) : (
+                  <>
+                    <Bell size={16} />
+                    <span>Activar Notificaciones</span>
+                  </>
+                )}
+              </Button>
+            )}
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleTestNotification}
+              disabled={isSendingTest}
+              className="liquid-pill h-11 border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700/80 font-semibold shadow-xs active:scale-[0.98] transition-all cursor-pointer gap-2"
+            >
+              {isSendingTest ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" />
+                  <span>Enviando prueba...</span>
+                </>
+              ) : (
+                <>
+                  <Send size={15} />
+                  <span>Enviar Notificación de Prueba</span>
+                </>
+              )}
+            </Button>
           </div>
         </div>
       </div>

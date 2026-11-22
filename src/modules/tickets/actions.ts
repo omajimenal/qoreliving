@@ -5,6 +5,7 @@ import { db } from '@/shared/db/client';
 import { clusters, developments, supportTickets, units, userAssignments, users } from '@/shared/db/schema';
 import { getCurrentClusterContext, type SessionRole } from '@/shared/lib/cluster-context';
 import { sanitizeClientError } from '@/shared/lib/errors';
+import { sendPushToClusterAdmins, sendPushToTenantAdmins, sendPushToUser } from '@/shared/lib/web-push';
 import { getReportCategoryLabel, type ReportCategoryId } from './report-categories';
 
 export type TicketCategory = 'DEVELOPER_WARRANTY' | 'COMMUNITY_MAINTENANCE';
@@ -37,6 +38,26 @@ export async function createSupportTicket(input: { unitId?: string; createdBy?: 
       const [ticket] = await tx.insert(supportTickets).values({ unitId: unit.unit.id, createdBy: effectiveCreatedBy, category: input.category, officialWarrantyFolio: folio, title, description, photoUrl: input.photoUrl?.trim() || null, priority: input.priority, status: 'OPEN' }).returning({ id: supportTickets.id });
       return { id: ticket.id, folio };
     });
+
+    // Despacho de notificaciones push
+    if (input.category === 'DEVELOPER_WARRANTY' && context.tenantId) {
+      void sendPushToTenantAdmins(context.tenantId, {
+        title: '🏗️ Garantía de Desarrolladora Registrada',
+        message: `Reporte ${result.folio}: ${title}`,
+        actionUrl: '/tenant/garantias',
+        category: 'GARANTIAS',
+        tag: `ticket-${result.id}`,
+      });
+    } else if (context.clusterId) {
+      void sendPushToClusterAdmins(context.clusterId, {
+        title: '🛠️ Nueva Incidencia Reportada',
+        message: `Reporte ${result.folio}: ${title}`,
+        actionUrl: '/admin/incidencias',
+        category: 'INCIDENCIAS',
+        tag: `ticket-${result.id}`,
+      });
+    }
+
     return { ok: true, message: `Reporte creado con folio ${result.folio}.`, ticketId: result.id, folio: result.folio };
   } catch (error) { return { ok: false, message: sanitizeClientError(error, 'No fue posible crear el reporte.') }; }
 }
@@ -52,6 +73,17 @@ export async function updateTicketStatus(input: { ticketId: string; newStatus: E
     const note = input.technicianNotes?.trim();
     const appendedNotes = note ? `${row.ticket.technicianNotes ? `${row.ticket.technicianNotes}\n` : ''}[${new Date().toISOString()}] ${context.displayName}: ${note}` : row.ticket.technicianNotes;
     const [updated] = await db.update(supportTickets).set({ status: input.newStatus, technicianNotes: appendedNotes, assignedTo: input.assignedTo || undefined, updatedAt: new Date(), resolvedAt: input.newStatus === 'RESOLVED' ? new Date() : row.ticket.resolvedAt }).where(eq(supportTickets.id, input.ticketId)).returning({ id: supportTickets.id });
+
+    if (updated && row.ticket.createdBy) {
+      void sendPushToUser(row.ticket.createdBy, {
+        title: `📋 Reporte Actualizado (${row.ticket.officialWarrantyFolio || 'Incidencia'})`,
+        message: `Tu reporte cambió a estado ${input.newStatus}.${note ? ` Comentarios: ${note}` : ''}`,
+        actionUrl: '/residente/incidencias',
+        category: 'INCIDENCIAS',
+        tag: `ticket-update-${input.ticketId}`,
+      });
+    }
+
     return updated ? { ok: true, message: 'Reporte actualizado.', ticketId: updated.id } : { ok: false, message: 'El reporte ya no está disponible.' };
   } catch (error) { return { ok: false, message: sanitizeClientError(error, 'No fue posible actualizar el reporte.') }; }
 }

@@ -200,6 +200,7 @@ export async function POST(request: NextRequest) {
           status: 'APPROVED' as const,
           receiptFolio,
           unitId: row.unit.id,
+          uploadedBy: row.proof.uploadedBy,
         };
       }
 
@@ -239,13 +240,21 @@ export async function POST(request: NextRequest) {
       };
     });
 
-    if (result.status === 'REJECTED' && result.uploadedBy) {
+    if (result.status === 'APPROVED' && result.uploadedBy) {
       void sendPushToUser(result.uploadedBy, {
-        title: 'Comprobante rechazado',
+        title: '✅ Comprobante de Pago Aprobado',
+        message: `Tu comprobante de cuota fue validado con éxito. Folio de recibo emitido: ${result.receiptFolio}`,
+        category: 'FINANCE',
+        actionUrl: '/residente/finanzas',
+        tag: `proof-approved-${proofId}`,
+      });
+    } else if (result.status === 'REJECTED' && result.uploadedBy) {
+      void sendPushToUser(result.uploadedBy, {
+        title: '⚠️ Comprobante Rechazado',
         message: `Tu comprobante fue rechazado: ${result.rejectionReason}. Puedes subir uno nuevo.`,
         category: 'FINANCE',
         actionUrl: '/residente/finanzas',
-        tag: `proof-${proofId}`,
+        tag: `proof-rejected-${proofId}`,
       });
     }
 
