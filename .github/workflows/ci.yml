@@ -29,10 +29,11 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://qoreadmin:qoresecret@localhost:5432/qoreliving_db
+      PGSSLMODE: disable
       STORAGE_DRIVER: local
       UPLOAD_DIR: ./uploads
-      SESSION_SECRET: validation-only-32-byte-secret-key-2026
       TZ: America/Mexico_City
+      CHROME_PATH: /usr/bin/google-chrome
 
     steps:
       - name: Checkout repository
@@ -49,8 +50,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Push Schema to Postgres
-        run: npx drizzle-kit push
+      - name: Apply Migrations (db:migrate)
+        run: npm run db:migrate
+
+      - name: Verify Schema Consistency (drizzle-kit check)
+        run: npx drizzle-kit check
 
       - name: Seed Validation Database
         run: npx tsx tests/validation/seed-validation.ts
@@ -58,7 +62,9 @@ jobs:
       - name: Type check (tsc --noEmit)
         run: npx tsc --noEmit
 
-      - name: Run Backend Regression & Isolation Suites
+      - name: Run In-Process Regression & Isolation Suites
+        env:
+          SESSION_SECRET: validation-only-32-byte-secret-key-2026
         run: |
           npx tsx tests/validation/test_timezone_regression.ts
           npx tsx tests/validation/test_b07_rbac.ts
@@ -68,24 +74,54 @@ jobs:
           npx tsx tests/validation/test_images_unoptimized.ts
           npx tsx tests/validation/test_b13_suite.ts
           npx tsx tests/validation/test_actions_isolation_server.ts
-          npx tsx tests/validation/run-backend-validation.ts
 
-      - name: Build Next.js
+      - name: Build Next.js Production
         run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: 1
+          # SESSION_SECRET omitido intencionalmente durante el build
 
-      - name: Start Next.js Server & Run 38 Screens E2E Validation
+      - name: Prepare Standalone Assets
         run: |
-          npm start -- -p 3099 &
-          SERVER_PID=$!
-          echo "Waiting for Next.js to be ready on port 3099..."
-          for i in {1..30}; do
-            if curl -s -o /dev/null http://127.0.0.1:3099/login; then
-              echo "Server ready after $i seconds."
-              break
-            fi
-            sleep 1
-          done
-          BASE_URL=http://127.0.0.1:3099 CHROME_PATH=/usr/bin/google-chrome npx tsx tests/validation/run-frontend-e2e-validation.ts
-          kill $SERVER_PID || true
+          cp -r public .next/standalone/public
+          cp -r .next/static .next/standalone/.next/static
+
+      - name: Start Production Server in Background
+        run: |
+          PORT=3099 HOSTNAME=127.0.0.1 NODE_ENV=production \
+          DATABASE_URL="postgresql://qoreadmin:qoresecret@localhost:5432/qoreliving_db" \
+          PGSSLMODE=disable \
+          SESSION_SECRET="validation-only-32-byte-secret-key-2026" \
+          STORAGE_DRIVER=local \
+          UPLOAD_DIR=./uploads \
+          node .next/standalone/server.js > /tmp/nextjs-server.log 2>&1 &
+          echo $! > /tmp/nextjs-server.pid
+          echo "Server started with PID $(cat /tmp/nextjs-server.pid)"
+
+      - name: Wait for Server Healthcheck
+        run: |
+          curl --retry 30 --retry-delay 2 --retry-connrefused -f http://127.0.0.1:3099/api/health
+
+      - name: Run HTTP & E2E Validation Suites
+        env:
+          BASE_URL: http://127.0.0.1:3099
+          SESSION_SECRET: validation-only-32-byte-secret-key-2026
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          npx tsx tests/validation/run-backend-validation.ts
+          npx tsx tests/validation/run-frontend-e2e-validation.ts
+
+      - name: Stop Production Server
+        if: always()
+        run: |
+          if [ -f /tmp/nextjs-server.pid ]; then
+            kill $(cat /tmp/nextjs-server.pid) || true
+          fi
+
+      - name: Upload Server Logs on Failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nextjs-server-log
+          path: /tmp/nextjs-server.log
+          if-no-files-found: ignore

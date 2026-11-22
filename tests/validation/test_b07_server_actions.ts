@@ -41,7 +41,7 @@ async function signToken(user: { id: string; email: string; tenantId: string; cl
     .sign(secret);
 }
 
-function runWithTokenContext<T>(token: string, clusterId: string, fn: () => Promise<T>): Promise<{ status: 'OK' | 'REDIRECT' | 'ERROR'; value?: T; error?: string; redirectUrl?: string }> {
+function runWithTokenContext<T>(token: string, clusterId: string, fn: () => Promise<T>): Promise<{ status: 'OK' | 'REDIRECT' | 'ERROR'; value?: T; error?: string; redirectUrl?: string; digest?: string }> {
   const headersObj = new Headers({
     'x-forwarded-for': '127.0.0.1',
     host: 'localhost:3000',
@@ -90,7 +90,7 @@ function runWithTokenContext<T>(token: string, clusterId: string, fn: () => Prom
       } catch (err: any) {
         if (err?.digest && String(err.digest).startsWith('NEXT_REDIRECT')) {
           const parts = String(err.digest).split(';');
-          return { status: 'REDIRECT' as const, redirectUrl: parts[2] || 'REDIRECT' };
+          return { status: 'REDIRECT' as const, redirectUrl: parts[2] || 'REDIRECT', digest: String(err.digest) };
         }
         return { status: 'ERROR' as const, error: err?.message || String(err) };
       }
@@ -129,10 +129,12 @@ async function main() {
   }
 
   try {
-    // 1. Obtener clúster y unidades de prueba
+    // 1. Obtener clúster y unidades de prueba (asegurar que el clúster tenga unidades y amenidades)
     const { rows: [cluster] } = await pool.query(`
       SELECT c.id, d.tenant_id FROM clusters c
       JOIN developments d ON d.id = c.development_id
+      JOIN units u ON u.cluster_id = c.id
+      JOIN amenities a ON a.cluster_id = c.id
       LIMIT 1
     `);
     const tenantId = cluster.tenant_id;
@@ -147,12 +149,17 @@ async function main() {
 
     let adminUser = adminList[0];
     if (!adminUser) {
-      const { rows: [newAdmin] } = await pool.query(`
-        INSERT INTO users (email, password_hash, first_name, last_name)
-        VALUES ('admin.b07@test.com', 'hash', 'Admin', 'B07') RETURNING id, email
-      `);
-      await pool.query('INSERT INTO cluster_memberships (user_id, cluster_id, role) VALUES ($1, $2, $3)', [newAdmin.id, clusterId, 'LOCAL_ADMIN']);
-      adminUser = newAdmin;
+      const { rows: [existingAdmin] } = await pool.query("SELECT id, email FROM users WHERE email = 'admin.b07@test.com'");
+      if (existingAdmin) {
+        adminUser = existingAdmin;
+      } else {
+        const { rows: [newAdmin] } = await pool.query(`
+          INSERT INTO users (email, password_hash, first_name, last_name)
+          VALUES ('admin.b07@test.com', 'hash', 'Admin', 'B07') RETURNING id, email
+        `);
+        adminUser = newAdmin;
+      }
+      await pool.query('INSERT INTO cluster_memberships (user_id, cluster_id, role) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [adminUser.id, clusterId, 'LOCAL_ADMIN']);
     }
 
     // Buscar o registrar usuario CLUBHOUSE_STAFF con membresía
@@ -164,12 +171,17 @@ async function main() {
 
     let staffUser = staffList[0];
     if (!staffUser) {
-      const { rows: [newStaff] } = await pool.query(`
-        INSERT INTO users (email, password_hash, first_name, last_name)
-        VALUES ('staff.b07@test.com', 'hash', 'Staff', 'B07') RETURNING id, email
-      `);
-      await pool.query('INSERT INTO cluster_memberships (user_id, cluster_id, role) VALUES ($1, $2, $3)', [newStaff.id, clusterId, 'CLUBHOUSE_STAFF']);
-      staffUser = newStaff;
+      const { rows: [existingStaff] } = await pool.query("SELECT id, email FROM users WHERE email = 'staff.b07@test.com'");
+      if (existingStaff) {
+        staffUser = existingStaff;
+      } else {
+        const { rows: [newStaff] } = await pool.query(`
+          INSERT INTO users (email, password_hash, first_name, last_name)
+          VALUES ('staff.b07@test.com', 'hash', 'Staff', 'B07') RETURNING id, email
+        `);
+        staffUser = newStaff;
+      }
+      await pool.query('INSERT INTO cluster_memberships (user_id, cluster_id, role) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [staffUser.id, clusterId, 'CLUBHOUSE_STAFF']);
     }
 
     const { rows: [unit] } = await pool.query('SELECT id FROM units WHERE cluster_id = $1 LIMIT 1', [clusterId]);
@@ -208,15 +220,15 @@ async function main() {
       })
     );
 
-    // Debe ser rechazado (redirect a login?error=forbidden o error de autorización)
+    // Debe ser rechazado específicamente por autorización (digest con error=forbidden)
     const staffPayBlocked =
-      (staffPayRes.status === 'REDIRECT' && String(staffPayRes.redirectUrl).includes('forbidden')) ||
+      (staffPayRes.status === 'REDIRECT' && (String(staffPayRes.digest).includes('error=forbidden') || String(staffPayRes.redirectUrl).includes('error=forbidden'))) ||
       (staffPayRes.status === 'OK' && staffPayRes.value?.ok === false);
 
     assert(
       'CLUBHOUSE_STAFF rechazado en recordManualPayment',
       staffPayBlocked,
-      'Rechazado con 403 / redirect forbidden',
+      'Rechazado con digest conteniendo error=forbidden',
       JSON.stringify(staffPayRes)
     );
 
@@ -258,13 +270,13 @@ async function main() {
     );
 
     const staffRevBlocked =
-      (staffRevRes.status === 'REDIRECT' && String(staffRevRes.redirectUrl).includes('forbidden')) ||
+      (staffRevRes.status === 'REDIRECT' && (String(staffRevRes.digest).includes('error=forbidden') || String(staffRevRes.redirectUrl).includes('error=forbidden'))) ||
       (staffRevRes.status === 'OK' && staffRevRes.value?.ok === false);
 
     assert(
       'CLUBHOUSE_STAFF rechazado en revertInvoicePaymentAction',
       staffRevBlocked,
-      'Rechazado con 403 / redirect forbidden',
+      'Rechazado con digest conteniendo error=forbidden',
       JSON.stringify(staffRevRes)
     );
 
@@ -284,13 +296,13 @@ async function main() {
     );
 
     const staffRulesBlocked =
-      (staffRulesRes.status === 'REDIRECT' && String(staffRulesRes.redirectUrl).includes('forbidden')) ||
+      (staffRulesRes.status === 'REDIRECT' && (String(staffRulesRes.digest).includes('error=forbidden') || String(staffRulesRes.redirectUrl).includes('error=forbidden'))) ||
       (staffRulesRes.status === 'OK' && staffRulesRes.value?.ok === false);
 
     assert(
       'CLUBHOUSE_STAFF rechazado en updateAmenityRules (no puede alterar reglas)',
       staffRulesBlocked,
-      'Rechazado con 403 / redirect forbidden',
+      'Rechazado con digest conteniendo error=forbidden',
       JSON.stringify(staffRulesRes)
     );
 
@@ -303,13 +315,13 @@ async function main() {
     );
 
     const staffPoliciesBlocked =
-      (staffPoliciesRes.status === 'REDIRECT' && String(staffPoliciesRes.redirectUrl).includes('forbidden')) ||
+      (staffPoliciesRes.status === 'REDIRECT' && (String(staffPoliciesRes.digest).includes('error=forbidden') || String(staffPoliciesRes.redirectUrl).includes('error=forbidden'))) ||
       (staffPoliciesRes.status === 'OK' && staffPoliciesRes.value?.ok === false);
 
     assert(
       'CLUBHOUSE_STAFF rechazado en updateAmenityPoliciesAction (no puede alterar políticas)',
       staffPoliciesBlocked,
-      'Rechazado con 403 / redirect forbidden',
+      'Rechazado con digest conteniendo error=forbidden',
       JSON.stringify(staffPoliciesRes)
     );
 
@@ -330,13 +342,13 @@ async function main() {
     );
 
     const staffApproveBlocked =
-      (staffApproveRes.status === 'REDIRECT' && String(staffApproveRes.redirectUrl).includes('forbidden')) ||
+      (staffApproveRes.status === 'REDIRECT' && (String(staffApproveRes.digest).includes('error=forbidden') || String(staffApproveRes.redirectUrl).includes('error=forbidden'))) ||
       (staffApproveRes.status === 'OK' && staffApproveRes.value?.ok === false);
 
     assert(
       'CLUBHOUSE_STAFF rechazado en approveBooking (no puede aprobar reservas)',
       staffApproveBlocked,
-      'Rechazado con 403 / redirect forbidden',
+      'Rechazado con digest conteniendo error=forbidden',
       JSON.stringify(staffApproveRes)
     );
 
@@ -345,13 +357,13 @@ async function main() {
     );
 
     const staffRejectBlocked =
-      (staffRejectRes.status === 'REDIRECT' && String(staffRejectRes.redirectUrl).includes('forbidden')) ||
+      (staffRejectRes.status === 'REDIRECT' && (String(staffRejectRes.digest).includes('error=forbidden') || String(staffRejectRes.redirectUrl).includes('error=forbidden'))) ||
       (staffRejectRes.status === 'OK' && staffRejectRes.value?.ok === false);
 
     assert(
       'CLUBHOUSE_STAFF rechazado en rejectBooking (no puede rechazar reservas)',
       staffRejectBlocked,
-      'Rechazado con 403 / redirect forbidden',
+      'Rechazado con digest conteniendo error=forbidden',
       JSON.stringify(staffRejectRes)
     );
 
@@ -368,13 +380,13 @@ async function main() {
     );
 
     const staffAdminBookingBlocked =
-      (staffAdminBookingRes.status === 'REDIRECT' && String(staffAdminBookingRes.redirectUrl).includes('forbidden')) ||
+      (staffAdminBookingRes.status === 'REDIRECT' && (String(staffAdminBookingRes.digest).includes('error=forbidden') || String(staffAdminBookingRes.redirectUrl).includes('error=forbidden'))) ||
       (staffAdminBookingRes.status === 'OK' && staffAdminBookingRes.value?.ok === false);
 
     assert(
       'CLUBHOUSE_STAFF rechazado en createAdminBooking (no puede crear reservas forzadas)',
       staffAdminBookingBlocked,
-      'Rechazado con 403 / redirect forbidden',
+      'Rechazado con digest conteniendo error=forbidden',
       JSON.stringify(staffAdminBookingRes)
     );
 
