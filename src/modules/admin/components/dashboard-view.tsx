@@ -125,24 +125,24 @@ export function LocalAdminDashboardView({ data, role }: LocalAdminDashboardViewP
       {/* =========================================================================
           FILA 1: KPIs RÁPIDOS (4 TARJETAS LIQUID GLASS ELEVATED)
          ========================================================================= */}
-      <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-6 items-stretch">
         {/* KPI 1: % COBRANZA DEL MES */}
-        <div className="liquid-glass-elevated rounded-[2rem] p-5.5 transition-all duration-300 hover:shadow-lg flex flex-col justify-between">
-          <div>
-            <div className="flex items-start justify-between gap-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 pr-2 leading-snug">
+        <div className="liquid-glass-elevated rounded-[2rem] h-auto min-h-fit p-6 sm:p-7 flex flex-col justify-between gap-5 transition-all duration-300 hover:shadow-lg">
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-4">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-snug">
                 % Cobranza del Mes
               </span>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shadow-2xs">
-                <TrendingUp size={19} />
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shadow-2xs">
+                <TrendingUp size={20} />
               </span>
             </div>
 
-            <div className="mt-3">
-              <div className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                {financialSummary.collectionRate}%
-              </div>
-              <div className="mt-2">
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-3 my-1">
+                <span className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                  {financialSummary.collectionRate}%
+                </span>
                 <span
                   className={`liquid-pill text-[11px] font-extrabold px-2.5 py-0.5 inline-flex ${
                     financialSummary.collectionRate >= 80
@@ -155,7 +155,7 @@ export function LocalAdminDashboardView({ data, role }: LocalAdminDashboardViewP
               </div>
 
               {/* BARRA DE PROGRESO CON GRADIENTE ESMERALDA */}
-              <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-slate-200/60 dark:bg-slate-800 p-0.5">
+              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-200/60 dark:bg-slate-800 p-0.5">
                 <div
                   className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-700 rounded-full shadow-xs"
                   style={{ width: `${Math.min(100, financialSummary.collectionRate)}%` }}
@@ -164,66 +164,62 @@ export function LocalAdminDashboardView({ data, role }: LocalAdminDashboardViewP
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 text-xs pt-3 mt-3 border-t border-slate-200/60 dark:border-white/10 font-medium text-slate-500 dark:text-slate-400">
+          <div className="pt-4 border-t border-slate-200/60 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs leading-relaxed font-medium text-slate-500 dark:text-slate-400">
             <span>Recaudado: <strong className="text-slate-800 dark:text-slate-200">{formatCurrency(financialSummary.totalCollected)}</strong></span>
             <span>de {formatCurrency(financialSummary.totalBilled)}</span>
           </div>
         </div>
 
         {/* KPI 2: CARTERA VENCIDA TOTAL */}
-        <div className="liquid-glass-elevated rounded-[2rem] p-5.5 transition-all duration-300 hover:shadow-lg flex flex-col justify-between">
-          <div>
-            <div className="flex items-start justify-between gap-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 pr-2 leading-snug">
+        <div className="liquid-glass-elevated rounded-[2rem] h-auto min-h-fit p-6 sm:p-7 flex flex-col justify-between gap-5 transition-all duration-300 hover:shadow-lg">
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-4">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-snug">
                 Cartera Vencida
               </span>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 shadow-2xs">
-                <AlertTriangle size={19} />
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 shadow-2xs">
+                <AlertTriangle size={20} />
               </span>
             </div>
 
-            <div className="mt-3">
-              <div className="text-3xl font-extrabold text-rose-600 dark:text-rose-400 tracking-tight">
+            <div className="flex flex-wrap items-center justify-between gap-3 my-1">
+              <span className="text-3xl font-extrabold text-rose-600 dark:text-rose-400 tracking-tight">
                 {formatCurrency(financialSummary.delinquentBalance)}
-              </div>
-              <div className="mt-2">
-                <span className="liquid-pill text-[11px] font-extrabold px-2.5 py-0.5 inline-flex bg-rose-500/15 text-rose-800 dark:text-rose-300 border-rose-500/25">
-                  {unitRoster.delinquentUnits} {unitRoster.delinquentUnits === 1 ? 'vivienda' : 'viviendas'} en mora
-                </span>
-              </div>
+              </span>
+              <span className="liquid-pill text-[11px] font-extrabold px-2.5 py-0.5 inline-flex bg-rose-500/15 text-rose-800 dark:text-rose-300 border-rose-500/25">
+                {unitRoster.delinquentUnits} {unitRoster.delinquentUnits === 1 ? 'vivienda' : 'viviendas'} en mora
+              </span>
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 text-xs pt-3 mt-3 border-t border-slate-200/60 dark:border-white/10 font-medium text-slate-400 dark:text-slate-500">
+          <div className="pt-4 border-t border-slate-200/60 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs leading-relaxed font-medium text-slate-400 dark:text-slate-500">
             <span>Saldo histórico acumulado no liquidado.</span>
           </div>
         </div>
 
         {/* KPI 3: VIVIENDAS ACTIVAS */}
-        <div className="liquid-glass-elevated rounded-[2rem] p-5.5 transition-all duration-300 hover:shadow-lg flex flex-col justify-between">
-          <div>
-            <div className="flex items-start justify-between gap-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 pr-2 leading-snug">
+        <div className="liquid-glass-elevated rounded-[2rem] h-auto min-h-fit p-6 sm:p-7 flex flex-col justify-between gap-5 transition-all duration-300 hover:shadow-lg">
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-4">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-snug">
                 Viviendas Habitadas
               </span>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 shadow-2xs">
-                <Home size={19} />
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 shadow-2xs">
+                <Home size={20} />
               </span>
             </div>
 
-            <div className="mt-3">
-              <div className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            <div className="flex flex-wrap items-center justify-between gap-3 my-1">
+              <span className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
                 {unitRoster.activeUnits} <span className="text-sm font-semibold text-slate-400 dark:text-slate-500">/ {unitRoster.totalUnits}</span>
-              </div>
-              <div className="mt-2">
-                <span className="liquid-pill text-[11px] font-extrabold px-2.5 py-0.5 inline-flex bg-blue-500/15 text-blue-800 dark:text-blue-300 border-blue-500/25">
-                  {Math.round((unitRoster.activeUnits / totalUnits) * 100)}% Ocupación
-                </span>
-              </div>
+              </span>
+              <span className="liquid-pill text-[11px] font-extrabold px-2.5 py-0.5 inline-flex bg-blue-500/15 text-blue-800 dark:text-blue-300 border-blue-500/25">
+                {Math.round((unitRoster.activeUnits / totalUnits) * 100)}% Ocupación
+              </span>
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 text-xs pt-3 mt-3 border-t border-slate-200/60 dark:border-white/10 font-medium text-slate-500 dark:text-slate-400">
+          <div className="pt-4 border-t border-slate-200/60 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs leading-relaxed font-medium text-slate-500 dark:text-slate-400">
             <span>Deshabitadas: <strong className="text-slate-800 dark:text-slate-200">{unitRoster.vacantUnits}</strong></span>
             <Link
               href="/admin/residentes"
@@ -235,36 +231,34 @@ export function LocalAdminDashboardView({ data, role }: LocalAdminDashboardViewP
         </div>
 
         {/* KPI 4: INCIDENCIAS ABIERTAS */}
-        <div className="liquid-glass-elevated rounded-[2rem] p-5.5 transition-all duration-300 hover:shadow-lg flex flex-col justify-between">
-          <div>
-            <div className="flex items-start justify-between gap-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 pr-2 leading-snug">
+        <div className="liquid-glass-elevated rounded-[2rem] h-auto min-h-fit p-6 sm:p-7 flex flex-col justify-between gap-5 transition-all duration-300 hover:shadow-lg">
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-4">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-snug">
                 Incidencias Abiertas
               </span>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 shadow-2xs">
-                <ShieldAlert size={19} />
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 shadow-2xs">
+                <ShieldAlert size={20} />
               </span>
             </div>
 
-            <div className="mt-3">
-              <div className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            <div className="flex flex-wrap items-center justify-between gap-3 my-1">
+              <span className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
                 {data.openIncidentsCount}
-              </div>
-              <div className="mt-2">
-                <span
-                  className={`liquid-pill text-[11px] font-extrabold px-2.5 py-0.5 inline-flex ${
-                    data.openIncidentsCount === 0
-                      ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/25'
-                      : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/25'
-                  }`}
-                >
-                  {data.openIncidentsCount === 0 ? 'Sin reportes' : 'En atención'}
-                </span>
-              </div>
+              </span>
+              <span
+                className={`liquid-pill text-[11px] font-extrabold px-2.5 py-0.5 inline-flex ${
+                  data.openIncidentsCount === 0
+                    ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/25'
+                    : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/25'
+                }`}
+              >
+                {data.openIncidentsCount === 0 ? 'Sin reportes' : 'En atención'}
+              </span>
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 text-xs pt-3 mt-3 border-t border-slate-200/60 dark:border-white/10 font-medium text-slate-500 dark:text-slate-400">
+          <div className="pt-4 border-t border-slate-200/60 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs leading-relaxed font-medium text-slate-500 dark:text-slate-400">
             <span>Áreas comunes y servicios</span>
             <Link
               href="/admin/incidencias"
