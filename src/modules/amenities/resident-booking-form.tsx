@@ -126,7 +126,7 @@ export function ResidentBookingForm({
       {successMessage && (
         <div
           role="status"
-          className="mt-4 animate-in fade-in zoom-in-95 duration-200 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-emerald-950 shadow-xs"
+          className="mt-4 animate-in fade-in zoom-in-95 duration-200 rounded-2xl border border-emerald-400/30 bg-emerald-50/90 p-4 text-emerald-950 shadow-xs liquid-glass-subtle"
         >
           <div className="flex items-start gap-3">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#00875a]" />
@@ -140,7 +140,7 @@ export function ResidentBookingForm({
               <div className="mt-3">
                 <Link
                   href="/residente/amenidades#reservaciones"
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#00875a] hover:bg-[#00734c] px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#00875a] hover:bg-[#00734c] px-4 py-1.5 text-xs font-bold text-white shadow-sm transition liquid-pill"
                 >
                   <span>Ver mis reservaciones</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -155,7 +155,7 @@ export function ResidentBookingForm({
       {errorMessage && (
         <div
           role="alert"
-          className="mt-4 animate-in fade-in zoom-in-95 duration-200 rounded-2xl border border-amber-200 bg-amber-50/90 p-4 text-amber-950 shadow-xs"
+          className="mt-4 animate-in fade-in zoom-in-95 duration-200 rounded-2xl border border-amber-300/70 bg-amber-50/90 p-4 text-amber-950 shadow-xs liquid-glass-subtle"
         >
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
@@ -171,7 +171,7 @@ export function ResidentBookingForm({
       <form onSubmit={handleSubmit} className="mt-5 space-y-5">
         {/* PRIVILEGIO DE COMITÉ: EVENTO OFICIAL / ASAMBLEA COMUNAL */}
         {canHostCommunityEvents && (
-          <div className="rounded-2xl border border-emerald-200/90 bg-emerald-50/70 p-4 transition-colors">
+          <div className="rounded-[1.75rem] border border-emerald-400/30 bg-emerald-50/80 p-4 transition-colors liquid-glass-subtle">
             <label className="flex items-start gap-3 cursor-pointer">
               <input
                 type="checkbox"
@@ -179,7 +179,7 @@ export function ResidentBookingForm({
                 checked={isOfficialEvent}
                 onChange={(e) => setIsOfficialEvent(e.target.checked)}
                 disabled={isSubmitting || blocked}
-                className="mt-0.5 h-5 w-5 rounded border-emerald-300 text-[#00875a] focus:ring-[#00875a]"
+                className="mt-0.5 h-5 w-5 rounded-lg border-emerald-300 text-[#00875a] focus:ring-[#00875a]"
               />
               <div className="space-y-1">
                 <span className="text-sm font-bold text-emerald-950 flex items-center gap-1.5">
@@ -199,7 +199,7 @@ export function ResidentBookingForm({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block text-sm font-medium text-slate-700">
-            <span className="flex items-center gap-1.5 text-xs text-slate-500 uppercase tracking-wider mb-1 font-semibold">
+            <span className="flex items-center gap-1.5 text-xs text-slate-500 uppercase tracking-wider mb-1 font-bold">
               <Clock className="h-3.5 w-3.5 text-slate-400" />
               Hora de inicio
             </span>
@@ -209,12 +209,12 @@ export function ResidentBookingForm({
               type="time"
               defaultValue={rules.open_time ?? '09:00'}
               disabled={isSubmitting || blocked || rules.is_full_day}
-              className="h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-900 shadow-2xs transition focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 disabled:bg-slate-100 disabled:text-slate-400 min-h-[44px]"
+              className="h-12 w-full rounded-2xl liquid-input px-4 text-sm font-semibold text-slate-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400 min-h-[46px]"
             />
           </label>
 
           <label className="block text-sm font-medium text-slate-700">
-            <span className="flex items-center gap-1.5 text-xs text-slate-500 uppercase tracking-wider mb-1 font-semibold">
+            <span className="flex items-center gap-1.5 text-xs text-slate-500 uppercase tracking-wider mb-1 font-bold">
               <Clock className="h-3.5 w-3.5 text-slate-400" />
               Hora de término
             </span>
@@ -224,13 +224,13 @@ export function ResidentBookingForm({
               type="time"
               defaultValue={rules.close_time ?? '18:00'}
               disabled={isSubmitting || blocked || rules.is_full_day}
-              className="h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-900 shadow-2xs transition focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 disabled:bg-slate-100 disabled:text-slate-400 min-h-[44px]"
+              className="h-12 w-full rounded-2xl liquid-input px-4 text-sm font-semibold text-slate-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400 min-h-[46px]"
             />
           </label>
         </div>
 
         <label className="block text-sm font-medium text-slate-700">
-          <span className="text-xs text-slate-500 uppercase tracking-wider mb-1 block font-semibold">
+          <span className="text-xs text-slate-500 uppercase tracking-wider mb-1 block font-bold">
             Notas opcionales para la administración
           </span>
           <textarea
@@ -239,7 +239,7 @@ export function ResidentBookingForm({
             rows={3}
             disabled={isSubmitting || blocked}
             placeholder="Ej. Evento familiar pequeño, asamblea de vecinos, requerimos acceso para 10 personas..."
-            className="w-full rounded-2xl border border-slate-200 bg-white p-3.5 text-sm text-slate-900 shadow-2xs placeholder:text-slate-400 transition focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 disabled:bg-slate-100 disabled:text-slate-400 min-h-[80px]"
+            className="w-full rounded-2xl liquid-input p-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400 min-h-[80px]"
           />
         </label>
 
@@ -247,7 +247,7 @@ export function ResidentBookingForm({
         <Button
           type="submit"
           disabled={blocked || isSubmitting}
-          className="min-h-[48px] w-full rounded-2xl bg-[#00875a] hover:bg-[#00734c] px-5 text-sm font-semibold text-white shadow-md shadow-emerald-700/20 transition-all disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+          className="min-h-[50px] w-full rounded-full bg-gradient-to-r from-[#00875a] to-[#00a36c] hover:opacity-95 px-5 text-sm font-bold text-white shadow-md shadow-emerald-700/20 transition-all disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 liquid-pill"
         >
           {isSubmitting ? (
             <div className="flex items-center justify-center gap-2">

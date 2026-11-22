@@ -123,10 +123,10 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
       ref={formRef}
       id="new"
       onSubmit={submit}
-      className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm text-slate-900"
+      className="space-y-5 rounded-[2.5rem] liquid-glass-elevated border border-white/85 p-6 sm:p-8 shadow-xl text-slate-900"
     >
       <div>
-        <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+        <h2 className="text-xl font-extrabold tracking-tight text-slate-900">
           Nuevo reporte
         </h2>
         <p className="mt-0.5 text-xs text-slate-500">
@@ -136,14 +136,14 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
 
       {/* Banner de éxito */}
       {message && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/90 p-4 text-emerald-900 animate-in fade-in">
+        <div className="rounded-2xl border border-emerald-400/30 bg-emerald-50/90 p-4 text-emerald-900 animate-in fade-in liquid-glass-subtle">
           <div className="flex items-start gap-3">
-            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
+            <CheckCircle2 className="h-5 w-5 text-[#00875a] shrink-0 mt-0.5" />
             <div className="flex-1">
               <p className="text-sm font-bold text-emerald-800">{message}</p>
               {folio && (
                 <p className="mt-1 text-xs text-emerald-700 font-mono font-semibold">
-                  Folio asignado: <span className="bg-emerald-100 px-2 py-0.5 rounded-md">{folio}</span>
+                  Folio asignado: <span className="bg-emerald-100 px-2 py-0.5 rounded-full">{folio}</span>
                 </p>
               )}
               <p className="mt-1 text-[11px] text-emerald-600">
@@ -152,7 +152,7 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
               <div className="mt-3">
                 <a
                   href="/residente/incidencias"
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 transition"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#00875a] hover:bg-[#00734c] px-4 py-1.5 text-xs font-bold text-white shadow-xs transition liquid-pill"
                 >
                   <span>Ver en mis reportes</span>
                   <ChevronRight size={14} />
@@ -165,7 +165,7 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
 
       {/* Banner de error defensivo */}
       {error && !message && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-800 flex items-start gap-3 animate-in fade-in">
+        <div className="rounded-2xl border border-rose-300/70 bg-rose-50/90 p-4 text-rose-800 flex items-start gap-3 animate-in fade-in liquid-glass-subtle">
           <AlertCircle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
           <div>
             <p className="text-sm font-semibold">{error}</p>
@@ -174,7 +174,7 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
       )}
 
       <fieldset>
-        <legend className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
+        <legend className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
           Categoría del reporte
         </legend>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -183,8 +183,10 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
             return (
               <label
                 key={option.id}
-                className={`cursor-pointer min-h-[44px] rounded-xl border p-4 transition-all ${
-                  selected ? 'border-blue-500 bg-blue-50/70 shadow-xs' : 'border-slate-200 bg-white hover:bg-slate-50'
+                className={`cursor-pointer min-h-[46px] rounded-2xl border p-4 transition-all liquid-pill ${
+                  selected
+                    ? 'border-emerald-500/40 bg-emerald-50/90 shadow-xs'
+                    : 'border-slate-200/80 bg-white/70 hover:bg-white'
                 }`}
               >
                 <div className="flex items-center gap-2">
@@ -194,11 +196,11 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
                     value={option.id}
                     checked={selected}
                     onChange={() => setReportCategory(option.id)}
-                    className="text-blue-600 focus:ring-blue-500"
+                    className="text-[#00875a] focus:ring-[#00875a]"
                   />
                   <span className="text-sm font-bold text-slate-900">{option.label}</span>
                 </div>
-                <p className="mt-1.5 text-xs text-slate-500 pl-5">{option.hint}</p>
+                <p className="mt-1 text-xs text-slate-500 pl-5">{option.hint}</p>
               </label>
             );
           })}
@@ -206,7 +208,7 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
       </fieldset>
 
       <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
           Asunto *
         </label>
         <input
@@ -215,13 +217,13 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
           maxLength={120}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-[44px]"
+          className="w-full rounded-2xl liquid-input p-3.5 text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none min-h-[46px]"
           placeholder="Resume tu reporte (ej. Luminaria fundida en andador)"
         />
       </div>
 
       <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
           Descripción detallada *
         </label>
         <textarea
@@ -231,21 +233,21 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
           maxLength={10000}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-32"
+          className="w-full rounded-2xl liquid-input p-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none min-h-32"
           placeholder="Indica ubicación exacta, cuándo comenzó a ocurrir y cualquier detalle relevante para la administración."
         />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
             Prioridad
           </label>
           <select
             name="priority"
             value={priority}
             onChange={(e) => setPriority(e.target.value as 'LOW' | 'MEDIUM' | 'HIGH')}
-            className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm font-medium text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-[44px]"
+            className="w-full rounded-2xl liquid-input p-3 text-sm font-semibold text-slate-900 focus:outline-none min-h-[46px]"
           >
             <option value="LOW">Baja · No urgente</option>
             <option value="MEDIUM">Media · Estándar</option>
@@ -254,7 +256,7 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
             Evidencia fotográfica
           </label>
           <input
@@ -262,27 +264,27 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
             accept="image/*"
             capture="environment"
             onChange={handlePhoto}
-            className="w-full rounded-xl border border-slate-200 bg-white p-2 text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 min-h-[44px]"
+            className="w-full rounded-2xl liquid-input p-2 text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-500/15 file:text-emerald-800 hover:file:bg-emerald-500/25 min-h-[46px]"
             type="file"
           />
         </div>
       </div>
 
       {previewUrl && (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-          <p className="mb-2 text-xs font-medium text-slate-500 flex items-center gap-1.5">
-            <ImageIcon size={14} className="text-blue-600" />
+        <div className="rounded-2xl border border-white/60 bg-white/50 backdrop-blur-md p-3">
+          <p className="mb-2 text-xs font-bold text-slate-600 flex items-center gap-1.5">
+            <ImageIcon size={14} className="text-[#00875a]" />
             Vista previa seleccionada (se subirá a almacenamiento seguro):
           </p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={previewUrl} alt="Vista previa del desperfecto" className="max-h-48 rounded-lg object-contain border border-slate-200 bg-white" />
+          <img src={previewUrl} alt="Vista previa del desperfecto" className="max-h-48 rounded-xl object-contain border border-slate-200 bg-white shadow-xs" />
         </div>
       )}
 
       <button
         type="submit"
         disabled={busy}
-        className="w-full min-h-[48px] rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 transition active:scale-[0.99] flex items-center justify-center gap-2 text-sm"
+        className="w-full min-h-[48px] rounded-full bg-slate-900 px-6 py-3 font-bold text-white shadow-md hover:bg-slate-800 disabled:opacity-50 transition active:scale-[0.98] flex items-center justify-center gap-2 text-sm liquid-pill"
       >
         <Send size={16} />
         <span>{busy ? 'Subiendo evidencia y creando reporte…' : 'Crear reporte'}</span>
@@ -293,11 +295,151 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
 
 export function ResidentTicketList({ tickets, residentId }: { tickets: TicketView[]; residentId: string }) {
   const [selected, setSelected] = useState<TicketView | null>(null);
-  return <section className="space-y-4">{tickets.map((ticket) => { const currentIndex = Math.max(statusSteps.indexOf(ticket.status as typeof statusSteps[number]), 0); return <article className="rounded-2xl border border-slate-700 bg-slate-900 p-5" key={ticket.id}><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs uppercase tracking-[0.2em] text-sky-400">{ticket.officialWarrantyFolio}</p><h3 className="mt-1 text-lg font-semibold">{ticket.title}</h3><p className="mt-1 text-sm text-slate-400">Atención y Reportes · Prioridad {ticket.priority}</p></div><span className="rounded-full bg-sky-400/15 px-3 py-1 text-xs text-sky-300">{statusLabels[ticket.status] ?? ticket.status}</span></div><div className="mt-5 grid grid-cols-4 gap-2">{statusSteps.map((step, index) => <div key={step}><div className={`h-2 rounded-full ${index <= currentIndex ? 'bg-emerald-400' : 'bg-slate-700'}`} /><p className="mt-2 text-center text-[10px] text-slate-400">{statusLabels[step]}</p></div>)}</div>{ticket.technicianNotes && <pre className="mt-4 whitespace-pre-wrap rounded-lg bg-slate-800 p-3 text-xs text-slate-300">{ticket.technicianNotes}</pre>}{ticket.status === 'RESOLVED' && <button type="button" onClick={() => setSelected(ticket)} className="mt-4 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950">Confirmar reparación</button>}<p className="mt-3 text-xs text-slate-500">Actualizado: {new Date(ticket.updatedAt).toLocaleString('es-MX')}</p></article>; })}{tickets.length === 0 && <p className="rounded-xl border border-dashed border-slate-700 p-6 text-slate-400">Aún no tienes reportes.</p>}{selected && <ResolutionDialog ticket={selected} residentId={residentId} onClose={() => setSelected(null)} />}</section>;
+  return (
+    <section className="space-y-4">
+      {tickets.map((ticket) => {
+        const currentIndex = Math.max(statusSteps.indexOf(ticket.status as typeof statusSteps[number]), 0);
+        return (
+          <article
+            className="rounded-[2rem] liquid-glass p-5 sm:p-6 border border-white/80 shadow-sm transition-all hover:scale-[1.005] hover:shadow-md"
+            key={ticket.id}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#00875a]">
+                  {ticket.officialWarrantyFolio || 'Reporte de Mantenimiento'}
+                </p>
+                <h3 className="mt-1 text-lg font-extrabold text-slate-900">{ticket.title}</h3>
+                <p className="mt-0.5 text-xs text-slate-500 font-medium">
+                  Atención y Reportes · Prioridad <strong className="text-slate-700">{ticket.priority}</strong>
+                </p>
+              </div>
+              <span className="rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 text-xs font-bold text-emerald-800 liquid-pill">
+                {statusLabels[ticket.status] ?? ticket.status}
+              </span>
+            </div>
+
+            <div className="mt-5 grid grid-cols-4 gap-2">
+              {statusSteps.map((step, index) => (
+                <div key={step}>
+                  <div
+                    className={`h-2 rounded-full transition-colors ${
+                      index <= currentIndex ? 'bg-[#00875a]' : 'bg-slate-200'
+                    }`}
+                  />
+                  <p className="mt-1.5 text-center text-[10px] font-bold text-slate-500">
+                    {statusLabels[step]}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {ticket.technicianNotes && (
+              <pre className="mt-4 whitespace-pre-wrap rounded-2xl liquid-glass-subtle p-3.5 text-xs text-slate-700 border border-white/60 font-sans">
+                {ticket.technicianNotes}
+              </pre>
+            )}
+
+            {ticket.status === 'RESOLVED' && (
+              <button
+                type="button"
+                onClick={() => setSelected(ticket)}
+                className="mt-4 rounded-full bg-[#00875a] hover:bg-[#00734c] px-5 py-2 text-xs font-bold text-white shadow-sm liquid-pill active:scale-95 transition-all"
+              >
+                Confirmar reparación
+              </button>
+            )}
+
+            <p className="mt-3.5 text-[11px] text-slate-400 font-medium">
+              Actualizado: {new Date(ticket.updatedAt).toLocaleString('es-MX')}
+            </p>
+          </article>
+        );
+      })}
+
+      {tickets.length === 0 && (
+        <div className="rounded-[2.5rem] border border-dashed border-slate-300/80 liquid-glass p-8 text-center shadow-xs">
+          <p className="text-sm font-bold text-slate-800">Aún no tienes reportes</p>
+          <p className="mt-1 text-xs text-slate-400">Tus solicitudes de mantenimiento e incidencias aparecerán en este historial.</p>
+        </div>
+      )}
+
+      {selected && <ResolutionDialog ticket={selected} residentId={residentId} onClose={() => setSelected(null)} />}
+    </section>
+  );
 }
 
 function ResolutionDialog({ ticket, residentId, onClose }: { ticket: TicketView; residentId: string; onClose: () => void }) {
-  const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
-  async function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setBusy(true); const form = new FormData(event.currentTarget); const result = await confirmTicketResolution({ ticketId: ticket.id, residentId, rating: Number(form.get('rating')), feedback: String(form.get('feedback') ?? '') }); if (!result.ok) setError(result.message); else window.location.reload(); setBusy(false); }
-  return <div className="fixed inset-0 z-30 grid place-items-center bg-black/70 p-6"><form onSubmit={submit} className="w-full max-w-md space-y-4 rounded-2xl border border-slate-600 bg-slate-900 p-6"><h2 className="text-xl font-semibold">Confirmar reparación</h2><label className="block text-sm text-slate-300">Calificación<select name="rating" defaultValue="5" className="mt-1 w-full rounded-lg bg-slate-800 p-3"><option value="5">5 · Excelente</option><option value="4">4 · Buena</option><option value="3">3 · Regular</option><option value="2">2 · Deficiente</option><option value="1">1 · No solucionado</option></select></label><label className="block text-sm text-slate-300">Comentarios<textarea name="feedback" className="mt-1 min-h-24 w-full rounded-lg bg-slate-800 p-3" maxLength={2000} /></label>{error && <p className="text-sm text-rose-300">{error}</p>}<div className="flex justify-end gap-2"><button type="button" onClick={onClose} className="rounded-lg border border-slate-600 px-4 py-2">Cancelar</button><button disabled={busy} className="rounded-lg bg-emerald-500 px-4 py-2 font-semibold text-slate-950">Confirmar y cerrar</button></div></form></div>;
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    const form = new FormData(event.currentTarget);
+    const result = await confirmTicketResolution({
+      ticketId: ticket.id,
+      residentId,
+      rating: Number(form.get('rating')),
+      feedback: String(form.get('feedback') ?? ''),
+    });
+    if (!result.ok) setError(result.message);
+    else window.location.reload();
+    setBusy(false);
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-4 backdrop-blur-md animate-in fade-in">
+      <form
+        onSubmit={submit}
+        className="w-full max-w-md space-y-4 rounded-[2.5rem] liquid-glass-elevated border border-white/85 p-6 sm:p-7 shadow-2xl backdrop-blur-3xl text-slate-900"
+      >
+        <h2 className="text-xl font-extrabold text-slate-900">Confirmar reparación</h2>
+        <p className="text-xs text-slate-500">Valora el trabajo realizado por la cuadrilla de mantenimiento.</p>
+
+        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+          Calificación
+          <select
+            name="rating"
+            defaultValue="5"
+            className="mt-1 w-full rounded-2xl liquid-input p-3 text-sm font-semibold text-slate-900 focus:outline-none min-h-[46px]"
+          >
+            <option value="5">5 · Excelente</option>
+            <option value="4">4 · Buena</option>
+            <option value="3">3 · Regular</option>
+            <option value="2">2 · Deficiente</option>
+            <option value="1">1 · No solucionado</option>
+          </select>
+        </label>
+
+        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+          Comentarios
+          <textarea
+            name="feedback"
+            className="mt-1 min-h-24 w-full rounded-2xl liquid-input p-3 text-sm text-slate-900 focus:outline-none"
+            maxLength={2000}
+            placeholder="Comentarios adicionales sobre la atención brindada..."
+          />
+        </label>
+
+        {error && <p className="text-xs font-bold text-rose-700 bg-rose-50 p-2.5 rounded-xl border border-rose-200">{error}</p>}
+
+        <div className="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full border border-slate-300 bg-white/70 px-5 py-2.5 text-xs font-bold text-slate-700 liquid-pill hover:bg-white"
+          >
+            Cancelar
+          </button>
+          <button
+            disabled={busy}
+            className="rounded-full bg-[#00875a] hover:bg-[#00734c] px-6 py-2.5 text-xs font-bold text-white shadow-md liquid-pill disabled:opacity-50"
+          >
+            {busy ? 'Guardando…' : 'Confirmar y cerrar'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
 }
