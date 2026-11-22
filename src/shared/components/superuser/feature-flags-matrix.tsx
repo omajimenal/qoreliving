@@ -38,7 +38,7 @@ export function FeatureFlagsMatrix({
   };
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm divide-y divide-slate-100">
+    <div className="overflow-hidden rounded-[2.25rem] liquid-glass divide-y divide-slate-200/50">
       {flags.map(({ key, label, description }) => {
         const isEnabled = values[key];
         const isPending = pendingKey === key;
@@ -46,14 +46,14 @@ export function FeatureFlagsMatrix({
         return (
           <div
             key={key}
-            className="flex items-center justify-between gap-4 p-4 sm:p-5 transition-colors hover:bg-slate-50/50"
+            className="flex items-center justify-between gap-4 p-4 sm:p-5 transition-colors hover:bg-white/40"
           >
             <div className="flex items-start gap-3.5 min-w-0">
               <span
                 className={`mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-2xl transition-colors ${
                   isEnabled
-                    ? 'bg-emerald-50 text-emerald-600'
-                    : 'bg-slate-100 text-slate-400'
+                    ? 'bg-emerald-500/10 text-emerald-600'
+                    : 'bg-slate-200/60 text-slate-400'
                 }`}
               >
                 <Power size={18} />
@@ -76,7 +76,7 @@ export function FeatureFlagsMatrix({
               disabled={pendingKey !== null}
               onClick={() => onToggle(key)}
               className={`relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-50 min-h-[44px] ${
-                isEnabled ? 'bg-emerald-600' : 'bg-slate-200'
+                isEnabled ? 'bg-emerald-600' : 'bg-slate-300/80'
               }`}
             >
               <span

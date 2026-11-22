@@ -6,7 +6,21 @@
 
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; background: #f4f6f9; color: #0f172a; font-family: Arial, sans-serif; }
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background-color: #f8fafc;
+  background-image: 
+    radial-gradient(at 0% 0%, rgba(224, 231, 255, 0.45) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(209, 250, 229, 0.4) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, rgba(241, 245, 249, 0.6) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, rgba(224, 242, 254, 0.35) 0px, transparent 50%);
+  background-attachment: fixed;
+  color: #0f172a;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
 
 /* Bloqueo absoluto de auto-zoom en iOS Safari */
 input,
@@ -36,6 +50,80 @@ select {
 
 /* QoreLiving Executive Light: compatibility layer for legacy module surfaces. */
 @layer utilities {
+  /* =========================================================================
+     SISTEMA DE DISEÑO iOS LIQUID GLASS
+     ========================================================================= */
+
+  /* Cristal base para tarjetas, barras y paneles */
+  .liquid-glass {
+    background-color: rgba(255, 255, 255, 0.65);
+    backdrop-filter: blur(24px) saturate(150%);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.60);
+    box-shadow: 0 8px 32px 0 rgba(15, 23, 42, 0.06), inset 0 1px 0 0 rgba(255, 255, 255, 0.80);
+  }
+
+  /* Cristal elevado para modales, sheets, popovers y barras flotantes */
+  .liquid-glass-elevated {
+    background-color: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(32px) saturate(180%);
+    -webkit-backdrop-filter: blur(32px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.70);
+    box-shadow: 0 16px 40px -8px rgba(15, 23, 42, 0.10), inset 0 1px 0 0 rgba(255, 255, 255, 0.90);
+  }
+
+  /* Cristal sutil para elementos secundarios y anidados */
+  .liquid-glass-subtle {
+    background-color: rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    box-shadow: 0 4px 16px 0 rgba(15, 23, 42, 0.04), inset 0 1px 0 0 rgba(255, 255, 255, 0.70);
+  }
+
+  /* Cápsula interactiva estilo iOS */
+  .liquid-pill {
+    border-radius: 9999px;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .liquid-pill:active {
+    transform: scale(0.98);
+  }
+
+  /* Inputs estilo iOS Liquid Glass */
+  .liquid-input {
+    background-color: rgba(255, 255, 255, 0.70);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    transition: all 0.2s ease;
+  }
+  .liquid-input:focus {
+    background-color: rgba(255, 255, 255, 0.92);
+    border-color: #00875a;
+    box-shadow: 0 0 0 4px rgba(0, 135, 90, 0.15), 0 4px 16px rgba(0, 135, 90, 0.08);
+  }
+
+  /* Contraste tipográfico nítido */
+  .liquid-text-primary {
+    color: #0f172a; /* slate-900 */
+  }
+  .liquid-text-secondary {
+    color: #334155; /* slate-700 */
+  }
+  .liquid-text-muted {
+    color: #64748b; /* slate-500 */
+  }
+
+  /* Safe areas para iPhone */
+  .safe-bottom {
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+  .safe-bottom-margin {
+    margin-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
   .bg-slate-950 { background-color: #f8fafc; }
   .bg-slate-900 { background-color: #ffffff; }
   .bg-slate-800 { background-color: #f1f5f9; }

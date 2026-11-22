@@ -90,7 +90,7 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
       {isForbidden && (
         <div
           role="alert"
-          className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900 shadow-xs"
+          className="mb-4 rounded-2xl border border-amber-300/80 bg-amber-50/85 backdrop-blur-md p-4 text-xs text-amber-900 shadow-xs"
         >
           <div className="flex items-center gap-2 font-bold text-amber-800">
             <ShieldCheck className="w-4 h-4 text-amber-600 shrink-0" />
@@ -106,7 +106,7 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
       {errorMessage && !isForbidden && (
         <div
           role="alert"
-          className="mb-4 rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-xs text-rose-900 shadow-xs"
+          className="mb-4 rounded-2xl border border-rose-300/80 bg-rose-50/85 backdrop-blur-md p-4 text-xs text-rose-900 shadow-xs"
         >
           <div className="flex items-center gap-2 font-bold text-rose-800">
             <ShieldCheck className="w-4 h-4 text-rose-600 shrink-0" />
@@ -142,7 +142,7 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
               required
               autoComplete="email"
               placeholder="residente@qoreliving.com"
-              className="w-full pl-11 pr-4 py-3 text-base md:text-sm bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all shadow-xs min-h-[44px]"
+              className="w-full pl-11 pr-4 py-3 text-base md:text-sm liquid-input rounded-2xl text-slate-900 placeholder:text-slate-400 focus:outline-none transition-all min-h-[46px]"
             />
           </div>
         </div>
@@ -166,13 +166,13 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
               required
               autoComplete="current-password"
               placeholder="••••••••"
-              className="w-full pl-11 pr-11 py-3 text-base md:text-sm bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 transition-all shadow-xs min-h-[44px]"
+              className="w-full pl-11 pr-11 py-3 text-base md:text-sm liquid-input rounded-2xl text-slate-900 placeholder:text-slate-400 focus:outline-none transition-all min-h-[46px]"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
-              className="absolute right-2 p-2 text-slate-400 hover:text-slate-600 focus:outline-none rounded-lg min-h-[40px] min-w-[40px] flex items-center justify-center transition-colors"
+              className="absolute right-2 p-2 text-slate-400 hover:text-slate-600 focus:outline-none rounded-xl min-h-[40px] min-w-[40px] flex items-center justify-center transition-colors"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -183,7 +183,7 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full py-3.5 px-4 bg-[#00875a] hover:bg-[#00734c] active:scale-[0.99] text-white font-semibold text-sm rounded-xl shadow-md hover:shadow-lg transition-all duration-150 flex items-center justify-center gap-2 min-h-[46px] cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed mt-2"
+          className="liquid-pill w-full py-3.5 px-6 bg-gradient-to-r from-[#00875a] to-[#00a36c] hover:opacity-95 active:scale-[0.98] text-white font-semibold text-sm rounded-2xl shadow-lg shadow-[#00875a]/25 transition-all duration-150 flex items-center justify-center gap-2 min-h-[48px] cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed mt-2"
         >
           {isSubmitting ? (
             <>
@@ -198,7 +198,7 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
 
       {/* Demo Quick Access Accordion */}
       {showDemoSection && (
-        <div className="mt-6 pt-5 border-t border-slate-100">
+        <div className="mt-6 pt-5 border-t border-slate-200/60">
           <button
             type="button"
             onClick={() => setShowDemos(!showDemos)}
@@ -215,18 +215,18 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
           </button>
 
           {showDemos && (
-            <div className="mt-2.5 p-3 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1.5 animate-in fade-in duration-200">
-              <p className="text-[11px] text-slate-500 mb-2 px-0.5">
+            <div className="mt-2.5 p-3.5 liquid-glass-subtle rounded-2xl border border-white/80 space-y-2 animate-in fade-in duration-200 shadow-xs">
+              <p className="text-[11px] text-slate-600 mb-2 px-0.5">
                 Selecciona un perfil preconfigurado para ingresar sin ingresar contraseña manual:
               </p>
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="grid grid-cols-2 gap-2">
                 {demos.map(([label, email, role]) => (
                   <form action={demoLoginAction} key={email} className="w-full">
                     <input type="hidden" name="demoEmail" value={email} />
                     <input type="hidden" name="demoRole" value={role} />
                     <button
                       type="submit"
-                      className="w-full text-left px-2.5 py-2 text-xs rounded-lg border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-900 transition-all font-medium truncate min-h-[40px] flex items-center"
+                      className="liquid-pill w-full text-left px-3 py-2 text-xs rounded-xl border border-white/70 bg-white/75 hover:bg-emerald-50/80 hover:border-emerald-300 hover:text-emerald-900 transition-all font-medium truncate min-h-[40px] flex items-center shadow-xs"
                     >
                       {label}
                     </button>
@@ -241,13 +241,13 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
   );
 
   return (
-    <div className="min-h-screen w-full bg-slate-900">
+    <div className="min-h-screen w-full bg-transparent">
       {/* ========================================================= */}
-      {/* 1. MOBILE LAYOUT (< lg): Matches Qore Medical Mobile Image */}
+      {/* 1. MOBILE LAYOUT (< lg): iOS Liquid Glass Ambient Sheet   */}
       {/* ========================================================= */}
-      <div className="flex flex-col min-h-screen lg:hidden bg-slate-950 relative">
+      <div className="flex flex-col min-h-screen lg:hidden relative">
         {/* Top Header Background with Residential Image */}
-        <div className="relative h-[36vh] min-h-[240px] max-h-[320px] w-full overflow-hidden flex flex-col items-center justify-center p-6 text-center select-none">
+        <div className="relative h-[34vh] min-h-[220px] max-h-[300px] w-full overflow-hidden flex flex-col items-center justify-center p-6 text-center select-none">
           <Image
             src={slides[currentSlide].image}
             alt="Qore Living Residencial"
@@ -255,8 +255,8 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
             priority
             className="object-cover scale-105 transition-all duration-1000 ease-out"
           />
-          {/* Dark Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/55 to-black/85 backdrop-blur-[1px]" />
+          {/* Subtle Ambient Vignette Overlay */}
+          <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/45 to-black/80 backdrop-blur-[1px]" />
 
           {/* Centered Mobile Logo */}
           <div className="relative z-10 flex flex-col items-center justify-center">
@@ -264,8 +264,8 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
           </div>
         </div>
 
-        {/* Bottom White Card Sheet with rounded top */}
-        <div className="relative -mt-8 rounded-t-[36px] bg-white px-6 pt-7 pb-8 sm:px-8 shadow-[0_-12px_35px_rgba(0,0,0,0.22)] flex-1 flex flex-col justify-between">
+        {/* Bottom Liquid Glass Card Sheet with rounded top */}
+        <div className="relative -mt-8 rounded-t-[2.5rem] liquid-glass-elevated px-6 pt-7 pb-8 sm:px-8 shadow-[0_-16px_40px_rgba(15,23,42,0.12)] border-t border-white/80 flex-1 flex flex-col justify-between">
           <div className="w-full">
             {/* Header: Bienvenido */}
             <div className="mb-6">
@@ -299,17 +299,18 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
       </div>
 
       {/* ========================================================= */}
-      {/* 2. DESKTOP LAYOUT (>= lg): Premium 50/50 Split Carousel  */}
+      {/* 2. DESKTOP LAYOUT (>= lg): iOS Liquid Glass Framed Card   */}
       {/* ========================================================= */}
-      <div className="hidden lg:grid lg:grid-cols-2 min-h-screen w-full bg-white">
-        {/* Left Carousel Column */}
-        <div className="relative flex flex-col justify-between overflow-hidden bg-slate-950 text-white p-10 xl:p-14 min-h-screen select-none">
+      <div className="hidden lg:grid lg:grid-cols-2 min-h-screen w-full p-4 xl:p-6 gap-6 items-center">
+        {/* Left Carousel Column (Floating Specular Frame) */}
+        <div className="relative flex flex-col justify-between overflow-hidden rounded-[2.5rem] bg-slate-950 text-white p-10 xl:p-14 min-h-[calc(100vh-3rem)] select-none border border-white/20 shadow-2xl">
           {/* Background Images with Crossfade */}
           {slides.map((slide, index) => (
             <div
               key={slide.image}
-              className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${index === currentSlide ? 'opacity-100 z-0' : 'opacity-0 -z-10'
-                }`}
+              className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+                index === currentSlide ? 'opacity-100 z-0' : 'opacity-0 -z-10'
+              }`}
             >
               <Image
                 src={slide.image}
@@ -349,57 +350,54 @@ export function LoginClient({ isForbidden, errorMessage, demos, showDemoSection 
                   type="button"
                   onClick={() => setCurrentSlide(idx)}
                   aria-label={`Ver diapositiva ${idx + 1}`}
-                  className={`transition-all duration-300 rounded-full h-2 min-h-[8px] ${idx === currentSlide
+                  className={`transition-all duration-300 rounded-full h-2 min-h-[8px] ${
+                    idx === currentSlide
                       ? 'w-8 bg-[#00875a]'
                       : 'w-2 bg-white/40 hover:bg-white/70'
-                    }`}
+                  }`}
                 />
               ))}
             </div>
           </div>
         </div>
 
-        {/* Right Desktop Form Column */}
-        <div className="flex flex-col justify-between min-h-screen p-8 sm:p-12 lg:p-12 xl:p-16 bg-white max-w-xl mx-auto w-full">
-          {/* Top Spacer */}
-          <div className="w-full" />
-
-          {/* Form Container */}
-          <div className="w-full my-auto py-6">
+        {/* Right Desktop Form Column (Centered Liquid Glass Floating Card) */}
+        <div className="flex flex-col justify-center items-center min-h-[calc(100vh-3rem)] p-4 sm:p-8 w-full">
+          <div className="w-full max-w-md liquid-glass-elevated rounded-[2.5rem] p-8 sm:p-10 border border-white/80 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
             {/* Centered Desktop Brand Logo & Headers */}
             <div className="flex flex-col items-center justify-center text-center">
               <QoreLogo variant="dark" size="lg" layout="vertical" />
 
               <div className="mt-5">
-                <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                   Acceso residencial
                 </h1>
-                <p className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-[0.18em] mt-2">
+                <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-[0.2em] mt-1.5">
                   ADMINISTRADORES, RESIDENTES Y SEGURIDAD
                 </p>
               </div>
             </div>
 
             {/* Desktop Form */}
-            <div className="mt-8">
+            <div className="mt-7">
               {renderFormContent(false)}
             </div>
-          </div>
 
-          {/* Desktop Footer */}
-          <footer className="text-center text-xs text-slate-500 pt-6 pb-2 select-none">
-            <p>
-              © 2026 Qore Systems. Todos los derechos reservados a{' '}
-              <a
-                href="https://ojial.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-bold text-[#0066cc] hover:underline hover:text-[#0052a3] transition-colors"
-              >
-                OJIAL Consulting
-              </a>
-            </p>
-          </footer>
+            {/* Desktop Footer inside card */}
+            <footer className="text-center text-xs text-slate-500 pt-6 select-none border-t border-slate-200/60 mt-6">
+              <p>
+                © 2026 Qore Systems. Todos los derechos reservados a{' '}
+                <a
+                  href="https://ojial.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-[#0066cc] hover:underline hover:text-[#0052a3] transition-colors"
+                >
+                  OJIAL Consulting
+                </a>
+              </p>
+            </footer>
+          </div>
         </div>
       </div>
     </div>

@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
+  AlertTriangle,
   Camera,
   CheckCircle2,
   CircleDollarSign,
@@ -31,6 +32,7 @@ export interface ResidentInvoiceItem {
   amount: string;
   status: 'PAID' | 'OVERDUE' | 'PENDING' | 'UNDER_REVIEW';
   proofUrl?: string | null;
+  rejectedReason?: string | null;
 }
 
 interface ResidentReceiptConciliatorProps {
@@ -306,15 +308,15 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
   return (
     <>
       {/* TABLA DE CUOTAS DEL MANTENIMIENTO */}
-      <Card className="rounded-2xl border-slate-200/80 bg-white shadow-sm">
-        <CardHeader className="p-5 pb-3">
+      <Card className="rounded-[2.25rem] liquid-glass-elevated border border-white/80 shadow-lg py-0 gap-0 overflow-hidden">
+        <CardHeader className="p-5 sm:p-6 pb-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-blue-50 text-blue-700">
-                <CircleDollarSign size={18} />
+              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-blue-500/15 border border-blue-400/30 text-blue-700">
+                <CircleDollarSign size={20} />
               </span>
               <div>
-                <CardTitle className="text-base font-bold text-slate-900">
+                <CardTitle className="text-lg font-extrabold text-slate-900">
                   Cuotas del Mantenimiento
                 </CardTitle>
                 <CardDescription className="text-xs text-slate-500">
@@ -328,47 +330,66 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
                 variant="outline"
                 size="sm"
                 onClick={() => openConciliationModal()}
-                className="min-h-[36px] rounded-xl border-blue-200 bg-blue-50/70 px-3 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                className="min-h-[40px] rounded-full bg-[#00875a] hover:bg-[#00704a] text-white border-0 px-4 text-xs font-bold shadow-xs liquid-pill active:scale-95 transition-all"
               >
                 <Upload size={14} className="mr-1.5" />
-                Subir comprobante
+                <span>Subir comprobante</span>
               </Button>
             )}
           </div>
         </CardHeader>
-        <CardContent className="p-5 pt-0">
-          <div className="overflow-x-auto">
+        <CardContent className="p-5 sm:p-6 pt-0">
+          {invoices.some((inv) => inv.rejectedReason && (inv.status === 'PENDING' || inv.status === 'OVERDUE')) && (
+            <div className="mb-4 flex items-start gap-3 rounded-2xl border border-amber-300/70 bg-amber-50/80 p-4 text-xs text-amber-900 shadow-xs liquid-glass-subtle">
+              <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
+              <div>
+                <p className="font-bold text-amber-950">Comprobante rechazado por administración</p>
+                <p className="mt-0.5 text-amber-800">
+                  Uno de tus comprobantes de pago fue rechazado. Revisa el motivo en la lista y puedes subir un nuevo comprobante corregido.
+                </p>
+              </div>
+            </div>
+          )}
+          <div className="overflow-x-auto rounded-2xl border border-white/60">
             <table className="w-full min-w-[560px] text-left text-sm">
-              <thead className="border-b border-slate-100 bg-slate-50/75 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <thead className="border-b border-slate-200/60 bg-white/40 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="p-3">Concepto</th>
-                  <th className="p-3">Vencimiento</th>
-                  <th className="p-3">Importe</th>
-                  <th className="p-3">Estado</th>
-                  <th className="p-3 text-right">Acción</th>
+                  <th className="p-3.5">Concepto</th>
+                  <th className="p-3.5">Vencimiento</th>
+                  <th className="p-3.5">Importe</th>
+                  <th className="p-3.5">Estado</th>
+                  <th className="p-3.5 text-right">Acción</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100/80">
                 {invoices.map((invoice) => {
                   const isPayable = invoice.status === 'PENDING' || invoice.status === 'OVERDUE';
                   return (
-                    <tr className="hover:bg-slate-50/60" key={invoice.id}>
-                      <td className="p-3 font-medium text-slate-900">{invoice.concept}</td>
-                      <td className="p-3 text-xs text-slate-500">{invoice.dueDate}</td>
-                      <td className="p-3 font-semibold text-slate-900">${invoice.amount}</td>
-                      <td className="p-3">
+                    <tr className="hover:bg-white/40 transition-colors" key={invoice.id}>
+                      <td className="p-3.5 font-semibold text-slate-900">
+                        <div>{invoice.concept}</div>
+                        {invoice.rejectedReason && isPayable && (
+                          <div className="mt-1.5 flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/90 px-2.5 py-1 text-xs font-semibold text-rose-800">
+                            <AlertTriangle size={13} className="shrink-0 text-rose-600" />
+                            <span>Tu comprobante fue rechazado: {invoice.rejectedReason}. Puedes subir uno nuevo</span>
+                          </div>
+                        )}
+                      </td>
+                      <td className="p-3.5 text-xs text-slate-500 font-medium">{invoice.dueDate}</td>
+                      <td className="p-3.5 font-bold text-slate-900">${invoice.amount}</td>
+                      <td className="p-3.5">
                         {invoice.status === 'PAID' && (
                           <Badge
                             variant="outline"
-                            className="border-emerald-200 bg-emerald-50 text-emerald-700 text-xs"
+                            className="border-emerald-500/30 bg-emerald-50/80 text-emerald-800 text-xs font-bold liquid-pill"
                           >
-                            Pagada
+                            ● Pagada
                           </Badge>
                         )}
                         {invoice.status === 'UNDER_REVIEW' && (
                           <Badge
                             variant="outline"
-                            className="border-sky-200 bg-sky-50 text-sky-700 text-xs inline-flex items-center gap-1"
+                            className="border-sky-500/30 bg-sky-50/80 text-sky-800 text-xs font-bold inline-flex items-center gap-1 liquid-pill"
                           >
                             <Clock size={12} />
                             En revisión por administración
@@ -377,29 +398,29 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
                         {invoice.status === 'OVERDUE' && (
                           <Badge
                             variant="outline"
-                            className="border-rose-200 bg-rose-50 text-rose-700 text-xs"
+                            className="border-rose-500/30 bg-rose-50/80 text-rose-800 text-xs font-bold liquid-pill"
                           >
-                            Vencida
+                            ● Vencida
                           </Badge>
                         )}
                         {invoice.status === 'PENDING' && (
                           <Badge
                             variant="outline"
-                            className="border-amber-200 bg-amber-50 text-amber-700 text-xs"
+                            className="border-amber-500/30 bg-amber-50/80 text-amber-800 text-xs font-bold liquid-pill"
                           >
-                            Pendiente
+                            ● Pendiente
                           </Badge>
                         )}
                       </td>
-                      <td className="p-3 text-right">
+                      <td className="p-3.5 text-right">
                         {isPayable && (
                           <button
                             type="button"
                             onClick={() => openConciliationModal(invoice.id)}
-                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/80 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 transition"
+                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-500/25 transition-all liquid-pill active:scale-95"
                           >
                             <Upload size={13} />
-                            Subir comprobante
+                            <span>Subir comprobante</span>
                           </button>
                         )}
                         {invoice.status === 'UNDER_REVIEW' && invoice.proofUrl && (
@@ -407,10 +428,10 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
                             href={invoice.proofUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900"
+                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-all liquid-pill"
                           >
                             <Eye size={13} />
-                            Ver comprobante
+                            <span>Ver comprobante</span>
                           </a>
                         )}
                       </td>
@@ -426,11 +447,16 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
         </CardContent>
       </Card>
 
-      {/* MODAL / DRAWER DE CONCILIACIÓN BANCARIA CON IA */}
+      {/* MODAL / DRAWER DE CONCILIACIÓN BANCARIA CON IA (ESTILO iOS LIQUID GLASS) */}
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-h-[92vh] overflow-y-auto rounded-3xl p-5 sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-extrabold text-slate-900">
+        <DialogContent className="max-h-[92vh] overflow-y-auto rounded-[2.5rem] p-6 sm:max-w-lg liquid-glass-elevated border border-white/85 shadow-2xl backdrop-blur-3xl">
+          <DialogHeader className="text-left pr-6">
+            <div className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-bold uppercase tracking-wider text-emerald-800 w-fit mb-1">
+              <span>IA Asistida</span>
+              <span className="text-slate-300">·</span>
+              <span>SPEI</span>
+            </div>
+            <DialogTitle className="text-xl font-extrabold text-slate-900">
               Reportar Pago con Comprobante
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
@@ -439,9 +465,9 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
           </DialogHeader>
 
           {errorMessage && (
-            <div className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-800">
+            <div className="flex items-start gap-2.5 rounded-2xl border border-rose-300/70 bg-rose-50/90 p-3.5 text-xs text-rose-800 liquid-glass-subtle">
               <AlertCircle size={16} className="mt-0.5 shrink-0 text-rose-600" />
-              <p className="font-medium">{errorMessage}</p>
+              <p className="font-semibold">{errorMessage}</p>
             </div>
           )}
 
@@ -449,13 +475,13 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
           {step === 'UPLOAD' && (
             <div className="space-y-4 pt-1">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
                   Cuota a liquidar
                 </label>
                 <select
                   value={chargeId}
                   onChange={(e) => setChargeId(e.target.value)}
-                  className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 focus:border-blue-500 focus:outline-none"
+                  className="w-full min-h-[48px] rounded-2xl liquid-input px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none"
                 >
                   {payableInvoices.map((inv) => (
                     <option key={inv.id} value={inv.id}>
@@ -488,21 +514,25 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
                 <button
                   type="button"
                   onClick={() => cameraInputRef.current?.click()}
-                  className="flex min-h-[110px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-blue-300 bg-blue-50/50 p-4 text-center text-blue-700 transition hover:bg-blue-50 active:scale-[0.99]"
+                  className="flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-emerald-400/60 bg-emerald-50/50 p-4 text-center text-emerald-800 transition-all hover:bg-emerald-50/80 active:scale-[0.98] liquid-pill shadow-xs"
                 >
-                  <Camera size={26} />
+                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-500/20 text-emerald-800 shadow-xs">
+                    <Camera size={24} />
+                  </span>
                   <span className="text-sm font-bold">Tomar Foto con Cámara</span>
-                  <span className="text-[11px] text-blue-600/80">Usa la cámara trasera</span>
+                  <span className="text-[11px] font-medium text-emerald-700/80">Cámara nativa trasera</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => galleryInputRef.current?.click()}
-                  className="flex min-h-[110px] flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-center text-slate-700 transition hover:bg-slate-100 active:scale-[0.99]"
+                  className="flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-3xl border border-slate-300/60 bg-white/60 p-4 text-center text-slate-700 transition-all hover:bg-white/90 active:scale-[0.98] liquid-pill shadow-xs"
                 >
-                  <Upload size={26} />
+                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-700 shadow-xs">
+                    <Upload size={24} />
+                  </span>
                   <span className="text-sm font-bold">Elegir de Galería / PDF</span>
-                  <span className="text-[11px] text-slate-500">JPG, PNG, WEBP o PDF (máx. 5 MB)</span>
+                  <span className="text-[11px] font-medium text-slate-400">JPG, PNG, WEBP o PDF (máx. 10 MB)</span>
                 </button>
               </div>
             </div>
@@ -510,16 +540,16 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
 
           {/* PASO 2: LOADER INTERACTIVO DE IA */}
           {step === 'ANALYZING' && (
-            <div className="flex flex-col items-center justify-center py-10 text-center space-y-4">
-              <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-                <Loader2 size={32} className="animate-spin" />
+            <div className="flex flex-col items-center justify-center py-12 text-center space-y-4">
+              <div className="relative flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-500/20 to-sky-500/20 text-emerald-700 border border-emerald-400/30 shadow-lg backdrop-blur-md">
+                <Loader2 size={36} className="animate-spin text-[#00875a]" />
               </div>
-              <div className="space-y-1">
-                <p className="text-base font-bold text-slate-900">
+              <div className="space-y-1.5">
+                <p className="text-lg font-extrabold text-slate-900">
                   Analizando comprobante con IA...
                 </p>
-                <p className="text-xs text-slate-500 max-w-xs">
-                  Extrayendo clave de rastreo SPEI, monto, banco emisor y fecha de transferencia.
+                <p className="text-xs text-slate-500 max-w-xs mx-auto leading-relaxed">
+                  Extrayendo clave de rastreo SPEI, monto exacto, banco emisor y fecha de operación.
                 </p>
               </div>
             </div>
@@ -529,32 +559,32 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
           {step === 'CONFIRM' && (
             <form onSubmit={handleConfirmReceipt} className="space-y-4 pt-1">
               {previewUrl && (
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2.5 text-center">
+                <div className="rounded-2xl border border-white/60 bg-white/50 backdrop-blur-md p-3 text-center shadow-xs">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={previewUrl}
                     alt="Vista previa del comprobante"
-                    className="mx-auto max-h-40 rounded-xl object-contain"
+                    className="mx-auto max-h-40 rounded-xl object-contain shadow-xs"
                   />
                 </div>
               )}
 
               {(warningMessage || !duplicateChecked) && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                <div className="rounded-2xl border border-amber-300/70 bg-amber-50/90 p-3.5 text-xs text-amber-900 liquid-glass-subtle font-medium">
                   {warningMessage ||
                     'No se detectó automáticamente la clave SPEI. Por favor verifícala y escríbela manualmente abajo.'}
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
                   Cuota a saldar *
                 </label>
                 <select
                   required
                   value={chargeId}
                   onChange={(e) => setChargeId(e.target.value)}
-                  className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-blue-500 focus:outline-none"
+                  className="w-full min-h-[46px] rounded-2xl liquid-input px-3.5 py-2 text-sm font-semibold text-slate-900 focus:outline-none"
                 >
                   {payableInvoices.map((inv) => (
                     <option key={inv.id} value={inv.id}>
@@ -566,7 +596,7 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
                     Monto ($ MXN) *
                   </label>
                   <input
@@ -576,12 +606,12 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
                     min="0.01"
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 focus:border-blue-500 focus:outline-none"
+                    className="w-full min-h-[46px] rounded-2xl liquid-input px-3.5 py-2 text-sm font-bold text-slate-900 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
                     Fecha de transferencia *
                   </label>
                   <input
@@ -589,14 +619,14 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-blue-500 focus:outline-none"
+                    className="w-full min-h-[46px] rounded-2xl liquid-input px-3.5 py-2 text-sm font-semibold text-slate-900 focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
                     Banco emisor *
                   </label>
                   <input
@@ -605,12 +635,12 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
                     value={bank}
                     onChange={(e) => setBank(e.target.value)}
                     placeholder="Ej. BBVA, Banorte, STP"
-                    className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+                    className="w-full min-h-[46px] rounded-2xl liquid-input px-3.5 py-2 text-sm font-medium text-slate-900 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
                     Clave SPEI / Folio *
                   </label>
                   <input
@@ -619,14 +649,14 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
                     value={trackingKey}
                     onChange={(e) => setTrackingKey(e.target.value.toUpperCase())}
                     placeholder="Clave de rastreo o referencia"
-                    className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs font-semibold text-slate-900 focus:border-blue-500 focus:outline-none"
+                    className="w-full min-h-[46px] rounded-2xl liquid-input px-3.5 py-2 font-mono text-xs font-bold text-slate-900 focus:outline-none"
                   />
                 </div>
               </div>
 
               {senderName && (
-                <p className="text-[11px] text-slate-500">
-                  Titular detectado: <strong className="text-slate-700">{senderName}</strong>
+                <p className="text-xs font-medium text-slate-500 px-1">
+                  Titular detectado: <strong className="text-slate-800">{senderName}</strong>
                 </p>
               )}
 
@@ -636,14 +666,14 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
                   variant="outline"
                   onClick={() => setStep('UPLOAD')}
                   disabled={isSubmittingConfirm}
-                  className="min-h-[44px] rounded-xl"
+                  className="min-h-[46px] rounded-full border-slate-300/80 bg-white/70 hover:bg-white font-semibold text-slate-700 liquid-pill"
                 >
                   Cambiar imagen
                 </Button>
                 <Button
                   type="submit"
                   disabled={isSubmittingConfirm}
-                  className="min-h-[48px] rounded-xl bg-blue-600 px-5 font-bold text-white hover:bg-blue-700"
+                  className="min-h-[48px] rounded-full bg-gradient-to-r from-[#00875a] to-[#00a36c] px-6 font-bold text-white shadow-md hover:opacity-95 active:scale-[0.98] liquid-pill"
                 >
                   {isSubmittingConfirm ? (
                     <>
@@ -660,15 +690,15 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
 
           {/* PASO 4: ÉXITO */}
           {step === 'SUCCESS' && (
-            <div className="flex flex-col items-center justify-center py-6 text-center space-y-4">
-              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
-                <CheckCircle2 size={30} />
+            <div className="flex flex-col items-center justify-center py-8 text-center space-y-4">
+              <span className="grid h-16 w-16 place-items-center rounded-3xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-700 shadow-md">
+                <CheckCircle2 size={34} />
               </span>
-              <div className="space-y-1">
-                <h3 className="text-base font-extrabold text-slate-900">
+              <div className="space-y-1.5">
+                <h3 className="text-xl font-extrabold text-slate-900">
                   Comprobante enviado a revisión
                 </h3>
-                <p className="text-xs text-slate-500 max-w-sm">
+                <p className="text-xs text-slate-500 max-w-sm leading-relaxed">
                   Tu pago ha sido pre-conciliado y la cuota ahora aparece como{' '}
                   <strong className="text-sky-700">En revisión por administración</strong>.
                 </p>
@@ -676,7 +706,7 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
               <Button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="min-h-[44px] w-full rounded-xl bg-slate-900 text-white hover:bg-slate-800"
+                className="min-h-[48px] w-full rounded-full bg-slate-900 text-white font-bold hover:bg-slate-800 liquid-pill"
               >
                 Entendido
               </Button>

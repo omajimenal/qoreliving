@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ArrowUpRight, CalendarDays, CheckCircle2, Clock, QrCode, Sparkles, Users } from 'lucide-react';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
-import { amenityBookings, amenities } from '@/shared/db/schema';
+import { amenityBookings, amenities, units, userAssignments, users } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
+import { hasCapability } from '@/shared/lib/authorization';
+import { getClusterTodayStr } from '@/shared/lib/timezone';
 import { AppShell } from '@/shared/components/AppShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -21,19 +23,35 @@ export default async function ClubhouseHubPage() {
     redirect('/login?error=forbidden');
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getClusterTodayStr();
   let events: Array<{
     booking: { id: string; startTime: string; endTime: string };
     amenity: { name: string };
+    unit?: { unitNumber: string } | null;
+    user?: { firstName: string; lastName: string } | null;
   }> = [];
   let amenityMetric = [{ count: 3 }];
 
   try {
     const results = await Promise.all([
       db
-        .select({ booking: amenityBookings, amenity: amenities })
+        .select({
+          booking: amenityBookings,
+          amenity: amenities,
+          unit: units,
+          user: users,
+        })
         .from(amenityBookings)
         .innerJoin(amenities, eq(amenities.id, amenityBookings.amenityId))
+        .leftJoin(units, eq(units.id, amenityBookings.unitId))
+        .leftJoin(
+          userAssignments,
+          and(
+            eq(userAssignments.unitId, units.id),
+            inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT'])
+          )
+        )
+        .leftJoin(users, eq(users.id, userAssignments.userId))
         .where(
           and(
             eq(amenities.clusterId, context.clusterId),
@@ -59,16 +77,19 @@ export default async function ClubhouseHubPage() {
   }
 
   const totalActiveAmenities = Number(amenityMetric[0]?.count ?? 0);
+  const canManageFinance = hasCapability(context.role, 'finance.manage');
 
   return (
     <AppShell context={context}>
       <section className="mx-auto max-w-5xl space-y-6 pb-16">
-        <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <header className="liquid-glass-elevated rounded-[2.25rem] p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-emerald-700">
-              QoreLiving · Casa Club
-            </p>
-            <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+            <div className="flex items-center gap-2">
+              <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-500/10">
+                Amenidades & Casa Club
+              </span>
+            </div>
+            <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
               Centro de Amenidades y Alberca
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-slate-500">
@@ -78,7 +99,7 @@ export default async function ClubhouseHubPage() {
 
           <Link
             href="/clubhouse/scanner"
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-emerald-700 transition active:scale-[0.99]"
+            className="liquid-pill inline-flex min-h-[48px] items-center justify-center gap-2 bg-emerald-600 px-6 py-3 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-emerald-700 transition active:scale-[0.99]"
           >
             <QrCode size={18} />
             <span>Abrir Escáner QR</span>
@@ -90,12 +111,12 @@ export default async function ClubhouseHubPage() {
           {/* 1. Acceso a Escáner */}
           <Link
             href="/clubhouse/scanner"
-            className="group rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[110px] hover:border-emerald-500/50 hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
+            className="group liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[125px] hover:border-emerald-500/40 hover:shadow-lg transition-all active:scale-[0.98] cursor-pointer"
             title="Abrir Escáner QR"
           >
             <div className="flex items-center justify-between">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 transition-transform group-hover:scale-105">
-                <QrCode size={18} />
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-700 transition-transform group-hover:scale-105">
+                <QrCode size={20} />
               </span>
               <ArrowUpRight size={14} className="text-slate-300 group-hover:text-emerald-600 transition-colors" />
             </div>
@@ -112,12 +133,12 @@ export default async function ClubhouseHubPage() {
           {/* 2. Acceso a Reservas Hoy */}
           <a
             href="#agenda-hoy"
-            className="group rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[110px] hover:border-emerald-500/50 hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
+            className="group liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[125px] hover:border-blue-500/40 hover:shadow-lg transition-all active:scale-[0.98] cursor-pointer"
             title="Ver agenda de hoy"
           >
             <div className="flex items-center justify-between">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-700 transition-transform group-hover:scale-105">
-                <CalendarDays size={18} />
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-700 transition-transform group-hover:scale-105">
+                <CalendarDays size={20} />
               </span>
               <ArrowUpRight size={14} className="text-slate-300 group-hover:text-blue-600 transition-colors" />
             </div>
@@ -134,12 +155,12 @@ export default async function ClubhouseHubPage() {
           {/* 3. Acceso a Catálogo de Amenidades */}
           <Link
             href="/admin/amenidades"
-            className="group rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[110px] hover:border-emerald-500/50 hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
+            className="group liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[125px] hover:border-indigo-500/40 hover:shadow-lg transition-all active:scale-[0.98] cursor-pointer"
             title="Administrar catálogo de amenidades"
           >
             <div className="flex items-center justify-between">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 transition-transform group-hover:scale-105">
-                <Sparkles size={18} />
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-700 transition-transform group-hover:scale-105">
+                <Sparkles size={20} />
               </span>
               <ArrowUpRight size={14} className="text-slate-300 group-hover:text-indigo-600 transition-colors" />
             </div>
@@ -154,48 +175,80 @@ export default async function ClubhouseHubPage() {
           </Link>
 
           {/* 4. Acceso a Solvencia y Finanzas */}
-          <Link
-            href="/admin/finanzas"
-            className="group rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[110px] hover:border-emerald-500/50 hover:shadow-md transition-all active:scale-[0.98] cursor-pointer"
-            title="Ver solvencia y finanzas del clúster"
-          >
-            <div className="flex items-center justify-between">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700 transition-transform group-hover:scale-105">
-                <CheckCircle2 size={18} />
-              </span>
-              <ArrowUpRight size={14} className="text-slate-300 group-hover:text-amber-600 transition-colors" />
+          {canManageFinance ? (
+            <Link
+              href="/admin/finanzas"
+              className="group liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[125px] hover:border-amber-500/40 hover:shadow-lg transition-all active:scale-[0.98] cursor-pointer"
+              title="Ver solvencia y finanzas del clúster"
+            >
+              <div className="flex items-center justify-between">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-700 transition-transform group-hover:scale-105">
+                  <CheckCircle2 size={20} />
+                </span>
+                <ArrowUpRight size={14} className="text-slate-300 group-hover:text-amber-600 transition-colors" />
+              </div>
+              <div className="mt-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-amber-700 transition-colors">
+                  Finanzas
+                </p>
+                <p className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
+                  Panel Financiero
+                </p>
+              </div>
+            </Link>
+          ) : (
+            <div
+              className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between aspect-square sm:aspect-auto sm:min-h-[125px]"
+              title="Verificación de solvencia automática"
+            >
+              <div className="flex items-center justify-between">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-700">
+                  <CheckCircle2 size={20} />
+                </span>
+                <span className="liquid-pill bg-emerald-500/10 text-emerald-700 text-[10px] font-bold px-2 py-0.5">
+                  Activa
+                </span>
+              </div>
+              <div className="mt-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Solvencia
+                </p>
+                <p className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
+                  Filtro Automático
+                </p>
+              </div>
             </div>
-            <div className="mt-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-amber-700 transition-colors">
-                Solvencia
-              </p>
-              <p className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
-                Verificación Activa
-              </p>
-            </div>
-          </Link>
+          )}
         </div>
 
         {/* AGENDA DEL DÍA (SI EXISTEN EVENTOS HOY) */}
         {events.length > 0 && (
-          <div id="agenda-hoy" className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm space-y-3">
+          <div id="agenda-hoy" className="liquid-glass rounded-[2.25rem] p-6 sm:p-7 space-y-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CalendarDays size={18} className="text-blue-600" />
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600">
+                  <CalendarDays size={18} />
+                </div>
                 <h2 className="text-base font-bold text-slate-900">Reservaciones Confirmadas para Hoy</h2>
               </div>
-              <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700 text-xs font-bold">
+              <span className="liquid-pill bg-blue-500/10 text-blue-700 text-xs font-bold px-3 py-1">
                 {events.length} evento{events.length === 1 ? '' : 's'}
-              </Badge>
+              </span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {events.map(({ booking, amenity }) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {events.map(({ booking, amenity, unit, user }) => (
                 <div
                   key={booking.id}
-                  className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3 text-xs flex items-center justify-between"
+                  className="liquid-glass-subtle rounded-2xl p-4 text-xs flex items-center justify-between gap-3"
                 >
-                  <span className="font-bold text-slate-800">{amenity.name}</span>
-                  <span className="font-semibold text-slate-500 inline-flex items-center gap-1">
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <span className="font-bold text-slate-800 truncate">{amenity.name}</span>
+                    <span className="text-[11px] text-slate-500 truncate">
+                      {unit ? `Unidad ${unit.unitNumber}` : 'Sin unidad'}
+                      {user ? ` · ${user.firstName} ${user.lastName}` : ''}
+                    </span>
+                  </div>
+                  <span className="font-semibold text-slate-600 inline-flex items-center gap-1.5 shrink-0 bg-white/60 px-2.5 py-1 rounded-xl">
                     <Clock size={13} className="text-blue-600" />
                     {booking.startTime} – {booking.endTime}
                   </span>

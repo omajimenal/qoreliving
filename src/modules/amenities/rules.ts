@@ -1,6 +1,7 @@
 import { and, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
 import { amenityBookings, amenities, clusterMemberships, units } from '@/shared/db/schema';
+import { getClusterTodayStr } from '@/shared/lib/timezone';
 import {
   amenityRulesConfigSchema,
   bookingPoliciesSchema,
@@ -35,8 +36,8 @@ function dateOnly(value: string | Date): Date {
 }
 
 function isoToday(): Date {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const todayStr = getClusterTodayStr();
+  return new Date(`${todayStr}T00:00:00.000Z`);
 }
 
 function isoDayOfWeek(value: Date): number {

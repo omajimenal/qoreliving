@@ -26,7 +26,7 @@ export default function LoginPage({ searchParams }: { searchParams?: { error?: s
       (process.env.NODE_ENV === 'development' || process.env.FALLBACK_DEV_AUTH === 'true');
 
     return (
-      <main className="min-h-screen bg-white">
+      <main className="min-h-screen bg-transparent">
         <LoginClient
           isForbidden={isForbidden}
           errorMessage={errorMessage}

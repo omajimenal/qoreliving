@@ -983,7 +983,7 @@ export type AmenityAccessValidationResult = {
   unitNumber: string;
   residentName: string;
   isSolvent: boolean;
-  currentBalance: string;
+  currentBalance?: string;
   hasReservation: boolean;
   reservationDetails?: {
     id: string;
@@ -1031,6 +1031,8 @@ export async function validateAmenityAccess(
   ) {
     throw new Error('No tienes permisos para validar accesos a amenidades.');
   }
+
+  const isStaff = !['SUPERUSER', 'TENANT_ADMIN', 'LOCAL_ADMIN'].includes(context.role);
 
   const input = rawInput.trim();
   if (!input) {
@@ -1199,7 +1201,9 @@ export async function validateAmenityAccess(
 
   if (!isSolvent) {
     valid = false;
-    message = `Vivienda con adeudo pendiente de $${Number(currentBalance).toFixed(2)} MXN.`;
+    message = isStaff
+      ? 'Acceso denegado: vivienda con adeudo pendiente.'
+      : `Vivienda con adeudo pendiente de $${Number(currentBalance).toFixed(2)} MXN.`;
   } else if (hasReservation && reservationDetails) {
     valid = true;
     message = `Acceso Autorizado · Reservación Confirmada para ${reservationDetails.amenityName} (${reservationDetails.start_time} - ${reservationDetails.end_time} hrs).`;
@@ -1214,7 +1218,7 @@ export async function validateAmenityAccess(
     unitNumber,
     residentName,
     isSolvent,
-    currentBalance,
+    currentBalance: isStaff ? undefined : currentBalance,
     hasReservation,
     reservationDetails,
     message,

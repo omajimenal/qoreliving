@@ -78,16 +78,18 @@ export function ResidentsView({
 
   return (
     <div className="space-y-6">
-      {/* HEADER & METRIC SUMMARY */}
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      {/* =========================================================================
+          HEADER & METRIC SUMMARY (Liquid Glass Elevated)
+         ========================================================================= */}
+      <header className="liquid-glass-elevated rounded-[2.25rem] p-6 sm:p-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700">
+          <span className="liquid-pill px-3 py-1 text-[11px] font-bold text-blue-800 bg-blue-500/15 border-blue-500/30">
             Padrón Residencial · {clusterName}
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
+          </span>
+          <h1 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
             Habitantes y Viviendas
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-xs sm:text-sm font-medium text-slate-500">
             Directorio de casas, propietarios, números de contacto y control de adeudos.
           </p>
         </div>
@@ -97,7 +99,7 @@ export function ResidentsView({
           <a
             href="/api/admin/unidades/plantilla"
             download="plantilla_padron_qoreliving.csv"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200/80 bg-white px-4 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
+            className="liquid-pill inline-flex min-h-[46px] items-center gap-2 rounded-2xl bg-white/80 px-4.5 text-xs font-extrabold text-slate-700 shadow-2xs transition-all hover:bg-white hover:text-slate-900 active:scale-95"
           >
             <Download className="h-4 w-4 text-slate-500" />
             <span>Descargar Plantilla CSV</span>
@@ -107,80 +109,88 @@ export function ResidentsView({
         </div>
       </header>
 
-
-      {/* METRIC CHIPS CON TOTAL DE CASAS DEL FRACCIONAMIENTO */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3 md:gap-4">
-        <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+      {/* =========================================================================
+          METRIC CHIPS CON TOTAL DE CASAS DEL FRACCIONAMIENTO
+         ========================================================================= */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+        {/* TOTAL */}
+        <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm transition hover:shadow-md border border-white/70">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Total Fraccionamiento</p>
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-              <Home size={15} />
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 truncate">Total Fraccionamiento</p>
+            <span className="w-9 h-9 rounded-2xl bg-blue-500/15 text-blue-600 border border-blue-500/25 flex items-center justify-center shrink-0 shadow-2xs">
+              <Home size={17} />
             </span>
           </div>
-          <div>
-            <p className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 mt-1">{totalHousesCount}</p>
-            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Casas / lotes del clúster</p>
+          <div className="mt-2">
+            <p className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">{totalHousesCount}</p>
+            <p className="text-[10px] sm:text-xs font-medium text-slate-400 mt-0.5 truncate">Casas / lotes del clúster</p>
           </div>
         </div>
 
-        <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+        {/* HABITADAS */}
+        <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm transition hover:shadow-md border border-white/70">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Casas Habitadas</p>
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-              <Users size={15} />
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 truncate">Casas Habitadas</p>
+            <span className="w-9 h-9 rounded-2xl bg-purple-500/15 text-purple-600 border border-purple-500/25 flex items-center justify-center shrink-0 shadow-2xs">
+              <Users size={17} />
             </span>
           </div>
-          <div>
-            <p className="text-xl sm:text-2xl font-bold tracking-tight text-purple-700 mt-1">{occupiedUnits}</p>
-            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">{occupancyPercentage}% de ocupación</p>
+          <div className="mt-2">
+            <p className="text-xl sm:text-2xl font-black tracking-tight text-purple-700">{occupiedUnits}</p>
+            <p className="text-[10px] sm:text-xs font-medium text-slate-400 mt-0.5 truncate">{occupancyPercentage}% de ocupación</p>
           </div>
         </div>
 
-        <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+        {/* DESHABITADAS */}
+        <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm transition hover:shadow-md border border-white/70">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Deshabitadas</p>
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
-              <Home size={15} />
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 truncate">Deshabitadas</p>
+            <span className="w-9 h-9 rounded-2xl bg-slate-200/60 text-slate-600 border border-slate-300/60 flex items-center justify-center shrink-0 shadow-2xs">
+              <Home size={17} />
             </span>
           </div>
-          <div>
-            <p className="text-xl sm:text-2xl font-bold tracking-tight text-slate-700 mt-1">{vacantUnits}</p>
-            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">{100 - occupancyPercentage}% sin habitar</p>
+          <div className="mt-2">
+            <p className="text-xl sm:text-2xl font-black tracking-tight text-slate-700">{vacantUnits}</p>
+            <p className="text-[10px] sm:text-xs font-medium text-slate-400 mt-0.5 truncate">{100 - occupancyPercentage}% sin habitar</p>
           </div>
         </div>
 
-        <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+        {/* AL CORRIENTE */}
+        <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm transition hover:shadow-md border border-white/70">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Al corriente</p>
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <CheckCircle2 size={15} />
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 truncate">Al corriente</p>
+            <span className="w-9 h-9 rounded-2xl bg-emerald-500/15 text-emerald-600 border border-emerald-500/25 flex items-center justify-center shrink-0 shadow-2xs">
+              <CheckCircle2 size={17} />
             </span>
           </div>
-          <div>
-            <p className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-700 mt-1">{solventUnits}</p>
-            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">
+          <div className="mt-2">
+            <p className="text-xl sm:text-2xl font-black tracking-tight text-emerald-700">{solventUnits}</p>
+            <p className="text-[10px] sm:text-xs font-medium text-slate-400 mt-0.5 truncate">
               {occupiedUnits ? Math.round((solventUnits / occupiedUnits) * 100) : 0}% de solvencia
             </p>
           </div>
         </div>
 
-        <div className="col-span-2 lg:col-span-1 p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+        {/* CON ADEUDO */}
+        <div className="col-span-2 lg:col-span-1 liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm transition hover:shadow-md border border-white/70">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Con adeudo</p>
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-              <AlertTriangle size={15} />
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 truncate">Con adeudo</p>
+            <span className="w-9 h-9 rounded-2xl bg-rose-500/15 text-rose-600 border border-rose-500/25 flex items-center justify-center shrink-0 shadow-2xs">
+              <AlertTriangle size={17} />
             </span>
           </div>
-          <div>
-            <p className="text-xl sm:text-2xl font-bold tracking-tight text-rose-700 mt-1">{delinquentUnits}</p>
-            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">
+          <div className="mt-2">
+            <p className="text-xl sm:text-2xl font-black tracking-tight text-rose-700">{delinquentUnits}</p>
+            <p className="text-[10px] sm:text-xs font-medium text-slate-400 mt-0.5 truncate">
               {totalDebt > 0 ? `$${totalDebt.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN` : 'Sin adeudos pendientes'}
             </p>
           </div>
         </div>
       </div>
 
-      {/* SEARCH AND FILTERS */}
+      {/* =========================================================================
+          SEARCH AND FILTERS
+         ========================================================================= */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative min-w-0 flex-1 max-w-md">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
@@ -189,20 +199,20 @@ export function ResidentsView({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por casa, habitante, teléfono o correo..."
-            className="flex min-h-[44px] w-full rounded-2xl border border-slate-200/80 bg-white pl-10 pr-4 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="liquid-input flex min-h-[46px] w-full rounded-2xl pl-10 pr-4 text-sm text-slate-900 shadow-2xs outline-none transition"
           />
         </div>
 
-        <div className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-1 shadow-sm">
+        <div className="liquid-glass-subtle flex flex-wrap gap-1.5 rounded-2xl p-1.5 border border-white/60 shadow-2xs">
           <Button
             type="button"
             variant="ghost"
             size="sm"
             onClick={() => setFilter('ALL')}
-            className={`min-h-[38px] rounded-xl px-3 text-xs font-semibold ${
+            className={`min-h-[38px] rounded-xl px-3 text-xs font-extrabold transition-all ${
               filter === 'ALL'
-                ? 'bg-blue-50 text-blue-700'
-                : 'text-slate-500 hover:text-slate-900'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
             }`}
           >
             Todas ({totalHousesCount})
@@ -212,10 +222,10 @@ export function ResidentsView({
             variant="ghost"
             size="sm"
             onClick={() => setFilter('OCCUPIED')}
-            className={`min-h-[38px] rounded-xl px-3 text-xs font-semibold ${
+            className={`min-h-[38px] rounded-xl px-3 text-xs font-extrabold transition-all ${
               filter === 'OCCUPIED'
-                ? 'bg-purple-50 text-purple-700'
-                : 'text-slate-500 hover:text-slate-900'
+                ? 'bg-purple-600 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
             }`}
           >
             Habitadas ({occupiedUnits})
@@ -225,10 +235,10 @@ export function ResidentsView({
             variant="ghost"
             size="sm"
             onClick={() => setFilter('VACANT')}
-            className={`min-h-[38px] rounded-xl px-3 text-xs font-semibold ${
+            className={`min-h-[38px] rounded-xl px-3 text-xs font-extrabold transition-all ${
               filter === 'VACANT'
-                ? 'bg-slate-100 text-slate-800'
-                : 'text-slate-500 hover:text-slate-900'
+                ? 'bg-slate-700 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
             }`}
           >
             Deshabitadas ({vacantUnits})
@@ -238,10 +248,10 @@ export function ResidentsView({
             variant="ghost"
             size="sm"
             onClick={() => setFilter('SOLVENT')}
-            className={`min-h-[38px] rounded-xl px-3 text-xs font-semibold ${
+            className={`min-h-[38px] rounded-xl px-3 text-xs font-extrabold transition-all ${
               filter === 'SOLVENT'
-                ? 'bg-emerald-50 text-emerald-700'
-                : 'text-slate-500 hover:text-slate-900'
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
             }`}
           >
             Al corriente ({solventUnits})
@@ -251,10 +261,10 @@ export function ResidentsView({
             variant="ghost"
             size="sm"
             onClick={() => setFilter('DELINQUENT')}
-            className={`min-h-[38px] rounded-xl px-3 text-xs font-semibold ${
+            className={`min-h-[38px] rounded-xl px-3 text-xs font-extrabold transition-all ${
               filter === 'DELINQUENT'
-                ? 'bg-rose-50 text-rose-700'
-                : 'text-slate-500 hover:text-slate-900'
+                ? 'bg-rose-600 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
             }`}
           >
             Con adeudo ({delinquentUnits})
@@ -262,7 +272,9 @@ export function ResidentsView({
         </div>
       </div>
 
-      {/* LIST OF HOUSES / RESIDENTS */}
+      {/* =========================================================================
+          LIST OF HOUSES / RESIDENTS
+         ========================================================================= */}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {filtered.map((item) => {
           const isOccupied = item.isOccupied;
@@ -273,10 +285,10 @@ export function ResidentsView({
             <Link
               key={item.unitId}
               href={`/admin/residentes/${item.unitId}`}
-              className={`group block rounded-3xl border bg-white p-5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.06)] transition-all duration-200 hover:-translate-y-1 hover:shadow-md cursor-pointer ${
+              className={`group block rounded-[2.25rem] p-5.5 transition-all duration-200 hover:-translate-y-1 hover:shadow-lg cursor-pointer ${
                 isOccupied
-                  ? 'border-slate-200/80 hover:border-blue-300'
-                  : 'border-slate-200/60 bg-gradient-to-b from-white to-slate-50/50 hover:border-slate-400'
+                  ? 'liquid-glass border border-white/70 hover:border-blue-400'
+                  : 'liquid-glass-subtle border border-white/50 hover:border-slate-300'
               }`}
             >
               <div>
@@ -284,17 +296,17 @@ export function ResidentsView({
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <span
-                      className={`grid h-12 w-12 place-items-center rounded-2xl transition ${
+                      className={`grid h-12 w-12 place-items-center rounded-2xl transition-all shadow-2xs ${
                         isOccupied
-                          ? 'bg-blue-50 text-blue-700 group-hover:bg-blue-600 group-hover:text-white'
-                          : 'bg-slate-100 text-slate-400 group-hover:bg-slate-600 group-hover:text-white'
+                          ? 'bg-blue-500/15 text-blue-700 group-hover:bg-blue-600 group-hover:text-white'
+                          : 'bg-slate-200/60 text-slate-500 group-hover:bg-slate-600 group-hover:text-white'
                       }`}
                     >
-                      <Home size={22} strokeWidth={1.8} />
+                      <Home size={22} strokeWidth={2} />
                     </span>
                     <div>
                       <h3
-                        className={`text-xl font-bold transition ${
+                        className={`text-xl font-black transition-colors ${
                           isOccupied
                             ? 'text-slate-900 group-hover:text-blue-700'
                             : 'text-slate-800 group-hover:text-slate-900'
@@ -302,7 +314,7 @@ export function ResidentsView({
                       >
                         {item.unitNumber}
                       </h3>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs font-medium text-slate-400">
                         {isOccupied
                           ? item.occupantType === 'RESIDENT_OWNER'
                             ? 'Propietario'
@@ -314,48 +326,41 @@ export function ResidentsView({
 
                   <div className="flex items-center gap-2">
                     {isOccupied && item.isActive === false && (
-                      <Badge
-                        variant="outline"
-                        className="rounded-full border-rose-200/80 bg-rose-50/80 px-2.5 py-1 text-xs font-semibold text-rose-700"
-                      >
+                      <span className="liquid-pill px-2.5 py-0.5 text-xs font-extrabold text-rose-800 bg-rose-500/15 border-rose-500/25">
                         Inactivo
-                      </Badge>
+                      </span>
                     )}
                     {isOccupied ? (
-                      <Badge
-                        variant="outline"
-                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                      <span
+                        className={`liquid-pill px-2.5 py-0.5 text-xs font-extrabold ${
                           isSolvent
-                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                            : 'border-rose-200 bg-rose-50 text-rose-700'
+                            ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-800'
+                            : 'border-rose-500/30 bg-rose-500/15 text-rose-800'
                         }`}
                       >
                         {isSolvent ? 'Al corriente' : 'Con adeudo'}
-                      </Badge>
+                      </span>
                     ) : (
-                      <Badge
-                        variant="outline"
-                        className="rounded-full border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600"
-                      >
+                      <span className="liquid-pill px-2.5 py-0.5 text-xs font-extrabold text-slate-600 bg-slate-200/60 border-slate-300/60">
                         Deshabitada
-                      </Badge>
+                      </span>
                     )}
                     <ChevronRight
                       size={18}
-                      className="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-blue-600"
+                      className="text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-blue-600"
                     />
                   </div>
                 </div>
 
                 {/* HABITANTE INFO */}
                 <div
-                  className={`mt-4 rounded-2xl border p-3.5 space-y-2 ${
+                  className={`mt-4 rounded-2xl p-3.5 space-y-2 border ${
                     isOccupied
-                      ? 'border-slate-100 bg-slate-50/70'
-                      : 'border-dashed border-slate-200 bg-white/70'
+                      ? 'liquid-glass-subtle border-white/60'
+                      : 'border-dashed border-slate-300/70 bg-white/40'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 text-sm font-semibold">
+                  <div className="flex items-center justify-between gap-2 text-sm font-bold">
                     <div className="flex min-w-0 items-center gap-2">
                       <User
                         size={15}
@@ -363,7 +368,7 @@ export function ResidentsView({
                       />
                       <span
                         className={`truncate ${
-                          isOccupied ? 'text-slate-800' : 'text-slate-500 font-medium'
+                          isOccupied ? 'text-slate-900 font-extrabold' : 'text-slate-500 font-medium'
                         }`}
                       >
                         {isOccupied
@@ -373,7 +378,7 @@ export function ResidentsView({
                     </div>
 
                     {isOccupied && item.committeeRole && item.committeeRole !== 'NONE' && (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200/90 bg-emerald-50/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                      <span className="liquid-pill inline-flex shrink-0 items-center gap-1 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-500/15 border-emerald-500/25">
                         <ShieldCheck size={11} className="text-emerald-700" />
                         {item.committeeRole === 'PRESIDENTE'
                           ? 'Presidente'
@@ -387,21 +392,21 @@ export function ResidentsView({
                   </div>
 
                   {isOccupied && item.phone && (
-                    <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium">
                       <Phone size={13} className="text-slate-400" />
                       <span>{item.phone}</span>
                     </div>
                   )}
 
                   {isOccupied && item.email && (
-                    <div className="flex items-center gap-1.5 text-xs text-slate-500 truncate">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium truncate">
                       <Mail size={13} className="text-slate-400 shrink-0" />
                       <span className="truncate">{item.email}</span>
                     </div>
                   )}
 
                   {!isOccupied && (
-                    <p className="text-[11px] text-slate-400 italic">
+                    <p className="text-[11px] text-slate-400 italic font-medium">
                       Toca esta vivienda para asignar los datos del habitante
                     </p>
                   )}
@@ -410,7 +415,7 @@ export function ResidentsView({
                 {/* ACCIÓN DE ADMINISTRACIÓN: GESTIÓN DE CUENTA Y CONTRASEÑA */}
                 {isOccupied && item.residentId && currentUserRole && (
                   <div
-                    className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-end gap-1.5"
+                    className="mt-3 pt-2.5 border-t border-slate-200/50 flex flex-wrap items-center justify-end gap-1.5"
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
@@ -427,7 +432,7 @@ export function ResidentsView({
                       currentUserClusterId={currentUserClusterId}
                       showStatusBadge={false}
                       triggerSize="sm"
-                      triggerClassName="h-8 px-2.5 text-[11px]"
+                      triggerClassName="h-8 px-2.5 text-[11px] rounded-xl"
                     />
                     <ResetPasswordDialog
                       targetUserId={item.residentId}
@@ -440,7 +445,7 @@ export function ResidentsView({
                       triggerVariant="outline"
                       triggerSize="sm"
                       triggerLabel="Restablecer Acceso"
-                      triggerClassName="h-8 px-2.5 text-[11px] font-semibold border-slate-200 text-slate-700 hover:border-amber-400 hover:bg-amber-50 hover:text-amber-800"
+                      triggerClassName="h-8 px-2.5 text-[11px] font-extrabold rounded-xl border-slate-200 text-slate-700 hover:border-amber-400 hover:bg-amber-50 hover:text-amber-800"
                     />
                   </div>
                 )}
@@ -451,12 +456,12 @@ export function ResidentsView({
       </div>
 
       {filtered.length === 0 && (
-        <Card className="rounded-3xl border-dashed border-slate-200 bg-white p-12 text-center">
-          <p className="text-base font-medium text-slate-700">No se encontraron viviendas</p>
-          <p className="mt-1 text-sm text-slate-400">
+        <div className="liquid-glass rounded-[2.25rem] border border-dashed border-slate-300 p-12 text-center">
+          <p className="text-base font-bold text-slate-700">No se encontraron viviendas</p>
+          <p className="mt-1 text-sm font-medium text-slate-400">
             Intenta cambiar el término de búsqueda o el filtro seleccionado.
           </p>
-        </Card>
+        </div>
       )}
     </div>
   );

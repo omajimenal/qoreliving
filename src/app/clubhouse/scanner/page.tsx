@@ -26,17 +26,17 @@ export default async function ClubhouseScannerPage() {
   return (
     <AppShell context={context}>
       <main className="mx-auto max-w-5xl space-y-6 pb-12">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700">
-            QoreLiving · Casa Club
-          </p>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+        <header className="liquid-glass-elevated rounded-[2.25rem] p-6">
+          <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-500/10">
+            Casa Club · Validación
+          </span>
+          <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
             Validación de Acceso Casa Club
           </h1>
-          <p className="mt-0.5 text-xs sm:text-sm text-slate-500">
+          <p className="mt-1 text-xs sm:text-sm text-slate-500">
             Escanea el carnet dinámico del residente para verificar solvencia y reservaciones activas.
           </p>
-        </div>
+        </header>
 
         <AmenityScanner clusterName={clusterName} initialCheckIns={initialCheckIns} />
       </main>

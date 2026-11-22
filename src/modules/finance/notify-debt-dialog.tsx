@@ -85,38 +85,40 @@ export function NotifyDebtSection({ clusterId, units }: NotifyDebtDialogProps) {
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200/80 bg-white p-5 md:p-6 shadow-sm space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <section className="liquid-glass rounded-[2.25rem] p-6 md:p-8 shadow-sm space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-200/50">
         <div>
-          <h2 className="text-lg md:text-xl font-bold text-slate-900 flex items-center gap-2">
-            <AlertTriangle size={20} className="text-rose-500" />
+          <h2 className="text-lg md:text-xl font-black text-slate-900 flex items-center gap-2.5">
+            <span className="grid h-8 w-8 place-items-center rounded-xl bg-rose-500/15 text-rose-600 border border-rose-500/25">
+              <AlertTriangle size={18} />
+            </span>
             <span>Casas con Saldo Pendiente y Cobranza Directa</span>
           </h2>
-          <p className="mt-1 text-xs md:text-sm text-slate-500">
+          <p className="mt-1 text-xs md:text-sm font-medium text-slate-500">
             Envía avisos de cobranza con 1-Click a los teléfonos y buzones de las viviendas con adeudo.
           </p>
         </div>
-        <span className="rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700 w-fit">
+        <span className="liquid-pill px-3 py-1 text-xs font-extrabold text-rose-800 bg-rose-500/15 border-rose-500/30 w-fit">
           {delinquentUnits.length} casas con adeudo
         </span>
       </div>
 
       {delinquentUnits.length === 0 ? (
         <div className="py-8 text-center text-slate-400">
-          <CheckCircle2 size={32} className="mx-auto text-emerald-500 mb-1" />
-          <p className="text-sm font-semibold text-slate-700">Todas las casas están al corriente</p>
-          <p className="text-xs text-slate-400">No hay saldos pendientes en este clúster.</p>
+          <CheckCircle2 size={36} className="mx-auto text-emerald-500 mb-2" />
+          <p className="text-sm font-extrabold text-slate-800">Todas las casas están al corriente</p>
+          <p className="text-xs text-slate-400 font-medium mt-0.5">No hay saldos pendientes en este clúster.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
           {delinquentUnits.map((u) => (
             <div
               key={u.id}
-              className="flex items-center justify-between p-3.5 rounded-2xl border border-rose-100 bg-rose-50/30 hover:bg-rose-50/60 transition shadow-2xs"
+              className="liquid-glass-subtle flex items-center justify-between p-4 rounded-2xl border border-white/60 hover:bg-white/70 transition-all shadow-2xs"
             >
               <div>
-                <p className="text-sm font-bold text-slate-900">{u.unitNumber}</p>
-                <p className="text-xs font-extrabold text-rose-700 mt-0.5">
+                <p className="text-sm font-extrabold text-slate-900">{u.unitNumber}</p>
+                <p className="text-xs font-black text-rose-700 mt-0.5">
                   ${Number(u.currentBalance).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
                 </p>
               </div>
@@ -124,7 +126,7 @@ export function NotifyDebtSection({ clusterId, units }: NotifyDebtDialogProps) {
               <button
                 type="button"
                 onClick={() => handleOpenModal(u)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 shadow-xs hover:bg-rose-600 hover:text-white hover:border-rose-600 transition active:scale-95"
+                className="liquid-pill inline-flex items-center gap-1.5 rounded-xl bg-white/80 border border-rose-200/80 px-3.5 py-2 text-xs font-extrabold text-rose-700 shadow-2xs hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-all active:scale-95"
               >
                 <BellRing size={14} />
                 <span>Notificar</span>
@@ -134,75 +136,75 @@ export function NotifyDebtSection({ clusterId, units }: NotifyDebtDialogProps) {
         </div>
       )}
 
-      {/* MODAL NOTIFICAR ADEUDO DIRECTO */}
+      {/* MODAL NOTIFICAR ADEUDO DIRECTO (Liquid Glass Elevated) */}
       <Dialog open={!!selectedUnit} onOpenChange={(open) => !open && setSelectedUnit(null)}>
-        <DialogContent className="z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl sm:max-w-lg p-6">
-          <DialogHeader className="border-b border-slate-100 pb-3">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
-                <BellRing size={20} />
+        <DialogContent className="liquid-glass-elevated z-50 border border-white/80 shadow-2xl rounded-[2.25rem] sm:max-w-lg p-6 sm:p-7">
+          <DialogHeader className="border-b border-slate-200/60 pb-3.5">
+            <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-600 border border-rose-500/25 shadow-2xs">
+                <BellRing size={22} />
               </span>
               <div>
-                <DialogTitle className="text-lg font-bold text-slate-900">
+                <DialogTitle className="text-lg font-black text-slate-900">
                   Notificar Adeudo · {selectedUnit?.unitNumber}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-slate-500">
-                  Saldo pendiente: ${Number(selectedUnit?.currentBalance || 0).toLocaleString('es-MX')} MXN
+                <DialogDescription className="text-xs font-semibold text-slate-500 mt-0.5">
+                  Saldo pendiente acumulado: <strong className="text-rose-700 font-extrabold">${Number(selectedUnit?.currentBalance || 0).toLocaleString('es-MX')} MXN</strong>
                 </DialogDescription>
               </div>
             </div>
           </DialogHeader>
 
           {successInfo && (
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-900 flex items-center gap-2">
+            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/15 p-3.5 text-xs font-bold text-emerald-950 flex items-center gap-2">
               <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
               <span>{successInfo}</span>
             </div>
           )}
 
           {errorMessage && (
-            <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-900 flex items-center gap-2">
+            <div className="rounded-2xl border border-rose-500/30 bg-rose-500/15 p-3.5 text-xs font-bold text-rose-950 flex items-center gap-2">
               <AlertTriangle size={16} className="text-rose-600 shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
 
-          <div className="space-y-3.5 pt-2">
+          <div className="space-y-4 pt-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Título del Aviso
+              <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                Título del Aviso *
               </label>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 text-sm font-semibold text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                className="liquid-input w-full min-h-[46px] rounded-2xl px-4 text-sm font-semibold text-slate-900 shadow-2xs"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Mensaje de Cobranza
+              <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                Mensaje de Cobranza *
               </label>
               <textarea
                 rows={4}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 p-3 text-sm font-medium text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 leading-relaxed"
+                className="liquid-input w-full rounded-2xl p-3.5 text-sm font-medium text-slate-900 shadow-2xs leading-relaxed"
               />
             </div>
 
-            <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-500 flex items-center justify-between">
-              <span>Destino de acción:</span>
-              <span className="font-mono text-blue-700 font-semibold">/residente/finanzas</span>
+            <div className="liquid-glass-subtle rounded-2xl p-3 text-xs text-slate-500 flex items-center justify-between border border-white/60">
+              <span className="font-medium">Destino de acción para el residente:</span>
+              <span className="font-mono text-blue-700 font-extrabold">/residente/finanzas</span>
             </div>
           </div>
 
-          <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
+          <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-4 border-t border-slate-200/60">
             <button
               type="button"
               onClick={() => setSelectedUnit(null)}
-              className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+              className="rounded-2xl border border-slate-200/80 px-5 py-2.5 text-xs font-extrabold text-slate-700 hover:bg-slate-100/80 transition active:scale-95"
             >
               Cancelar
             </button>
@@ -210,16 +212,16 @@ export function NotifyDebtSection({ clusterId, units }: NotifyDebtDialogProps) {
               type="button"
               disabled={isPending || !title.trim() || !message.trim()}
               onClick={handleSendDebtNotice}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-rose-700 transition active:scale-95 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-rose-600 to-rose-700 px-5 py-2.5 text-xs font-extrabold text-white shadow-md shadow-rose-600/20 hover:from-rose-700 hover:to-rose-800 transition active:scale-95 disabled:opacity-50"
             >
               {isPending ? (
                 <>
-                  <Loader2 size={14} className="animate-spin" />
+                  <Loader2 size={15} className="animate-spin" />
                   <span>Enviando...</span>
                 </>
               ) : (
                 <>
-                  <Send size={14} />
+                  <Send size={15} />
                   <span>Enviar Notificación Directa</span>
                 </>
               )}

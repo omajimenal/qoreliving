@@ -8,27 +8,27 @@ export function FinanceSummaryCard({ balance, isSolvent }: { balance: number; is
   return (
     <Link
       href="/residente/finanzas"
-      className="flex min-h-[64px] items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm transition hover:border-blue-500/40 active:scale-[0.99]"
+      className="flex min-h-[72px] items-center gap-3.5 rounded-[2rem] p-4 sm:p-5 liquid-glass-elevated transition-all hover:scale-[1.005] hover:shadow-lg active:scale-[0.98]"
     >
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
-        <Wallet size={20} strokeWidth={1.8} aria-hidden />
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-500/15 text-emerald-800 border border-emerald-400/30 shadow-xs">
+        <Wallet size={22} strokeWidth={1.8} aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-medium text-slate-500">Saldo actual</p>
-        <p className="text-lg font-extrabold leading-tight text-slate-900">{balance > 0 ? formatted : '$0.00'}</p>
+        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Saldo actual</p>
+        <p className="text-xl font-extrabold leading-tight text-slate-900 tracking-tight">{balance > 0 ? formatted : '$0.00'}</p>
       </div>
       <Badge
         variant="outline"
         className={
           isSolvent
-            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-            : 'border-rose-200 bg-rose-50 text-rose-700'
+            ? 'border-emerald-500/30 bg-emerald-50/80 text-emerald-800 font-bold liquid-pill px-3 py-1 text-xs'
+            : 'border-rose-500/30 bg-rose-50/80 text-rose-800 font-bold liquid-pill px-3 py-1 text-xs'
         }
       >
-        {isSolvent ? 'Al corriente' : 'Adeudo'}
+        {isSolvent ? '● Al corriente' : '● Adeudo'}
       </Badge>
-      <span className="hidden text-xs font-semibold text-blue-700 sm:inline">Estado de cuenta</span>
-      <ChevronRight size={16} className="shrink-0 text-slate-400" aria-hidden />
+      <span className="hidden text-xs font-bold text-blue-700 sm:inline">Estado de cuenta</span>
+      <ChevronRight size={18} className="shrink-0 text-slate-400" aria-hidden />
     </Link>
   );
 }

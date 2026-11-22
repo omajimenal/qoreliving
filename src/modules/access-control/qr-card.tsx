@@ -65,45 +65,59 @@ export function ResidentQrCard({
 
   return (
     <div className="w-full max-w-sm mx-auto overflow-hidden">
-      <Card className="w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm py-0 gap-0">
-        <div className="bg-gradient-to-br from-[#0B1A2D] via-[#132A45] to-[#1E3C60] px-4 py-4 text-white">
-          <p className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.22em] text-blue-200 break-words">
-            QoreLiving · Carnet Digital
-          </p>
-          <h2 className="mt-2 text-lg sm:text-xl font-bold leading-snug break-words">
+      {/* TARJETA TIPO APPLE WALLET PASS */}
+      <Card className="w-full overflow-hidden rounded-[2.25rem] border border-white/80 bg-white/95 shadow-xl py-0 gap-0 backdrop-blur-2xl">
+        <div className="relative overflow-hidden bg-gradient-to-br from-[#0b1b30] via-[#0e2a4a] to-[#005a3c] p-5 text-white">
+          {/* Brillo especular superior */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
+          <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-emerald-400/20 blur-2xl" />
+
+          <div className="flex items-center justify-between">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300 backdrop-blur-md border border-white/15">
+              <span>QoreLiving</span>
+              <span className="text-white/40">·</span>
+              <span>Carnet Digital</span>
+            </p>
+            <span className="text-[11px] font-semibold text-white/70">
+              {unitNumber}
+            </span>
+          </div>
+
+          <h2 className="mt-3 text-xl font-extrabold leading-snug tracking-tight text-white break-words">
             {residentName}
           </h2>
-          <p className="mt-0.5 text-xs sm:text-sm font-medium text-blue-100/85 break-words">
-            {clusterName} · {unitNumber}
+          <p className="mt-0.5 text-xs font-medium text-emerald-100/80 break-words">
+            {clusterName}
           </p>
         </div>
 
-        <CardContent className="p-4">
+        <CardContent className="p-5">
           <div
             role="status"
-            className={`w-full rounded-xl border px-3 py-2.5 text-xs font-semibold text-center flex flex-wrap items-center justify-center gap-1.5 break-words whitespace-normal ${
+            className={`w-full rounded-2xl border px-3.5 py-2.5 text-xs font-bold text-center flex flex-wrap items-center justify-center gap-1.5 break-words whitespace-normal shadow-xs liquid-pill ${
               isSolvent
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                : 'border-rose-200 bg-rose-50 text-rose-700'
+                ? 'border-emerald-500/30 bg-emerald-50/90 text-emerald-800'
+                : 'border-rose-500/30 bg-rose-50/90 text-rose-800'
             }`}
           >
             {isSolvent ? (
               <>
-                <ShieldCheck size={15} className="shrink-0" />
-                <span>Al corriente · Acceso Autorizado</span>
+                <ShieldCheck size={16} className="shrink-0 text-emerald-700" />
+                <span>● Al corriente · Acceso Autorizado</span>
               </>
             ) : (
               <>
-                <ShieldAlert size={15} className="shrink-0" />
+                <ShieldAlert size={16} className="shrink-0 text-rose-700" />
                 <span>
-                  Acceso Restringido · Adeudo vencido de ${Number(currentBalance).toFixed(2)} MXN
+                  ● Acceso Restringido · Adeudo vencido de ${Number(currentBalance).toFixed(2)} MXN
                 </span>
               </>
             )}
           </div>
 
-          <div className="mt-4 flex items-center justify-center rounded-2xl border border-slate-100 bg-slate-50 p-3 sm:p-4">
-            <div className="rounded-xl bg-white p-2 shadow-xs border border-slate-200/60">
+          {/* SUPERFICIE DE ALTO CONTRASTE PARA LECTURA QR EN CASETA */}
+          <div className="mt-4 flex items-center justify-center rounded-3xl border border-slate-200/80 bg-slate-50/90 p-4 shadow-inner">
+            <div className="rounded-2xl bg-white p-3 shadow-sm border border-slate-200/90">
               <QRCodeSVG
                 value={token}
                 size={196}
@@ -115,22 +129,22 @@ export function ResidentQrCard({
           </div>
 
           <div className="mt-4 text-center">
-            <p className="text-xs text-slate-500 break-words">
-              Código dinámico · se actualiza automáticamente
+            <p className="text-xs font-semibold text-slate-500 break-words">
+              Código dinámico TOTP · Se actualiza automáticamente
             </p>
             <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
               <div
                 className={`h-full transition-all duration-1000 ease-linear rounded-full ${
-                  isSolvent ? 'bg-emerald-600' : 'bg-blue-600'
+                  isSolvent ? 'bg-[#00875a]' : 'bg-blue-600'
                 }`}
                 style={{ width: `${(secondsLeft / 60) * 100}%` }}
               />
             </div>
-            <p className="mt-1.5 text-[11px] font-medium text-slate-400">
+            <p className="mt-2 text-[11px] font-bold text-slate-400">
               Renovación en {secondsLeft}s
             </p>
             {error && (
-              <p className="mt-2 text-xs text-rose-700 break-words">{error}</p>
+              <p className="mt-2 text-xs font-semibold text-rose-700 break-words">{error}</p>
             )}
           </div>
         </CardContent>

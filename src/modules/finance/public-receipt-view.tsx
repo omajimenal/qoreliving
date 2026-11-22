@@ -114,8 +114,8 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
   return (
     <div className="min-h-screen bg-slate-100/70 p-4 font-sans text-slate-900 print:bg-white print:p-0">
       {/* Barra de Acciones Superior (Oculta al Imprimir) */}
-      <div className="mx-auto mb-6 flex max-w-3xl items-center justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm print:hidden">
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+      <div className="mx-auto mb-6 flex max-w-3xl items-center justify-between gap-4 liquid-glass rounded-2xl p-4 print:hidden">
+        <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
           <ShieldCheck size={18} className="text-emerald-600" />
           <span>Comprobante Digital Oficial Validado</span>
         </div>
@@ -126,7 +126,7 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
             variant="outline"
             size="sm"
             onClick={copyLink}
-            className="h-10 rounded-xl border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="liquid-pill h-10 border-slate-200/80 bg-white/80 text-xs font-semibold text-slate-700 hover:bg-white"
           >
             {copied ? (
               <>
@@ -144,7 +144,7 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
           <Button
             type="button"
             onClick={handlePrint}
-            className="h-10 rounded-xl bg-[#00875a] px-4 text-xs font-semibold text-white shadow-sm hover:bg-[#00734c] active:scale-95 transition-all"
+            className="liquid-pill h-10 bg-[#00875a] px-5 text-xs font-semibold text-white shadow-sm hover:bg-[#00734c] active:scale-95 transition-all cursor-pointer"
           >
             <Printer size={15} className="mr-1.5" />
             Descargar / Imprimir Recibo
@@ -152,8 +152,8 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
         </div>
       </div>
 
-      {/* Recibo Oficial - Tarjeta Printable (Estilo Documento Formal) */}
-      <div className="mx-auto max-w-3xl overflow-hidden rounded-3xl border border-slate-200 bg-white p-8 shadow-md print:max-w-none print:rounded-none print:border-none print:p-6 print:shadow-none">
+      {/* Recibo Oficial - Tarjeta Printable (Estilo Documento Formal Liquid Glass) */}
+      <div className="mx-auto max-w-3xl overflow-hidden rounded-[2.5rem] liquid-glass-elevated bg-white/95 p-8 shadow-md print:max-w-none print:rounded-none print:border-none print:p-6 print:shadow-none">
         {/* Cabecera del Documento */}
         <div className="flex flex-wrap items-start justify-between gap-6 border-b border-slate-200 pb-6">
           <div className="space-y-3">
@@ -190,7 +190,7 @@ export function PublicReceiptView({ receipt }: { receipt: ReceiptData }) {
           </div>
 
           <div className="text-right">
-            <span className="inline-block rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
+            <span className="liquid-pill inline-block border border-emerald-500/20 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold text-emerald-800">
               ✓ PAGO ACREDITADO
             </span>
             <p className="mt-3 text-xs uppercase tracking-wider text-slate-400 font-semibold">

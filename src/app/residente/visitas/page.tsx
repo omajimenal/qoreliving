@@ -37,16 +37,18 @@ export default async function ResidentVisitsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F8FAFC] pb-16 pt-4 text-slate-900">
-      <div className="mx-auto max-w-5xl px-4 md:px-6">
-        <div className="mb-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0284C7]">
-            QoreLiving · Accesos
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">
+    <main className="min-h-screen bg-transparent pb-24 pt-2 text-slate-900">
+      <div className="mx-auto max-w-5xl px-3 sm:px-4 md:px-6">
+        <div className="mb-6 px-1">
+          <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 liquid-glass-subtle border border-emerald-500/20 text-[11px] font-bold uppercase tracking-[0.2em] text-[#00875a] mb-2">
+            <span>QoreLiving</span>
+            <span className="text-slate-300">·</span>
+            <span>Accesos</span>
+          </div>
+          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 md:text-4xl">
             Pases de invitados
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1.5 text-xs sm:text-sm text-slate-500">
             Genera un pase digital con código QR para autorizar el ingreso de tus visitantes en caseta de seguridad.
           </p>
         </div>

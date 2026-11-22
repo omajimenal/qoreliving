@@ -14,6 +14,7 @@ import {
   units,
 } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
+import { getClusterTodayStr } from '@/shared/lib/timezone';
 import { ensureCurrentMonthInvoiceForUnit } from '@/modules/finance/billing-service';
 import { generateResidentDynamicQR } from '@/modules/access-control/qr';
 import { QuickAccessHero } from '@/modules/residents/portal/quick-access-hero';
@@ -25,7 +26,7 @@ export const dynamic = 'force-dynamic';
 export default async function ResidentHomePage() {
   const context = await getCurrentClusterContext('resident');
   const { featureFlags } = context;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getClusterTodayStr();
 
   let clusterRow: Array<{ cluster: { id: string; name: string }; development: { locationCity: string } }> = [
     {
@@ -183,33 +184,35 @@ export default async function ResidentHomePage() {
 
   return (
     <section className="mx-auto max-w-5xl space-y-4 md:space-y-6 pb-12">
-      {/* CABECERA HOMOLOGADA AL ESTILO HALLMARK */}
-      <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      {/* CABECERA HOMOLOGADA AL ESTILO HALLMARK & iOS */}
+      <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between px-1">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700/80">
-            QoreLiving · Portal Residente
-          </p>
-          <h1 className="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">
+          <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 liquid-glass-subtle border border-emerald-500/20 text-[11px] font-bold uppercase tracking-[0.2em] text-[#00875a]">
+            <span>QoreLiving</span>
+            <span className="text-slate-300">·</span>
+            <span>Portal Residente</span>
+          </div>
+          <h1 className="mt-2 text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900">
             {unit?.unitNumber || 'Mi Vivienda'}
           </h1>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs md:text-sm text-slate-500">
-            <span className="font-medium text-slate-700">{cluster?.cluster.name || 'Senderos Mz 18 Lt 1'}</span>
-            <span>·</span>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs md:text-sm text-slate-500">
+            <span className="font-semibold text-slate-700">{cluster?.cluster.name || 'Senderos Mz 18 Lt 1'}</span>
+            <span className="text-slate-300">·</span>
             <span>{cluster?.development.locationCity || 'Tecámac'}</span>
-            <span className="hidden md:inline">·</span>
+            <span className="hidden md:inline text-slate-300">·</span>
             {isSolvent ? (
               <Badge
                 variant="outline"
-                className="hidden md:inline-flex border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold text-[11px] md:text-xs px-2.5 py-0.5"
+                className="hidden md:inline-flex border-emerald-500/30 bg-emerald-50/80 text-emerald-800 font-bold text-[11px] md:text-xs px-3 py-0.5 liquid-pill"
               >
-                Al corriente
+                ● Al corriente
               </Badge>
             ) : (
               <Badge
                 variant="outline"
-                className="hidden md:inline-flex border-rose-200 bg-rose-50 text-rose-700 font-semibold text-[11px] md:text-xs px-2.5 py-0.5"
+                className="hidden md:inline-flex border-rose-500/30 bg-rose-50/80 text-rose-800 font-bold text-[11px] md:text-xs px-3 py-0.5 liquid-pill"
               >
-                Adeudo (${balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })})
+                ● Adeudo (${balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })})
               </Badge>
             )}
           </div>
@@ -238,35 +241,35 @@ export default async function ResidentHomePage() {
 
       {/* AVISO DE PAQUETERÍA EN CASETA (SI APLICA) */}
       {pendingParcelsCount > 0 && (
-        <Link href="/residente/paquetes" className="block">
-          <div className="flex items-center justify-between rounded-2xl border border-amber-200/90 bg-amber-50/80 p-3.5 md:p-4 shadow-sm transition hover:border-amber-300">
-            <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700">
-                <Package size={20} />
+        <Link href="/residente/paquetes" className="block active:scale-[0.99] transition-transform">
+          <div className="flex items-center justify-between rounded-[2rem] border border-amber-300/60 bg-amber-50/70 p-4 md:p-5 shadow-sm transition hover:border-amber-400 liquid-glass-subtle">
+            <div className="flex items-center gap-3.5">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-amber-500/15 text-amber-800 border border-amber-400/30 shadow-xs">
+                <Package size={22} />
               </span>
               <div>
-                <p className="text-xs md:text-sm font-bold text-amber-900">Paquetería en Caseta</p>
-                <p className="text-[11px] md:text-xs text-amber-700">
+                <p className="text-sm font-bold text-amber-950">Paquetería en Caseta</p>
+                <p className="text-xs text-amber-800">
                   Tienes {pendingParcelsCount} paquete{pendingParcelsCount === 1 ? '' : 's'} por recoger en el módulo de vigilancia.
                 </p>
               </div>
             </div>
-            <ChevronRight className="h-4 w-4 md:h-5 md:w-5 shrink-0 text-amber-600" />
+            <ChevronRight className="h-5 w-5 shrink-0 text-amber-700" />
           </div>
         </Link>
       )}
 
-      {/* SERVICIOS ADICIONALES */}
-      <div className="grid grid-cols-2 md:grid-cols-2 gap-3 md:gap-6">
+      {/* SERVICIOS ADICIONALES (WIDGETS iOS) */}
+      <div className="grid grid-cols-2 md:grid-cols-2 gap-3 md:gap-5">
         {cards.map(({ href, shortLabel, label, description, metricMobile, metric, metricTone, icon: Icon, tone }) => (
           <Link
             href={href as never}
             key={label}
-            className="group flex flex-col items-center text-center p-4 md:items-start md:text-left md:p-6 md:justify-between min-h-[140px] md:min-h-[160px] rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-all hover:border-blue-500/40 hover:shadow-md active:scale-95 md:active:scale-100"
+            className="group flex flex-col items-center text-center p-4 md:items-start md:text-left md:p-6 md:justify-between min-h-[148px] md:min-h-[164px] rounded-[2rem] liquid-glass transition-all hover:scale-[1.01] hover:shadow-lg active:scale-[0.98]"
           >
             <div className="flex flex-col items-center md:items-start w-full">
               {/* BURBUJA DE ÍCONO */}
-              <span className={`grid h-12 w-12 place-items-center rounded-2xl ${tone} mb-1 md:mb-3 shrink-0`}>
+              <span className={`grid h-12 w-12 place-items-center rounded-2xl ${tone} mb-2 md:mb-3 shrink-0 shadow-xs border border-white/60`}>
                 <Icon size={22} strokeWidth={1.8} />
               </span>
 
@@ -277,14 +280,14 @@ export default async function ResidentHomePage() {
               </h2>
 
               {/* DESCRIPCIÓN LARGA (OCULTA EN MÓVIL) */}
-              <p className="hidden md:block mt-1 text-sm leading-relaxed text-slate-500">
+              <p className="hidden md:block mt-1 text-xs md:text-sm leading-relaxed text-slate-500">
                 {description}
               </p>
             </div>
 
             {/* MÉTRICA O ESTATUS AL PIE */}
-            <div className="w-full mt-auto pt-1 md:pt-3 md:border-t md:border-slate-100 flex items-center justify-center md:justify-between">
-              <span className={`text-[11px] md:text-xs font-medium md:font-semibold ${metricTone}`}>
+            <div className="w-full mt-auto pt-2 md:pt-3 md:border-t md:border-slate-200/50 flex items-center justify-center md:justify-between">
+              <span className={`text-[11px] md:text-xs font-semibold ${metricTone}`}>
                 <span className="md:hidden">{metricMobile}</span>
                 <span className="hidden md:inline">{metric}</span>
               </span>

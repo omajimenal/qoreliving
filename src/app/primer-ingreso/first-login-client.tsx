@@ -68,17 +68,21 @@ export function FirstLoginClient({ userDisplayName, userEmail }: FirstLoginClien
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-slate-50 via-white to-slate-100 p-4 sm:p-6">
-      <div className="w-full max-w-md space-y-6">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 p-4 sm:p-6 relative overflow-hidden">
+      {/* Specular glows in background */}
+      <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-blue-500/10 blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
+
+      <div className="w-full max-w-md space-y-6 relative z-10">
         {/* LOGO SUPERIOR */}
         <div className="flex justify-center">
-          <QoreLogo size="md" layout="horizontal" />
+          <QoreLogo variant="light" size="md" layout="horizontal" />
         </div>
 
-        {/* TARJETA PRINCIPAL HALLMARK */}
-        <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xl shadow-slate-200/50">
+        {/* TARJETA PRINCIPAL LIQUID GLASS */}
+        <div className="rounded-[2.5rem] liquid-glass-elevated bg-white/95 p-6 sm:p-8 shadow-2xl backdrop-blur-2xl">
           <div className="text-center">
-            <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-blue-700 border border-blue-200/60">
+            <span className="liquid-pill inline-flex items-center gap-1.5 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-500/10 border border-blue-500/20">
               <ShieldCheck size={13} />
               Primer Ingreso
             </span>
@@ -90,7 +94,7 @@ export function FirstLoginClient({ userDisplayName, userEmail }: FirstLoginClien
             </p>
           </div>
 
-          <div className="mt-4 rounded-2xl bg-blue-50/70 border border-blue-100 p-3.5 text-center">
+          <div className="mt-4 rounded-2xl bg-blue-500/10 border border-blue-500/20 p-3.5 text-center">
             <p className="text-xs font-medium text-blue-900 leading-relaxed">
               Por seguridad, debes definir una contraseña nueva y personal antes de continuar al sistema.
             </p>
@@ -125,7 +129,7 @@ export function FirstLoginClient({ userDisplayName, userEmail }: FirstLoginClien
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Escribe tu nueva contraseña"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-10 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-[44px]"
+                  className="liquid-input w-full px-3.5 py-2.5 pr-10 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 min-h-[44px]"
                 />
                 <button
                   type="button"
@@ -149,7 +153,7 @@ export function FirstLoginClient({ userDisplayName, userEmail }: FirstLoginClien
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Repite tu nueva contraseña"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-10 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-[44px]"
+                  className="liquid-input w-full px-3.5 py-2.5 pr-10 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 min-h-[44px]"
                 />
                 <button
                   type="button"
@@ -222,7 +226,7 @@ export function FirstLoginClient({ userDisplayName, userEmail }: FirstLoginClien
             <Button
               type="submit"
               disabled={loading || success || !isFormValid}
-              className="w-full min-h-[48px] rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition-all active:scale-[0.99] disabled:opacity-50 mt-4"
+              className="liquid-pill w-full min-h-[48px] bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md transition-all active:scale-[0.99] disabled:opacity-50 mt-4 cursor-pointer"
             >
               {loading ? (
                 <span>Guardando nueva contraseña…</span>

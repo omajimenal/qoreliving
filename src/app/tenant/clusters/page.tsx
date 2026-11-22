@@ -38,12 +38,14 @@ export default async function TenantClustersPage() {
   return (
     <AppShell context={context}>
       <section className="mx-auto max-w-7xl space-y-6 pb-16">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <header className="liquid-glass-elevated rounded-[2.25rem] p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700">
-              QoreLiving · Tenant & Desarrollos
-            </p>
-            <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+            <div className="flex items-center gap-2">
+              <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-500/10">
+                Tenant & Desarrollos
+              </span>
+            </div>
+            <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
               Desarrollos y Clústeres
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-slate-500 max-w-2xl">
@@ -54,7 +56,7 @@ export default async function TenantClustersPage() {
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/tenant/administradores"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs sm:text-sm font-semibold text-indigo-700 shadow-xs hover:bg-indigo-100 transition active:scale-[0.99]"
+              className="liquid-pill inline-flex min-h-[44px] items-center gap-2 border border-indigo-200/80 bg-indigo-50/70 px-5 py-2.5 text-xs sm:text-sm font-semibold text-indigo-700 shadow-xs hover:bg-indigo-100/80 transition active:scale-[0.99]"
             >
               <Users size={16} />
               <span>Asignar Administradores</span>

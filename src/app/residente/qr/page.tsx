@@ -29,7 +29,7 @@ export default async function ResidentQrPage({
         unit: units,
         cluster: clusters,
         balance: sql<string>`coalesce(sum(case when ${maintenanceInvoices.status} in ('PENDING', 'OVERDUE') then ${maintenanceInvoices.amount} else 0 end), 0)`,
-        overdueCount: sql<number>`count(case when ${maintenanceInvoices.status} = 'OVERDUE' or (${maintenanceInvoices.status} = 'PENDING' and (${maintenanceInvoices.dueDate}::date + (coalesce(${clusters.graceDays}, 0) * interval '1 day'))::date < current_date) then 1 end)::int`,
+        overdueCount: sql<number>`count(case when ${maintenanceInvoices.status} = 'OVERDUE' or (${maintenanceInvoices.status} = 'PENDING' and (${maintenanceInvoices.dueDate}::date + (coalesce(${clusters.graceDays}, 0) * interval '1 day'))::date < (CURRENT_TIMESTAMP AT TIME ZONE 'America/Mexico_City')::date) then 1 end)::int`,
       })
       .from(units)
       .innerJoin(clusters, eq(clusters.id, units.clusterId))

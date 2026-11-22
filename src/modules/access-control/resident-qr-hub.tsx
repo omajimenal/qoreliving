@@ -267,86 +267,91 @@ export function ResidentQrHub({
   const activePassesCount = passes.filter((p) => p.status === 'ACTIVE').length;
 
   return (
-    <main className="min-h-screen bg-[#F8FAFC] p-3 sm:p-6 md:p-8 text-slate-900">
-      <div className="mx-auto max-w-2xl">
-        {/* Header con pestañas estilizadas */}
-        <div className="mb-6 text-center">
-          <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-blue-600 sm:text-xs">
-            QoreLiving · Control de Acceso
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+    <main className="min-h-screen bg-transparent p-3 sm:p-6 md:p-8 text-slate-900 pb-24">
+      <div className="mx-auto max-w-2xl space-y-6">
+        {/* Header con estilo Hallmark & iOS */}
+        <div className="text-center">
+          <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 liquid-glass-subtle border border-emerald-500/20 text-[11px] font-bold uppercase tracking-[0.2em] text-[#00875a] mb-2">
+            <span>QoreLiving</span>
+            <span className="text-slate-300">·</span>
+            <span>Control de Acceso</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
             Accesos y Pases QR
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-500">
+          <p className="mt-1.5 text-xs sm:text-sm font-semibold text-slate-500">
             {clusterName} · {unitNumber}
           </p>
         </div>
 
-        {/* Tabs Control */}
+        {/* Tabs Control tipo cápsula iOS */}
         <Tabs defaultValue={defaultTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-sm min-h-[48px]">
+          <TabsList className="grid w-full grid-cols-2 rounded-full liquid-glass p-1.5 border border-white/80 shadow-md min-h-[52px]">
             <TabsTrigger
               value="carnet"
-              className="flex items-center justify-center gap-2 rounded-xl py-2 text-xs sm:text-sm font-semibold transition-all data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-sm min-h-[40px]"
+              className="flex items-center justify-center gap-2 rounded-full py-2.5 text-xs sm:text-sm font-bold transition-all data-[state=active]:bg-slate-900 data-[state=active]:text-white data-[state=active]:shadow-sm min-h-[42px] liquid-pill"
             >
               <QrCode size={16} />
               <span>Mi Carnet</span>
             </TabsTrigger>
             <TabsTrigger
               value="pases"
-              className="flex items-center justify-center gap-2 rounded-xl py-2 text-xs sm:text-sm font-semibold transition-all data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-sm min-h-[40px]"
+              className="flex items-center justify-center gap-2 rounded-full py-2.5 text-xs sm:text-sm font-bold transition-all data-[state=active]:bg-slate-900 data-[state=active]:text-white data-[state=active]:shadow-sm min-h-[42px] liquid-pill"
             >
               <Users size={16} />
               <span>Pases de Visita</span>
               {activePassesCount > 0 && (
-                <span className="ml-1 rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-700 data-[state=active]:bg-white data-[state=active]:text-blue-700">
+                <span className="ml-1 rounded-full bg-emerald-500/20 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 data-[state=active]:bg-white data-[state=active]:text-slate-900">
                   {activePassesCount}
                 </span>
               )}
             </TabsTrigger>
           </TabsList>
 
-          {/* TAB 1: MI CARNET DIGITAL */}
+          {/* TAB 1: MI CARNET DIGITAL (APPLE WALLET PASS) */}
           <TabsContent value="carnet" className="mt-6 focus:outline-none">
-            <Card className="overflow-hidden rounded-3xl border-slate-200/70 bg-white shadow-[0_4px_24px_-4px_rgba(0,0,0,0.08)]">
-              {/* Header Carnet */}
-              <div className="bg-gradient-to-br from-[#0B1A2D] via-[#132A45] to-[#1E3C60] p-6 text-white">
+            <Card className="overflow-hidden rounded-[2.5rem] liquid-glass-elevated border border-white/85 shadow-2xl py-0 gap-0">
+              {/* Header Carnet con resplandor especular */}
+              <div className="relative overflow-hidden bg-gradient-to-br from-[#0b1b30] via-[#0e2a4a] to-[#005a3c] p-6 text-white">
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
+                <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-emerald-400/20 blur-2xl" />
+
                 <div className="flex items-center justify-between">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-blue-200">
+                  <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-300 backdrop-blur-md border border-white/15">
                     Carnet Digital de Residente
                   </p>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 border border-emerald-400/30">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/25 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200 border border-emerald-400/30">
                     <ShieldCheck size={13} />
                     Personal
                   </span>
                 </div>
-                <h2 className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">
+                <h2 className="mt-4 text-2xl font-extrabold tracking-tight sm:text-3xl text-white">
                   {residentName}
                 </h2>
-                <p className="mt-1 font-medium text-blue-100/90 text-sm">
+                <p className="mt-0.5 font-semibold text-emerald-100/80 text-xs sm:text-sm">
                   {clusterName} · {unitNumber}
                 </p>
               </div>
 
               {/* Contenido Carnet */}
-              <CardContent className="p-5 sm:p-6">
+              <CardContent className="p-6">
                 <div
                   role="status"
                   className={cn(
-                    'w-full rounded-2xl border p-3.5 text-xs sm:text-sm font-semibold shadow-xs text-center flex flex-wrap items-center justify-center gap-1.5 break-words whitespace-normal',
+                    'w-full rounded-2xl border p-3.5 text-xs sm:text-sm font-bold shadow-xs text-center flex flex-wrap items-center justify-center gap-1.5 break-words whitespace-normal liquid-pill',
                     isSolvent
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                      : 'border-rose-200 bg-rose-50 text-rose-700'
+                      ? 'border-emerald-500/30 bg-emerald-50/90 text-emerald-800'
+                      : 'border-rose-500/30 bg-rose-50/90 text-rose-800'
                   )}
                 >
                   {isSolvent
-                    ? 'Al corriente · Acceso Autorizado'
-                    : `Acceso Restringido · Adeudo vencido de $${Number(currentBalance).toFixed(2)} MXN`}
+                    ? '● Al corriente · Acceso Autorizado'
+                    : `● Acceso Restringido · Adeudo vencido de $${Number(currentBalance).toFixed(2)} MXN`}
                 </div>
 
-                {/* Código QR Dinámico */}
-                <div className="mt-5 grid place-items-center rounded-3xl border border-slate-100 bg-slate-50/80 p-4 sm:p-6 shadow-inner">
-                  <div className="rounded-2xl bg-white p-3 shadow-sm border border-slate-200/60 max-w-full">
+                {/* Código QR Dinámico en soporte de alto contraste */}
+                <div className="mt-5 grid place-items-center rounded-3xl border border-slate-200/80 bg-slate-50/90 p-5 sm:p-7 shadow-inner">
+                  <div className="rounded-2xl bg-white p-3.5 shadow-md border border-slate-200/90 max-w-full">
                     <QRCodeSVG
                       value={token}
                       size={210}
@@ -359,21 +364,21 @@ export function ResidentQrHub({
 
                 {/* Countdown y estatus */}
                 <div className="mt-5 text-center">
-                  <p className="text-xs sm:text-sm text-slate-500 flex items-center justify-center gap-1.5">
-                    <Clock size={15} className="text-blue-500" />
-                    Código dinámico TOTP · Se actualiza en tiempo real
+                  <p className="text-xs sm:text-sm text-slate-500 flex items-center justify-center gap-1.5 font-medium">
+                    <Clock size={15} className="text-[#00875a]" />
+                    <span>Código dinámico TOTP · Se actualiza en tiempo real</span>
                   </p>
                   <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100 max-w-xs mx-auto">
                     <div
-                      className="h-full bg-blue-600 transition-all duration-1000 ease-linear rounded-full"
+                      className="h-full bg-[#00875a] transition-all duration-1000 ease-linear rounded-full"
                       style={{ width: `${(secondsLeft / 60) * 100}%` }}
                     />
                   </div>
-                  <p className="mt-2 text-xs font-medium text-slate-400">
+                  <p className="mt-2 text-xs font-bold text-slate-400">
                     Renovación automática en {secondsLeft}s
                   </p>
                   {carnetError && (
-                    <p className="mt-3 text-xs font-medium text-rose-700 bg-rose-50 p-2 rounded-xl border border-rose-200">
+                    <p className="mt-3 text-xs font-semibold text-rose-700 bg-rose-50/90 p-2.5 rounded-2xl border border-rose-200">
                       {carnetError}
                     </p>
                   )}
@@ -385,9 +390,9 @@ export function ResidentQrHub({
           {/* TAB 2: PASES DE VISITA */}
           <TabsContent value="pases" className="mt-6 focus:outline-none space-y-5">
             {/* Action Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:p-5 rounded-[2rem] liquid-glass-elevated border border-white/80 shadow-md">
               <div>
-                <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
                   Gestión de Pases de Visita
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -400,7 +405,7 @@ export function ResidentQrHub({
                   resetForm();
                   setIsCreateOpen(true);
                 }}
-                className="min-h-[44px] rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-sm flex items-center justify-center gap-2 px-4 shrink-0 transition-all active:scale-95"
+                className="min-h-[46px] rounded-full bg-gradient-to-r from-[#00875a] to-[#00a36c] hover:opacity-95 text-white font-bold shadow-md flex items-center justify-center gap-2 px-5 shrink-0 transition-all active:scale-95 liquid-pill"
               >
                 <Plus size={18} />
                 <span>+ Generar Pase de Visita</span>
@@ -409,24 +414,24 @@ export function ResidentQrHub({
 
             {/* Listado de pases */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between px-1">
+              <div className="flex items-center justify-between px-2">
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
                   Pases Registrados ({passes.length})
                 </p>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] font-bold text-slate-400">
                   {activePassesCount} activos
                 </span>
               </div>
 
               {passes.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-xs">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 mb-3">
-                    <Users size={24} />
+                <div className="rounded-[2.25rem] border border-dashed border-slate-300/80 liquid-glass p-8 text-center shadow-xs">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-blue-500/15 border border-blue-400/30 text-blue-700 mb-3">
+                    <Users size={26} />
                   </div>
-                  <h3 className="text-base font-bold text-slate-800">
+                  <h3 className="text-base font-extrabold text-slate-900">
                     Aún no hay pases generados
                   </h3>
-                  <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
+                  <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
                     Crea pases seguros con código QR para que tus visitas ingresen rápido en la caseta.
                   </p>
                   <Button
@@ -435,10 +440,10 @@ export function ResidentQrHub({
                       resetForm();
                       setIsCreateOpen(true);
                     }}
-                    className="mt-4 min-h-[44px] rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs px-5 shadow-sm"
+                    className="mt-4 min-h-[44px] rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-6 shadow-sm liquid-pill"
                   >
                     <Plus size={16} className="mr-1.5" />
-                    Generar Primer Pase
+                    <span>Generar Primer Pase</span>
                   </Button>
                 </div>
               ) : (
@@ -452,33 +457,33 @@ export function ResidentQrHub({
                   return (
                     <div
                       key={pass.id}
-                      className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-sm hover:shadow-md transition-all"
+                      className="rounded-[2rem] liquid-glass p-4 sm:p-5 shadow-sm hover:scale-[1.005] hover:shadow-md transition-all border border-white/75"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="font-bold text-base text-slate-900">
+                            <h3 className="font-extrabold text-base text-slate-900">
                               {pass.visitorName}
                             </h3>
                             <Badge
                               variant="outline"
                               className={cn(
-                                'text-[10px] font-semibold rounded-lg px-2 py-0.5',
+                                'text-[10px] font-bold rounded-full px-2.5 py-0.5 liquid-pill',
                                 pass.status === 'ACTIVE'
-                                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                  ? 'border-emerald-500/30 bg-emerald-50/80 text-emerald-800'
                                   : pass.status === 'USED'
-                                  ? 'border-blue-200 bg-blue-50 text-blue-700'
+                                  ? 'border-blue-500/30 bg-blue-50/80 text-blue-800'
                                   : pass.status === 'REVOKED'
-                                  ? 'border-rose-200 bg-rose-50 text-rose-700'
-                                  : 'border-slate-200 bg-slate-50 text-slate-600'
+                                  ? 'border-rose-500/30 bg-rose-50/80 text-rose-800'
+                                  : 'border-slate-300 bg-slate-100 text-slate-600'
                               )}
                             >
                               {pass.statusLabel}
                             </Badge>
                           </div>
 
-                          <div className="flex items-center gap-2 mt-1.5 flex-wrap text-xs text-slate-500">
-                            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
+                          <div className="flex items-center gap-2 mt-2 flex-wrap text-xs text-slate-500">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-white/70 border border-slate-200/60 px-2.5 py-0.5 font-semibold text-slate-700">
                               {pass.visitorType === 'DELIVERY' ? (
                                 <>
                                   <Truck size={12} /> Delivery
@@ -494,7 +499,7 @@ export function ResidentQrHub({
                               )}
                             </span>
 
-                            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-white/70 border border-slate-200/60 px-2.5 py-0.5 font-semibold text-slate-700">
                               {pass.accessType === 'VEHICLE' ? (
                                 <>
                                   <Car size={12} /> Vehicular {pass.vehiclePlates ? `(${pass.vehiclePlates})` : ''}
@@ -506,7 +511,7 @@ export function ResidentQrHub({
                               )}
                             </span>
 
-                            <span className="inline-flex items-center gap-1 text-slate-500">
+                            <span className="inline-flex items-center gap-1 text-slate-500 font-medium">
                               <Clock size={12} /> Vigencia: {formattedValidUntil}
                             </span>
                           </div>
@@ -514,13 +519,13 @@ export function ResidentQrHub({
                       </div>
 
                       {/* Botones de acción */}
-                      <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                      <div className="mt-4 pt-3 border-t border-slate-200/50 flex flex-wrap items-center gap-2">
                         {isPassActive && (
                           <Button
                             type="button"
                             size="sm"
                             onClick={() => shareViaWhatsApp(pass)}
-                            className="min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-3 shadow-xs flex items-center gap-1.5"
+                            className="min-h-[40px] rounded-full bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs px-4 shadow-sm flex items-center gap-1.5 liquid-pill active:scale-95"
                           >
                             <MessageCircle size={15} />
                             <span>WhatsApp</span>
@@ -532,7 +537,7 @@ export function ResidentQrHub({
                           variant="outline"
                           size="sm"
                           onClick={() => setActiveSharePass(pass)}
-                          className="min-h-[44px] rounded-xl border-slate-200 font-medium text-xs text-slate-700 px-3 hover:bg-slate-50 flex items-center gap-1.5"
+                          className="min-h-[40px] rounded-full border-slate-300/80 bg-white/70 font-semibold text-xs text-slate-700 px-4 hover:bg-white flex items-center gap-1.5 liquid-pill"
                         >
                           <QrCode size={15} />
                           <span>Ver QR</span>
@@ -543,7 +548,7 @@ export function ResidentQrHub({
                           variant="ghost"
                           size="sm"
                           onClick={() => copyPassLink(pass.passUrl)}
-                          className="min-h-[44px] rounded-xl font-medium text-xs text-slate-600 px-3 hover:bg-slate-100 flex items-center gap-1.5"
+                          className="min-h-[40px] rounded-full font-semibold text-xs text-slate-600 px-4 hover:bg-white/60 flex items-center gap-1.5 liquid-pill"
                         >
                           <Copy size={15} />
                           <span>Copiar Link</span>
@@ -555,7 +560,7 @@ export function ResidentQrHub({
                             variant="ghost"
                             size="sm"
                             onClick={() => handleRevoke(pass.id)}
-                            className="min-h-[44px] rounded-xl font-medium text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700 px-3 ml-auto flex items-center gap-1.5"
+                            className="min-h-[40px] rounded-full font-semibold text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700 px-4 ml-auto flex items-center gap-1.5 liquid-pill"
                           >
                             <Trash2 size={15} />
                             <span className="hidden sm:inline">Revocar</span>
@@ -571,11 +576,11 @@ export function ResidentQrHub({
         </Tabs>
       </div>
 
-      {/* MODAL: GENERAR PASE DE VISITA */}
+      {/* MODAL: GENERAR PASE DE VISITA (APPLE SHEET) */}
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent className="max-w-lg rounded-3xl bg-white p-5 sm:p-6 shadow-xl border border-slate-200">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-bold text-slate-900">
+        <DialogContent className="max-w-lg rounded-[2.5rem] liquid-glass-elevated border border-white/85 p-6 shadow-2xl backdrop-blur-3xl">
+          <DialogHeader className="text-left pr-6">
+            <DialogTitle className="text-xl font-extrabold text-slate-900">
               Generar Pase de Visita
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500">
@@ -585,14 +590,14 @@ export function ResidentQrHub({
 
           <form onSubmit={handleCreatePass} className="space-y-4 mt-2">
             {formError && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">
+              <div className="rounded-2xl border border-rose-300/70 bg-rose-50/90 p-3 text-xs font-semibold text-rose-800 liquid-glass-subtle">
                 {formError}
               </div>
             )}
 
             {/* Nombre del visitante */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
                 Nombre del Visitante *
               </label>
               <input
@@ -601,13 +606,13 @@ export function ResidentQrHub({
                 value={visitorName}
                 onChange={(e) => setVisitorName(e.target.value)}
                 placeholder="Ej. Juan Pérez"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-[44px]"
+                className="w-full rounded-2xl liquid-input px-3.5 py-2.5 text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none min-h-[46px]"
               />
             </div>
 
             {/* Tipo de Visita */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
                 Tipo de Visita
               </label>
               <div className="grid grid-cols-3 gap-2">
@@ -624,10 +629,10 @@ export function ResidentQrHub({
                       type="button"
                       onClick={() => setVisitorType(item.id as VisitorPassType)}
                       className={cn(
-                        'min-h-[44px] rounded-xl border p-2 text-center text-xs font-semibold flex flex-col items-center justify-center gap-1 transition-all',
+                        'min-h-[48px] rounded-2xl border p-2 text-center text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all liquid-pill',
                         isSelected
-                          ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-xs'
-                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                          ? 'border-emerald-500/40 bg-emerald-50/90 text-emerald-800 shadow-xs'
+                          : 'border-slate-200/80 bg-white/70 text-slate-600 hover:bg-white'
                       )}
                     >
                       <Icon size={16} />
@@ -640,7 +645,7 @@ export function ResidentQrHub({
 
             {/* Tipo de Acceso (Peatonal o Vehicular) */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
                 Modalidad de Acceso
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -648,10 +653,10 @@ export function ResidentQrHub({
                   type="button"
                   onClick={() => setAccessType('PEDESTRIAN')}
                   className={cn(
-                    'min-h-[44px] rounded-xl border p-2.5 text-center text-xs font-semibold flex items-center justify-center gap-2 transition-all',
+                    'min-h-[46px] rounded-2xl border p-2.5 text-center text-xs font-bold flex items-center justify-center gap-2 transition-all liquid-pill',
                     accessType === 'PEDESTRIAN'
-                      ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-xs'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      ? 'border-emerald-500/40 bg-emerald-50/90 text-emerald-800 shadow-xs'
+                      : 'border-slate-200/80 bg-white/70 text-slate-600 hover:bg-white'
                   )}
                 >
                   <UserCheck size={16} />
@@ -661,10 +666,10 @@ export function ResidentQrHub({
                   type="button"
                   onClick={() => setAccessType('VEHICLE')}
                   className={cn(
-                    'min-h-[44px] rounded-xl border p-2.5 text-center text-xs font-semibold flex items-center justify-center gap-2 transition-all',
+                    'min-h-[46px] rounded-2xl border p-2.5 text-center text-xs font-bold flex items-center justify-center gap-2 transition-all liquid-pill',
                     accessType === 'VEHICLE'
-                      ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-xs'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      ? 'border-emerald-500/40 bg-emerald-50/90 text-emerald-800 shadow-xs'
+                      : 'border-slate-200/80 bg-white/70 text-slate-600 hover:bg-white'
                   )}
                 >
                   <Car size={16} />
@@ -676,7 +681,7 @@ export function ResidentQrHub({
             {/* Placas (si es vehicular) */}
             {accessType === 'VEHICLE' && (
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
                   Placas del Vehículo *
                 </label>
                 <input
@@ -685,14 +690,14 @@ export function ResidentQrHub({
                   value={vehiclePlates}
                   onChange={(e) => setVehiclePlates(e.target.value.toUpperCase())}
                   placeholder="Ej. ABC-123-D"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold tracking-wider uppercase text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-[44px]"
+                  className="w-full rounded-2xl liquid-input px-3.5 py-2.5 text-sm font-bold tracking-wider uppercase text-slate-900 placeholder:text-slate-400 focus:outline-none min-h-[46px]"
                 />
               </div>
             )}
 
             {/* Vigencia */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
                 Vigencia del Pase
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -700,10 +705,10 @@ export function ResidentQrHub({
                   type="button"
                   onClick={() => setValidityType('TODAY')}
                   className={cn(
-                    'min-h-[44px] rounded-xl border p-2.5 text-center text-xs font-semibold flex items-center justify-center gap-1.5 transition-all',
+                    'min-h-[46px] rounded-2xl border p-2.5 text-center text-xs font-bold flex items-center justify-center gap-1.5 transition-all liquid-pill',
                     validityType === 'TODAY'
-                      ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-xs'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      ? 'border-emerald-500/40 bg-emerald-50/90 text-emerald-800 shadow-xs'
+                      : 'border-slate-200/80 bg-white/70 text-slate-600 hover:bg-white'
                   )}
                 >
                   <Clock size={15} />
@@ -713,10 +718,10 @@ export function ResidentQrHub({
                   type="button"
                   onClick={() => setValidityType('CUSTOM')}
                   className={cn(
-                    'min-h-[44px] rounded-xl border p-2.5 text-center text-xs font-semibold flex items-center justify-center gap-1.5 transition-all',
+                    'min-h-[46px] rounded-2xl border p-2.5 text-center text-xs font-bold flex items-center justify-center gap-1.5 transition-all liquid-pill',
                     validityType === 'CUSTOM'
-                      ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-xs'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      ? 'border-emerald-500/40 bg-emerald-50/90 text-emerald-800 shadow-xs'
+                      : 'border-slate-200/80 bg-white/70 text-slate-600 hover:bg-white'
                   )}
                 >
                   <Calendar size={15} />
@@ -728,7 +733,7 @@ export function ResidentQrHub({
               {validityType === 'CUSTOM' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-2.5">
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-500 mb-0.5">
+                    <label className="block text-[11px] font-bold text-slate-400 mb-0.5">
                       Válido Desde
                     </label>
                     <input
@@ -736,11 +741,11 @@ export function ResidentQrHub({
                       required
                       value={validFrom}
                       onChange={(e) => setValidFrom(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-900 focus:border-blue-500 focus:outline-none min-h-[44px]"
+                      className="w-full rounded-2xl liquid-input px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none min-h-[44px]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-500 mb-0.5">
+                    <label className="block text-[11px] font-bold text-slate-400 mb-0.5">
                       Válido Hasta
                     </label>
                     <input
@@ -748,7 +753,7 @@ export function ResidentQrHub({
                       required
                       value={validUntil}
                       onChange={(e) => setValidUntil(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-900 focus:border-blue-500 focus:outline-none min-h-[44px]"
+                      className="w-full rounded-2xl liquid-input px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none min-h-[44px]"
                     />
                   </div>
                 </div>
@@ -761,14 +766,14 @@ export function ResidentQrHub({
                 type="button"
                 variant="outline"
                 onClick={() => setIsCreateOpen(false)}
-                className="min-h-[44px] rounded-xl px-4 text-xs font-semibold"
+                className="min-h-[46px] rounded-full px-5 text-xs font-bold border-slate-300 bg-white/70 text-slate-700 liquid-pill"
               >
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white px-5 text-xs font-semibold shadow-sm"
+                className="min-h-[46px] rounded-full bg-gradient-to-r from-[#00875a] to-[#00a36c] hover:opacity-95 text-white px-6 text-xs font-bold shadow-md liquid-pill"
               >
                 {isSubmitting ? 'Generando...' : 'Generar Pase'}
               </Button>
@@ -777,18 +782,18 @@ export function ResidentQrHub({
         </DialogContent>
       </Dialog>
 
-      {/* MODAL: COMPARTIR Y VER PASE GENERADO */}
+      {/* MODAL: COMPARTIR Y VER PASE GENERADO (APPLE SHEET) */}
       <Dialog
         open={!!activeSharePass}
         onOpenChange={(open) => {
           if (!open) setActiveSharePass(null);
         }}
       >
-        <DialogContent className="max-w-md rounded-3xl bg-white p-5 sm:p-6 shadow-xl border border-slate-200">
+        <DialogContent className="max-w-md rounded-[2.5rem] liquid-glass-elevated border border-white/85 p-6 shadow-2xl backdrop-blur-3xl text-center">
           {activeSharePass && (
             <div className="text-center space-y-4">
-              <DialogHeader>
-                <DialogTitle className="text-xl font-bold text-slate-900 text-center">
+              <DialogHeader className="pr-6">
+                <DialogTitle className="text-xl font-extrabold text-slate-900 text-center">
                   Pase Digital de Visitante
                 </DialogTitle>
                 <DialogDescription className="text-xs text-slate-500 text-center">
@@ -796,22 +801,22 @@ export function ResidentQrHub({
                 </DialogDescription>
               </DialogHeader>
 
-              {/* Tarjeta de Visitante */}
-              <div className="rounded-2xl bg-slate-50 p-3.5 border border-slate-100 text-center">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              {/* Tarjeta de Visitante tipo cápsula */}
+              <div className="rounded-2xl liquid-glass-subtle p-4 border border-white/60 text-center">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   Visitante Autorizado
                 </p>
-                <h4 className="text-lg font-bold text-slate-900 mt-0.5">
+                <h4 className="text-lg font-extrabold text-slate-900 mt-0.5">
                   {activeSharePass.visitorName}
                 </h4>
-                <div className="flex items-center justify-center gap-2 mt-1 text-xs text-slate-600">
-                  <span className="font-semibold text-slate-800">
+                <div className="flex items-center justify-center gap-2 mt-1.5 text-xs text-slate-600">
+                  <span className="font-bold text-slate-800">
                     {activeSharePass.accessType === 'VEHICLE'
                       ? `Vehicular (${activeSharePass.vehiclePlates || 'N/A'})`
                       : 'Peatonal'}
                   </span>
-                  <span>·</span>
-                  <span>
+                  <span className="text-slate-300">·</span>
+                  <span className="font-medium text-slate-500">
                     Hasta{' '}
                     {new Date(activeSharePass.validUntil).toLocaleString('es-MX', {
                       dateStyle: 'short',
@@ -821,9 +826,9 @@ export function ResidentQrHub({
                 </div>
               </div>
 
-              {/* QR Code Canvas */}
+              {/* QR Code Canvas en superficie blanca pura */}
               <div className="grid place-items-center py-2">
-                <div className="rounded-2xl border-2 border-slate-200/80 bg-white p-3.5 shadow-sm">
+                <div className="rounded-3xl border border-slate-200/90 bg-white p-4 shadow-md">
                   <QRCodeCanvas
                     id="hub-pass-qr-canvas"
                     value={activeSharePass.token || getFullPassUrl(activeSharePass.passUrl)}
@@ -832,7 +837,7 @@ export function ResidentQrHub({
                     includeMargin
                   />
                 </div>
-                <p className="mt-2 text-[11px] font-medium text-slate-400">
+                <p className="mt-2.5 text-[11px] font-bold text-slate-400">
                   Código listo para escanear en caseta de seguridad
                 </p>
               </div>
@@ -843,7 +848,7 @@ export function ResidentQrHub({
                 <Button
                   type="button"
                   onClick={() => shareViaWhatsApp(activeSharePass)}
-                  className="w-full min-h-[48px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-sm flex items-center justify-center gap-2 text-sm transition-all active:scale-95"
+                  className="w-full min-h-[48px] rounded-full bg-[#25D366] hover:bg-[#20ba59] text-white font-bold shadow-md flex items-center justify-center gap-2 text-sm transition-all active:scale-95 liquid-pill"
                 >
                   <MessageCircle size={18} />
                   <span>Compartir por WhatsApp</span>
@@ -855,12 +860,12 @@ export function ResidentQrHub({
                     type="button"
                     variant="outline"
                     onClick={() => copyPassLink(activeSharePass.passUrl)}
-                    className="min-h-[44px] rounded-xl border-slate-200 text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5"
+                    className="min-h-[44px] rounded-full border-slate-300/80 bg-white/70 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 liquid-pill hover:bg-white"
                   >
                     {copied ? (
                       <>
                         <Check size={15} className="text-emerald-600" />
-                        <span className="text-emerald-600">¡Copiado!</span>
+                        <span className="text-emerald-700 font-bold">¡Copiado!</span>
                       </>
                     ) : (
                       <>
@@ -874,7 +879,7 @@ export function ResidentQrHub({
                     type="button"
                     variant="outline"
                     onClick={() => downloadPassQr(activeSharePass)}
-                    className="min-h-[44px] rounded-xl border-slate-200 text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5"
+                    className="min-h-[44px] rounded-full border-slate-300/80 bg-white/70 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 liquid-pill hover:bg-white"
                   >
                     <Download size={15} />
                     <span>Descargar QR</span>
@@ -887,7 +892,7 @@ export function ResidentQrHub({
                 type="button"
                 variant="ghost"
                 onClick={() => setActiveSharePass(null)}
-                className="w-full min-h-[40px] text-xs font-medium text-slate-500 hover:text-slate-700"
+                className="w-full min-h-[40px] text-xs font-semibold text-slate-400 hover:text-slate-700 rounded-full"
               >
                 Cerrar
               </Button>

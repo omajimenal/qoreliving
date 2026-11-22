@@ -196,7 +196,7 @@ export function AccessScanner({
   return (
     <div className="space-y-4 md:space-y-6">
       {/* 1. SELECTOR DE CARRIL / ESTADO DE CASETA */}
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between liquid-glass rounded-[2rem] p-4">
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-2">
             <span className="relative flex h-3 w-3">
@@ -218,10 +218,10 @@ export function AccessScanner({
             type="button"
             onClick={() => setActiveLane('ALL')}
             className={cn(
-              'rounded-xl px-3 py-2 text-xs font-semibold transition-all min-h-[40px] text-center',
+              'liquid-pill px-3.5 py-2 text-xs font-semibold transition-all min-h-[40px] text-center',
               activeLane === 'ALL'
                 ? 'bg-slate-900 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                : 'bg-white/60 text-slate-600 hover:bg-white hover:text-slate-900'
             )}
           >
             Todos los Carriles
@@ -230,10 +230,10 @@ export function AccessScanner({
             type="button"
             onClick={() => setActiveLane('RESIDENTS')}
             className={cn(
-              'rounded-xl px-3 py-2 text-xs font-semibold transition-all min-h-[40px] text-center',
+              'liquid-pill px-3.5 py-2 text-xs font-semibold transition-all min-h-[40px] text-center',
               activeLane === 'RESIDENTS'
                 ? 'bg-blue-600 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                : 'bg-white/60 text-slate-600 hover:bg-white hover:text-slate-900'
             )}
           >
             Residentes
@@ -242,10 +242,10 @@ export function AccessScanner({
             type="button"
             onClick={() => setActiveLane('VISITORS')}
             className={cn(
-              'rounded-xl px-3 py-2 text-xs font-semibold transition-all min-h-[40px] text-center',
+              'liquid-pill px-3.5 py-2 text-xs font-semibold transition-all min-h-[40px] text-center',
               activeLane === 'VISITORS'
                 ? 'bg-emerald-600 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                : 'bg-white/60 text-slate-600 hover:bg-white hover:text-slate-900'
             )}
           >
             Visitas
@@ -254,10 +254,10 @@ export function AccessScanner({
             type="button"
             onClick={() => setActiveLane('DELIVERY')}
             className={cn(
-              'rounded-xl px-3 py-2 text-xs font-semibold transition-all min-h-[40px] text-center',
+              'liquid-pill px-3.5 py-2 text-xs font-semibold transition-all min-h-[40px] text-center',
               activeLane === 'DELIVERY'
                 ? 'bg-amber-600 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                : 'bg-white/60 text-slate-600 hover:bg-white hover:text-slate-900'
             )}
           >
             Paquetería
@@ -269,8 +269,8 @@ export function AccessScanner({
       <div className="flex flex-col md:grid md:grid-cols-12 gap-4 md:gap-6 w-full">
         {/* COLUMNA CÁMARA Y CONTROLES (7 COLS EN DESKTOP) */}
         <div className="w-full md:col-span-7 space-y-4">
-          <Card className="rounded-3xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+          <div className="liquid-glass-elevated rounded-[2.25rem] overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-white/20 flex items-center justify-between">
               <div>
                 <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                   <ShieldCheck size={19} className="text-blue-600" />
@@ -287,7 +287,7 @@ export function AccessScanner({
                 onClick={() => (scanning ? stopCamera() : void startCamera())}
                 variant={scanning ? 'destructive' : 'default'}
                 className={cn(
-                  'min-h-[44px] rounded-xl text-xs font-semibold px-4 flex items-center gap-1.5 transition-all shadow-xs',
+                  'liquid-pill min-h-[44px] text-xs font-semibold px-4 flex items-center gap-1.5 transition-all shadow-xs',
                   !scanning && 'bg-blue-600 hover:bg-blue-700 text-white'
                 )}
               >
@@ -305,7 +305,7 @@ export function AccessScanner({
               </Button>
             </div>
 
-            <CardContent className="p-4 sm:p-5 space-y-4">
+            <div className="p-4 sm:p-5 space-y-4">
               {/* Visor de Cámara Centralizado con Viewfinder de Esquinas Verdes Animadas */}
               <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-slate-950 flex items-center justify-center border border-slate-800">
                 <video
@@ -366,30 +366,30 @@ export function AccessScanner({
                     value={tokenInput}
                     onChange={(e) => setTokenInput(e.target.value)}
                     placeholder="Número de casa (ej. Casa 01), placa o token..."
-                    className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3.5 py-2.5 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-[44px]"
+                    className="liquid-input w-full pl-9 pr-3.5 py-2.5 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 min-h-[44px]"
                   />
                 </div>
                 <Button
                   type="submit"
                   disabled={loading || !tokenInput.trim()}
-                  className="min-h-[44px] rounded-xl px-5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs"
+                  className="liquid-pill min-h-[44px] px-5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs"
                 >
                   {loading ? 'Verificando…' : 'Validar'}
                 </Button>
               </form>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
 
         {/* COLUMNA TARJETAS DE ESTADO (5 COLS EN DESKTOP / APILADAS EN MÓVIL) */}
         <div className="w-full md:col-span-5 space-y-4">
           {result ? (
-            <Card
+            <div
               className={cn(
-                'rounded-3xl border-2 shadow-md overflow-hidden transition-all animate-in fade-in zoom-in-95',
+                'liquid-glass-elevated rounded-[2.25rem] overflow-hidden transition-all animate-in fade-in zoom-in-95',
                 result.allowed
-                  ? 'border-emerald-500/80 bg-white'
-                  : 'border-rose-500/80 bg-white'
+                  ? 'border-emerald-500/80'
+                  : 'border-rose-500/80'
               )}
             >
               {/* Cabecera del Estado */}
@@ -425,7 +425,7 @@ export function AccessScanner({
               </div>
 
               {/* Cuerpo de la Tarjeta */}
-              <CardContent className="p-5 space-y-4">
+              <div className="p-5 space-y-4">
                 {/* Badges de Estado */}
                 <div className="flex flex-wrap items-center gap-2">
                   {result.type === 'RESIDENT' && (
@@ -476,14 +476,14 @@ export function AccessScanner({
 
                 {/* Detalles complementarios */}
                 {result.details && (
-                  <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5 text-xs text-slate-700">
+                  <div className="liquid-glass-subtle rounded-2xl p-3.5 text-xs text-slate-700">
                     <p className="font-semibold">{result.details}</p>
                   </div>
                 )}
 
                 {/* Motivo de restricción si fue denegado */}
                 {!result.allowed && result.reason && (
-                  <div className="rounded-2xl border border-rose-100 bg-rose-50/80 p-3.5 text-xs text-rose-800 space-y-1">
+                  <div className="rounded-2xl border border-rose-200 bg-rose-50/80 p-3.5 text-xs text-rose-800 space-y-1">
                     <p className="font-bold">Motivo de restricción:</p>
                     <p className="leading-relaxed">{result.reason}</p>
                   </div>
@@ -502,7 +502,7 @@ export function AccessScanner({
                     <Button
                       type="button"
                       onClick={handleOpenGate}
-                      className="w-full min-h-[48px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
+                      className="liquid-pill w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <Check size={18} />
                       <span>Permitir Acceso · Abrir Pluma</span>
@@ -512,7 +512,7 @@ export function AccessScanner({
                       type="button"
                       onClick={handleDenyAccess}
                       variant="destructive"
-                      className="w-full min-h-[48px] rounded-2xl font-bold text-sm shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
+                      className="liquid-pill w-full min-h-[48px] font-bold text-sm shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <XCircle size={18} />
                       <span>Denegar Acceso / Retener</span>
@@ -527,17 +527,17 @@ export function AccessScanner({
                       setTokenInput('');
                       setGateActionStatus(null);
                     }}
-                    className="w-full min-h-[44px] rounded-2xl text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                    className="liquid-pill w-full min-h-[44px] text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
                   >
                     Escanear siguiente
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           ) : (
             /* Tarjeta vacía en espera (Diseño cuadrado) */
-            <Card className="rounded-3xl border border-dashed border-slate-300 bg-white p-6 sm:p-8 text-center shadow-xs h-full flex flex-col items-center justify-center min-h-[280px]">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 mb-3">
+            <div className="liquid-glass rounded-[2.25rem] p-6 sm:p-8 text-center text-slate-800 shadow-xs h-full flex flex-col items-center justify-center min-h-[280px]">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600 mb-3">
                 <QrCode size={26} />
               </div>
               <h3 className="text-base font-bold text-slate-800">
@@ -546,17 +546,17 @@ export function AccessScanner({
               <p className="mt-1 text-xs text-slate-400 max-w-xs leading-relaxed">
                 Apunta la cámara al código QR del carnet digital o busca por placa/número de casa para autorizar el ingreso.
               </p>
-            </Card>
+            </div>
           )}
 
           {/* TARJETAS DE ESTADO RÁPIDO EN CUADRÍCULA COMPACTA 2X2 */}
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3 w-full">
-            <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-xs flex flex-col justify-between gap-2 min-h-[88px] sm:min-h-[96px]">
+            <div className="w-full liquid-glass-subtle rounded-2xl p-3 sm:p-4 shadow-xs flex flex-col justify-between gap-2 min-h-[88px] sm:min-h-[96px]">
               <div className="flex items-center justify-between w-full">
-                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 font-bold text-xs">
+                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 font-bold text-xs">
                   <Check size={16} />
                 </span>
-                <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-emerald-700">
+                <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-emerald-700">
                   Habilitado
                 </span>
               </div>
@@ -566,12 +566,12 @@ export function AccessScanner({
               </div>
             </div>
 
-            <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-xs flex flex-col justify-between gap-2 min-h-[88px] sm:min-h-[96px]">
+            <div className="w-full liquid-glass-subtle rounded-2xl p-3 sm:p-4 shadow-xs flex flex-col justify-between gap-2 min-h-[88px] sm:min-h-[96px]">
               <div className="flex items-center justify-between w-full">
-                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 font-bold text-xs">
+                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 font-bold text-xs">
                   <CarFront size={16} />
                 </span>
-                <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-blue-700">
+                <span className="inline-flex items-center rounded-full bg-blue-500/10 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-blue-700">
                   Pluma
                 </span>
               </div>
@@ -581,12 +581,12 @@ export function AccessScanner({
               </div>
             </div>
 
-            <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-xs flex flex-col justify-between gap-2 min-h-[88px] sm:min-h-[96px]">
+            <div className="w-full liquid-glass-subtle rounded-2xl p-3 sm:p-4 shadow-xs flex flex-col justify-between gap-2 min-h-[88px] sm:min-h-[96px]">
               <div className="flex items-center justify-between w-full">
-                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 font-bold text-xs">
+                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 font-bold text-xs">
                   <Home size={16} />
                 </span>
-                <span className="inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-indigo-700">
+                <span className="inline-flex items-center rounded-full bg-indigo-500/10 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-indigo-700">
                   Carnet QR
                 </span>
               </div>
@@ -596,12 +596,12 @@ export function AccessScanner({
               </div>
             </div>
 
-            <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-xs flex flex-col justify-between gap-2 min-h-[88px] sm:min-h-[96px]">
+            <div className="w-full liquid-glass-subtle rounded-2xl p-3 sm:p-4 shadow-xs flex flex-col justify-between gap-2 min-h-[88px] sm:min-h-[96px]">
               <div className="flex items-center justify-between w-full">
-                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 font-bold text-xs">
+                <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 font-bold text-xs">
                   <AlertTriangle size={16} />
                 </span>
-                <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-amber-700">
+                <span className="inline-flex items-center rounded-full bg-amber-500/10 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-amber-700">
                   Retención
                 </span>
               </div>

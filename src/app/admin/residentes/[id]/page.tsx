@@ -28,56 +28,51 @@ export default async function ResidentDetailPage({
   const pendingInvoicesCount = unit.invoices.filter((i) => i.status === 'PENDING').length;
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6">
+    <main className="mx-auto max-w-5xl space-y-6 pb-16">
       <Link
         href="/admin/residentes"
-        className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-900"
+        className="liquid-pill inline-flex min-h-[42px] items-center gap-2 px-4 py-2 text-xs font-extrabold text-slate-700 bg-white/70 hover:bg-white shadow-2xs transition-all active:scale-95"
       >
-        <ArrowLeft size={16} /> Volver al padrón de residentes
+        <ArrowLeft size={15} /> Volver al padrón de residentes
       </Link>
 
-      {/* HEADER */}
-      <section className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:flex-row sm:items-center">
+      {/* =========================================================================
+          HEADER PROFILE BANNER (Liquid Glass Elevated)
+         ========================================================================= */}
+      <section className="liquid-glass-elevated rounded-[2.25rem] p-6 sm:p-7 flex flex-col justify-between gap-5 sm:flex-row sm:items-center shadow-sm">
         <div className="flex items-center gap-4">
           <span
-            className={`grid h-16 w-16 place-items-center rounded-2xl ${
-              unit.isOccupied ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'
+            className={`grid h-16 w-16 place-items-center rounded-2xl shadow-2xs ${
+              unit.isOccupied ? 'bg-blue-500/15 text-blue-700 border border-blue-500/25' : 'bg-slate-200/60 text-slate-500 border border-slate-300/60'
             }`}
           >
-            <Home size={32} strokeWidth={1.8} />
+            <Home size={32} strokeWidth={2} />
           </span>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-3xl font-extrabold text-slate-900">{unit.unitNumber}</h1>
+              <h1 className="text-3xl font-black text-slate-900 tracking-tight">{unit.unitNumber}</h1>
               {unit.isOccupied && unit.isActive === false && (
-                <Badge
-                  variant="outline"
-                  className="rounded-full border-rose-200/80 bg-rose-50/80 text-rose-700 font-semibold px-2.5 py-0.5"
-                >
+                <span className="liquid-pill px-2.5 py-0.5 text-xs font-extrabold text-rose-800 bg-rose-500/15 border-rose-500/25">
                   Inactivo
-                </Badge>
+                </span>
               )}
               {unit.isOccupied ? (
-                <Badge
-                  variant="outline"
-                  className={
+                <span
+                  className={`liquid-pill px-2.5 py-0.5 text-xs font-extrabold ${
                     isSolvent
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold'
-                      : 'border-rose-200 bg-rose-50 text-rose-700 font-semibold'
-                  }
+                      ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-800'
+                      : 'border-rose-500/30 bg-rose-500/15 text-rose-800'
+                  }`}
                 >
                   {isSolvent ? 'Al corriente' : 'Con adeudo'}
-                </Badge>
+                </span>
               ) : (
-                <Badge
-                  variant="outline"
-                  className="border-slate-200 bg-slate-100 text-slate-600 font-semibold"
-                >
+                <span className="liquid-pill px-2.5 py-0.5 text-xs font-extrabold text-slate-600 bg-slate-200/60 border-slate-300/60">
                   Deshabitada / Vacía
-                </Badge>
+                </span>
               )}
             </div>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-xs sm:text-sm font-medium text-slate-500">
               {unit.clusterName} · {unit.isOccupied ? (unit.occupantType === 'RESIDENT_OWNER' ? 'Propietario registrado' : 'Inquilino') : 'Vivienda vacía / sin entregar'}
             </p>
           </div>
@@ -120,27 +115,26 @@ export default async function ResidentDetailPage({
         </div>
       </section>
 
-      {/* 2-COLUMN GRID: HABITANTE & FINANZAS */}
+      {/* =========================================================================
+          2-COLUMN GRID: HABITANTE & FINANZAS
+         ========================================================================= */}
       <div className="grid gap-6 md:grid-cols-2">
-        {/* CARD HABITANTE CON BOTÓN DE EDITAR DIRECTO */}
-        <Card className="rounded-3xl border-slate-200/80 bg-white p-6 shadow-sm">
-          <CardHeader className="p-0">
-            <div className="flex items-center justify-between">
+        {/* CARD HABITANTE */}
+        <div className="liquid-glass rounded-[2rem] p-6 sm:p-7 shadow-sm border border-white/70 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200/50">
               <div className="flex items-center gap-2.5">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-blue-700">
+                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-blue-500/15 text-blue-700 border border-blue-500/25 shadow-2xs">
                   <User size={20} />
                 </span>
                 <div className="flex items-center gap-1.5">
-                  <Badge variant="outline" className="text-xs text-slate-500">
+                  <span className="liquid-pill px-2.5 py-0.5 text-xs font-extrabold text-slate-700 bg-white/70 border-slate-200/80">
                     {unit.isOccupied ? (unit.occupantType === 'RESIDENT_OWNER' ? 'Propietario Titular' : 'Inquilino Titular') : 'Sin Habitante'}
-                  </Badge>
+                  </span>
                   {unit.isOccupied && unit.isActive === false && (
-                    <Badge
-                      variant="outline"
-                      className="rounded-full border-rose-200/80 bg-rose-50/80 text-rose-700 font-semibold text-xs px-2 py-0.5"
-                    >
+                    <span className="liquid-pill px-2 py-0.5 text-xs font-extrabold text-rose-800 bg-rose-500/15 border-rose-500/25">
                       Inactivo
-                    </Badge>
+                    </span>
                   )}
                 </div>
               </div>
@@ -152,85 +146,87 @@ export default async function ResidentDetailPage({
                   triggerVariant="outline"
                   triggerSize="sm"
                   triggerLabel={unit.isOccupied ? 'Editar datos' : 'Asignar habitante'}
-                  triggerClassName="rounded-xl border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  triggerClassName="rounded-xl border-slate-200 text-xs font-extrabold text-slate-700 hover:bg-slate-50"
                 />
               </div>
             </div>
-            <CardTitle className="mt-4 text-xl">Datos del Habitante</CardTitle>
-            <CardDescription>Información del titular responsable para contacto y notificaciones.</CardDescription>
-          </CardHeader>
 
-          <CardContent className="p-0 mt-5 space-y-4">
-            {unit.isOccupied ? (
-              <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 space-y-3">
-                <div>
-                  <p className="text-xs text-slate-400">Nombre completo</p>
-                  <p className="text-base font-bold text-slate-900">
-                    {unit.firstName} {unit.lastName}
-                  </p>
-                </div>
+            <div className="mt-4">
+              <h2 className="text-xl font-black text-slate-900">Datos del Habitante</h2>
+              <p className="text-xs font-medium text-slate-500 mt-0.5">Información del titular responsable para contacto y notificaciones.</p>
+            </div>
 
-                <div>
-                  <p className="text-xs text-slate-400">Teléfono celular</p>
-                  <div className="mt-1 flex items-center justify-between">
-                    <p className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
-                      <Phone size={14} className="text-slate-400" />
-                      {unit.phone || 'Sin registrar'}
+            <div className="mt-5 space-y-4">
+              {unit.isOccupied ? (
+                <div className="liquid-glass-subtle rounded-2xl p-4.5 space-y-3.5 border border-white/60">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Nombre completo</p>
+                    <p className="text-base font-black text-slate-900 mt-0.5">
+                      {unit.firstName} {unit.lastName}
                     </p>
-                    {unit.phone && (
-                      <a
-                        href={`https://wa.me/52${unit.phone.replace(/\D/g, '')}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-xs font-bold text-emerald-600 hover:underline"
-                      >
-                        Enviar WhatsApp
-                      </a>
-                    )}
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Teléfono celular</p>
+                    <div className="mt-1 flex items-center justify-between">
+                      <p className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                        <Phone size={14} className="text-slate-400" />
+                        {unit.phone || 'Sin registrar'}
+                      </p>
+                      {unit.phone && (
+                        <a
+                          href={`https://wa.me/52${unit.phone.replace(/\D/g, '')}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="liquid-pill px-2.5 py-1 text-xs font-extrabold text-emerald-800 bg-emerald-500/15 border-emerald-500/25 hover:bg-emerald-500/25 transition-all"
+                        >
+                          Enviar WhatsApp
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Correo electrónico</p>
+                    <p className="text-sm font-bold text-slate-800 flex items-center gap-1.5 truncate mt-0.5">
+                      <Mail size={14} className="text-slate-400 shrink-0" />
+                      <span className="truncate">{unit.email || 'Sin correo registrado'}</span>
+                    </p>
                   </div>
                 </div>
-
-                <div>
-                  <p className="text-xs text-slate-400">Correo electrónico</p>
-                  <p className="text-sm font-semibold text-slate-800 flex items-center gap-1.5 truncate">
-                    <Mail size={14} className="text-slate-400 shrink-0" />
-                    <span className="truncate">{unit.email || 'Sin correo registrado'}</span>
+              ) : (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 p-6 text-center space-y-3">
+                  <p className="text-sm font-extrabold text-slate-800">Vivienda sin habitante registrado</p>
+                  <p className="text-xs text-slate-400 max-w-sm mx-auto font-medium">
+                    Esta casa está disponible o pendiente de entrega. Puedes dar de alta al propietario o inquilino tocando el botón de abajo.
                   </p>
+                  <ResidentEditDialog
+                    resident={unit}
+                    triggerVariant="default"
+                    triggerSize="sm"
+                    triggerLabel="Dar de alta habitante"
+                    triggerClassName="rounded-xl bg-blue-600 text-white font-extrabold hover:bg-blue-700"
+                  />
                 </div>
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-6 text-center space-y-3">
-                <p className="text-sm font-semibold text-slate-700">Vivienda sin habitante registrado</p>
-                <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                  Esta casa está disponible o pendiente de entrega. Puedes dar de alta al propietario o inquilino tocando el botón de abajo.
-                </p>
-                <ResidentEditDialog
-                  resident={unit}
-                  triggerVariant="default"
-                  triggerSize="sm"
-                  triggerLabel="Dar de alta habitante"
-                  triggerClassName="rounded-xl bg-blue-600 text-white hover:bg-blue-700"
-                />
-              </div>
-            )}
-          </CardContent>
-        </Card>
+              )}
+            </div>
+          </div>
+        </div>
 
         {/* CARD FINANZAS Y SALDO */}
-        <Card className="rounded-3xl border-slate-200/80 bg-white p-6 shadow-sm">
-          <CardHeader className="p-0">
-            <div className="flex items-center justify-between">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+        <div className="liquid-glass rounded-[2rem] p-6 sm:p-7 shadow-sm border border-white/70 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200/50">
+              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-emerald-500/15 text-emerald-700 border border-emerald-500/25 shadow-2xs">
                 <Wallet size={20} />
               </span>
-              <Badge
-                variant="outline"
-                className={`text-xs font-semibold ${
+              <span
+                className={`liquid-pill px-2.5 py-0.5 text-xs font-extrabold ${
                   !unit.isOccupied
-                    ? 'border-slate-200 bg-slate-100 text-slate-600'
+                    ? 'border-slate-300/60 bg-slate-200/60 text-slate-600'
                     : balance > 0
-                    ? 'border-rose-200 bg-rose-50 text-rose-700'
-                    : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                    ? 'border-rose-500/30 bg-rose-500/15 text-rose-800'
+                    : 'border-emerald-500/30 bg-emerald-500/15 text-emerald-800'
                 }`}
               >
                 {!unit.isOccupied
@@ -238,49 +234,52 @@ export default async function ResidentDetailPage({
                   : balance > 0
                   ? `${overdueInvoicesCount} mes(es) vencidos`
                   : 'Al corriente'}
-              </Badge>
+              </span>
             </div>
-            <CardTitle className="mt-4 text-xl">Situación Financiera</CardTitle>
-            <CardDescription>Balance condominal al corte y cuotas pendientes.</CardDescription>
-          </CardHeader>
 
-          <CardContent className="p-0 mt-5 space-y-4">
-            <div
-              className={`rounded-2xl p-5 ${
-                !unit.isOccupied
-                  ? 'border border-slate-200 bg-slate-50/60'
-                  : balance > 0
-                  ? 'border border-rose-200 bg-rose-50/60'
-                  : 'border border-emerald-200 bg-emerald-50/60'
-              }`}
-            >
-              <p className="text-xs uppercase tracking-wider text-slate-500">Saldo pendiente de pago</p>
-              <p
-                className={`mt-2 text-3xl font-extrabold ${
+            <div className="mt-4">
+              <h2 className="text-xl font-black text-slate-900">Situación Financiera</h2>
+              <p className="text-xs font-medium text-slate-500 mt-0.5">Balance condominal al corte y cuotas pendientes.</p>
+            </div>
+
+            <div className="mt-5 space-y-4">
+              <div
+                className={`rounded-2xl p-5 border ${
                   !unit.isOccupied
-                    ? 'text-slate-700'
+                    ? 'border-slate-200/80 bg-slate-50/60'
                     : balance > 0
-                    ? 'text-rose-700'
-                    : 'text-emerald-700'
+                    ? 'border-rose-500/30 bg-rose-500/15'
+                    : 'border-emerald-500/30 bg-emerald-500/15'
                 }`}
               >
-                ${balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
-              </p>
-              <p className="mt-2 text-xs text-slate-600">
-                {!unit.isOccupied
-                  ? 'Vivienda deshabitada sin cargos acumulados.'
-                  : balance > 0
-                  ? 'Puedes registrar el pago de cada mes pendiente en la tabla inferior para emitir su recibo.'
-                  : 'Vivienda al corriente con todos sus compromisos condominales.'}
-              </p>
-            </div>
+                <p className="text-xs uppercase tracking-wider font-extrabold text-slate-500">Saldo pendiente de pago</p>
+                <p
+                  className={`mt-2 text-3xl font-black tracking-tight ${
+                    !unit.isOccupied
+                      ? 'text-slate-700'
+                      : balance > 0
+                      ? 'text-rose-700'
+                      : 'text-emerald-700'
+                  }`}
+                >
+                  ${balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+                </p>
+                <p className="mt-2 text-xs font-medium text-slate-600 leading-relaxed">
+                  {!unit.isOccupied
+                    ? 'Vivienda deshabitada sin cargos acumulados.'
+                    : balance > 0
+                    ? 'Puedes registrar el pago de cada mes pendiente en la tabla inferior para emitir su recibo.'
+                    : 'Vivienda al corriente con todos sus compromisos condominales.'}
+                </p>
+              </div>
 
-            <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-xs text-slate-500">
-              <span>Cuotas pagadas este ciclo:</span>
-              <span className="font-bold text-slate-800">{paidInvoicesCount} de {unit.invoices.length}</span>
+              <div className="liquid-glass-subtle flex items-center justify-between rounded-2xl p-3.5 text-xs text-slate-500 border border-white/60">
+                <span className="font-semibold">Cuotas pagadas este ciclo:</span>
+                <span className="font-black text-slate-900">{paidInvoicesCount} de {unit.invoices.length}</span>
+              </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
 
       {/* SECCIÓN CARGOS DE COMITÉ Y DELEGACIÓN */}
@@ -294,44 +293,46 @@ export default async function ResidentDetailPage({
         />
       )}
 
-      {/* HISTORIAL DE CUOTAS Y CONTROL DE PAGOS */}
-      <Card className="rounded-3xl border-slate-200/80 bg-white shadow-sm overflow-hidden">
-        <CardHeader className="p-6 border-b border-slate-100">
+      {/* =========================================================================
+          HISTORIAL DE CUOTAS Y CONTROL DE PAGOS
+         ========================================================================= */}
+      <section className="liquid-glass rounded-[2.25rem] shadow-sm overflow-hidden border border-white/70">
+        <div className="p-6 border-b border-slate-200/50 bg-white/40">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-blue-700">
+              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-blue-500/15 text-blue-700 border border-blue-500/25 shadow-2xs">
                 <FileText size={20} />
               </span>
               <div>
-                <CardTitle className="text-lg">Historial de Cuotas y Control de Pagos</CardTitle>
-                <CardDescription>
+                <h2 className="text-lg font-black text-slate-900">Historial de Cuotas y Control de Pagos</h2>
+                <p className="text-xs font-medium text-slate-500 mt-0.5">
                   Listado de mensualidades para {unit.unitNumber}. Puedes liquidar cada mes y emitir su recibo.
-                </CardDescription>
+                </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 border border-emerald-200">
+              <span className="liquid-pill px-3 py-1 text-xs font-extrabold text-emerald-800 bg-emerald-500/15 border-emerald-500/25">
                 {paidInvoicesCount} Pagados
               </span>
               {overdueInvoicesCount > 0 && (
-                <span className="rounded-xl bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 border border-rose-200">
+                <span className="liquid-pill px-3 py-1 text-xs font-extrabold text-rose-800 bg-rose-500/15 border-rose-500/25">
                   {overdueInvoicesCount} Vencidos
                 </span>
               )}
               {pendingInvoicesCount > 0 && (
-                <span className="rounded-xl bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 border border-amber-200">
+                <span className="liquid-pill px-3 py-1 text-xs font-extrabold text-amber-800 bg-amber-500/15 border-amber-500/25">
                   {pendingInvoicesCount} Próximos
                 </span>
               )}
             </div>
           </div>
-        </CardHeader>
+        </div>
 
-        <CardContent className="p-0">
+        <div className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500 border-b border-slate-100">
+              <thead className="bg-white/40 text-xs font-extrabold uppercase text-slate-500 border-b border-slate-200/60">
                 <tr>
                   <th className="px-6 py-3.5">Mes / Concepto</th>
                   <th className="px-6 py-3.5">Vencimiento</th>
@@ -340,37 +341,36 @@ export default async function ResidentDetailPage({
                   <th className="px-6 py-3.5 text-right">Gestión de Pago</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100/80">
                 {unit.invoices.map((inv) => {
                   const isPaid = inv.status === 'PAID';
                   const isOverdue = inv.status === 'OVERDUE';
                   const isPending = inv.status === 'PENDING';
 
                   return (
-                    <tr key={inv.id} className="hover:bg-slate-50/60 transition-colors">
+                    <tr key={inv.id} className="hover:bg-white/60 transition-colors">
                       <td className="px-6 py-4">
-                        <p className="font-bold text-slate-900">{inv.month || inv.concept}</p>
-                        <p className="text-xs text-slate-400">{inv.concept}</p>
+                        <p className="font-black text-slate-900">{inv.month || inv.concept}</p>
+                        <p className="text-xs font-medium text-slate-400">{inv.concept}</p>
                       </td>
-                      <td className="px-6 py-4 text-slate-600">
+                      <td className="px-6 py-4 text-slate-600 font-medium">
                         {inv.dueDate}
                       </td>
-                      <td className="px-6 py-4 font-bold text-slate-900">
+                      <td className="px-6 py-4 font-black text-slate-900">
                         ${inv.amount} MXN
                       </td>
                       <td className="px-6 py-4">
-                        <Badge
-                          variant="outline"
-                          className={
+                        <span
+                          className={`liquid-pill px-2.5 py-0.5 text-xs font-extrabold ${
                             isPaid
-                              ? 'border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold'
+                              ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-800'
                               : isOverdue
-                              ? 'border-rose-200 bg-rose-50 text-rose-700 font-semibold'
-                              : 'border-amber-200 bg-amber-50 text-amber-700 font-semibold'
-                          }
+                              ? 'border-rose-500/30 bg-rose-500/15 text-rose-800'
+                              : 'border-amber-500/30 bg-amber-500/15 text-amber-800'
+                          }`}
                         >
                           {isPaid ? 'PAGADO' : isOverdue ? 'VENCIDO' : 'PENDIENTE'}
-                        </Badge>
+                        </span>
                       </td>
                       <td className="px-6 py-4 text-right">
                         <div className="flex items-center justify-end">
@@ -388,12 +388,12 @@ export default async function ResidentDetailPage({
             </table>
           </div>
           {unit.invoices.length === 0 && (
-            <p className="p-8 text-center text-sm text-slate-400">
+            <p className="p-8 text-center text-sm font-medium text-slate-400">
               No hay cuotas registradas para esta vivienda.
             </p>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </main>
   );
 }
