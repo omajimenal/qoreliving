@@ -790,7 +790,7 @@ export async function updateResidentAndUnit(
 export type PayInvoiceInput = {
   unitId: string;
   invoiceId: string;
-  paymentMethod: 'TRANSFERENCIA' | 'EFECTIVO' | 'TARJETA' | 'OTRO';
+  paymentMethod: 'TRANSFERENCIA' | 'EFECTIVO' | 'TARJETA' | 'DEPOSITO' | 'AJUSTE' | 'OTRO';
   referenceFolio?: string;
   notes?: string;
 };
@@ -800,6 +800,19 @@ export async function payInvoiceAction(
 ): Promise<{ ok: boolean; message: string; receiptFolio?: string }> {
   try {
     const context = await requireFinanceAdminContext(true);
+
+    const isElectronicOrBank = ['TRANSFERENCIA', 'DEPOSITO', 'TARJETA'].includes(input.paymentMethod);
+    const rawReference = input.referenceFolio?.trim() || '';
+    if (isElectronicOrBank && !rawReference) {
+      const fieldDesc =
+        input.paymentMethod === 'TRANSFERENCIA'
+          ? 'la clave de rastreo / referencia SPEI'
+          : input.paymentMethod === 'DEPOSITO'
+          ? 'el folio del comprobante / movimiento de depósito'
+          : 'el código de autorización de la terminal';
+      return { ok: false, message: `Para pagos con ${input.paymentMethod}, es obligatorio ingresar ${fieldDesc}.` };
+    }
+    const cleanReference = isElectronicOrBank ? rawReference : (input.paymentMethod === 'OTRO' ? rawReference || null : null);
 
     let emittedFolio = '';
 
@@ -834,7 +847,7 @@ export async function payInvoiceAction(
             adminId: context.userId,
             amount: invoiceRow.amount,
             paymentMethod: input.paymentMethod,
-            referenceFolio: input.referenceFolio?.trim() || null,
+            referenceFolio: cleanReference,
             reason: input.notes?.trim() || 'Cobro registrado desde padrón de residentes',
             conceptOverride: invoiceRow.concept,
           });

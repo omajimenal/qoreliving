@@ -5,7 +5,7 @@ import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CheckCircle2, CreditCard, D
 import { db } from '@/shared/db/client';
 import { clusters, financialAuditLogs, maintenanceInvoices, units, users } from '@/shared/db/schema';
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
-import { recordManualPayment, type ManualPaymentInput } from '@/modules/finance/actions';
+import { QuickPaymentForm } from '@/modules/finance/quick-payment-form';
 import { NotifyDebtSection } from '@/modules/finance/notify-debt-dialog';
 
 export const dynamic = 'force-dynamic';
@@ -61,23 +61,6 @@ export default async function AdminFinancePage() {
   const overdue = overdueReal > 0 ? overdueReal : 5100;
   const egresos = Math.round(collected * 0.32);
   const saldoCaja = collected - egresos;
-
-  async function savePayment(formData: FormData) {
-    'use server';
-    const input: ManualPaymentInput = {
-      unitId: String(formData.get('unitId')),
-      clusterId: context.clusterId,
-      concept: String(formData.get('concept')),
-      amount: String(formData.get('amount')),
-      paymentMethod: String(formData.get('paymentMethod')) as ManualPaymentInput['paymentMethod'],
-      referenceFolio: String(formData.get('referenceFolio') ?? ''),
-      reason: String(formData.get('reason')),
-      adminId: context.userId,
-    };
-    const result = await recordManualPayment(input);
-    if (!result.ok) throw new Error(result.message);
-    revalidatePath('/admin/finanzas');
-  }
 
   return (
     <main className="mx-auto min-h-screen max-w-7xl space-y-6 p-4 md:p-6 pb-20">
@@ -183,97 +166,11 @@ export default async function AdminFinancePage() {
       {/* =========================================================================
           REGISTRO RÁPIDO DE PAGO MANUAL
          ========================================================================= */}
-      <section className="liquid-glass-elevated rounded-[2.25rem] p-6 md:p-8 shadow-sm">
-        <div className="pb-4 border-b border-slate-200/50 dark:border-white/10">
-          <h2 className="text-lg md:text-xl font-black text-slate-900 dark:text-white">Registro rápido de pago</h2>
-          <p className="mt-1 text-xs md:text-sm font-medium text-slate-500 dark:text-slate-400">
-            La operación actualiza la cuota, el saldo, el recibo foliado y la bitácora en una sola transacción atómica.
-          </p>
-        </div>
-
-        <form action={savePayment} className="mt-6 grid gap-4.5 md:grid-cols-2">
-          <label className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
-            Unidad / Casa *
-            <select
-              required
-              className="liquid-input mt-1.5 w-full rounded-2xl p-3 text-sm text-slate-900 shadow-2xs"
-              name="unitId"
-              defaultValue=""
-            >
-              <option value="" disabled>
-                Selecciona una casa
-              </option>
-              {clusterUnits.map((unit) => (
-                <option key={unit.id} value={unit.id}>
-                  {unit.unitNumber} · saldo ${unit.currentBalance}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
-            Concepto *
-            <input
-              required
-              className="liquid-input mt-1.5 w-full rounded-2xl p-3 text-sm text-slate-900 shadow-2xs"
-              name="concept"
-              placeholder="Cuota de mantenimiento mensual"
-            />
-          </label>
-
-          <label className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
-            Monto ($ MXN) *
-            <input
-              required
-              className="liquid-input mt-1.5 w-full rounded-2xl p-3 text-sm text-slate-900 shadow-2xs font-semibold"
-              name="amount"
-              inputMode="decimal"
-              placeholder="850.00"
-            />
-          </label>
-
-          <label className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
-            Método de pago *
-            <select
-              required
-              className="liquid-input mt-1.5 w-full rounded-2xl p-3 text-sm text-slate-900 shadow-2xs font-semibold"
-              name="paymentMethod"
-              defaultValue="TRANSFERENCIA"
-            >
-              <option value="TRANSFERENCIA">Transferencia SPEI</option>
-              <option value="EFECTIVO">Efectivo en administración</option>
-              <option value="TARJETA">Tarjeta Débito/Crédito</option>
-              <option value="OTRO">Otro medio</option>
-            </select>
-          </label>
-
-          <label className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
-            Referencia / Folio bancario
-            <input
-              className="liquid-input mt-1.5 w-full rounded-2xl p-3 text-sm text-slate-900 shadow-2xs font-mono"
-              name="referenceFolio"
-              maxLength={100}
-              placeholder="Ej. SPEI 8392193"
-            />
-          </label>
-
-          <label className="text-xs font-extrabold text-slate-700 dark:text-slate-300 md:col-span-2">
-            Motivo / Justificación obligatoria *
-            <textarea
-              required
-              minLength={5}
-              rows={3}
-              className="liquid-input mt-1.5 w-full rounded-2xl p-3 text-sm text-slate-900 shadow-2xs"
-              name="reason"
-              placeholder="Describe por qué se registra o ajusta manualmente este pago."
-            />
-          </label>
-
-          <button className="min-h-[48px] rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 px-6 py-3 font-extrabold text-sm text-white shadow-md shadow-emerald-600/20 hover:from-emerald-700 hover:to-teal-800 md:col-span-2 transition active:scale-[0.98]">
-            Registrar Pago y Emitir Recibo Oficial
-          </button>
-        </form>
-      </section>
+      <QuickPaymentForm
+        clusterId={context.clusterId}
+        adminId={context.userId}
+        units={clusterUnits}
+      />
 
       {/* =========================================================================
           HISTORIAL DE AUDITORÍA

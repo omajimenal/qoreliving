@@ -13,7 +13,7 @@ export type ManualPaymentInput = {
   clusterId: string;
   concept: string;
   amount: string;
-  paymentMethod: 'TRANSFERENCIA' | 'EFECTIVO' | 'TARJETA' | 'OTRO';
+  paymentMethod: 'TRANSFERENCIA' | 'EFECTIVO' | 'TARJETA' | 'DEPOSITO' | 'AJUSTE' | 'OTRO';
   referenceFolio?: string;
   reason: string;
   adminId: string;
@@ -24,9 +24,26 @@ export async function recordManualPayment(input: ManualPaymentInput): Promise<Ac
   const concept = input.concept.trim();
   const reason = input.reason.trim();
   const amount = input.amount.trim();
+  const paymentMethod = input.paymentMethod;
+  const rawReference = input.referenceFolio?.trim() || '';
+
   if (!concept || !reason || reason.length < 5 || !/^\d{1,10}(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
     return { ok: false, message: 'Concepto, monto positivo y justificación obligatoria son requeridos.' };
   }
+
+  // Validación bancaria / electrónica vs. efectivo o ajuste
+  const isElectronicOrBank = ['TRANSFERENCIA', 'DEPOSITO', 'TARJETA'].includes(paymentMethod);
+  if (isElectronicOrBank && !rawReference) {
+    const fieldDesc =
+      paymentMethod === 'TRANSFERENCIA'
+        ? 'la clave de rastreo / referencia SPEI'
+        : paymentMethod === 'DEPOSITO'
+        ? 'el folio del comprobante / movimiento de depósito'
+        : 'el código de autorización de la terminal';
+    return { ok: false, message: `Para pagos con ${paymentMethod}, es obligatorio ingresar ${fieldDesc}.` };
+  }
+
+  const cleanReferenceFolio = isElectronicOrBank ? rawReference : (paymentMethod === 'OTRO' ? rawReference || null : null);
   try {
     const context = await requireFinanceAdminContext(
       process.env.NODE_ENV === 'development' && process.env.FALLBACK_DEV_AUTH === 'true'
@@ -72,7 +89,7 @@ export async function recordManualPayment(input: ManualPaymentInput): Promise<Ac
         adminId: context.userId,
         amount,
         paymentMethod: input.paymentMethod,
-        referenceFolio: input.referenceFolio?.trim() || null,
+        referenceFolio: cleanReferenceFolio,
         reason,
         conceptOverride: concept,
       });

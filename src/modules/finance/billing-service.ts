@@ -225,7 +225,7 @@ export type RecordPaymentTransactionOptions = {
   clusterId: string;
   adminId: string;
   amount: string;
-  paymentMethod: 'TRANSFERENCIA' | 'EFECTIVO' | 'TARJETA' | 'OTRO';
+  paymentMethod: 'TRANSFERENCIA' | 'EFECTIVO' | 'TARJETA' | 'DEPOSITO' | 'AJUSTE' | 'OTRO' | string;
   referenceFolio?: string | null;
   reason: string;
   conceptOverride?: string;
@@ -382,7 +382,11 @@ export async function processPaymentInDb(
     previousStatus,
     newStatus: 'PAID',
     amount: options.amount,
-    paymentMethod: options.paymentMethod,
+    paymentMethod: (['TRANSFERENCIA', 'EFECTIVO', 'TARJETA', 'OTRO'].includes(options.paymentMethod)
+      ? options.paymentMethod
+      : options.paymentMethod === 'DEPOSITO'
+      ? 'TRANSFERENCIA'
+      : 'OTRO') as 'TRANSFERENCIA' | 'EFECTIVO' | 'TARJETA' | 'OTRO',
     referenceFolio: options.referenceFolio?.trim() || null,
     reason: options.reason,
     receiptFolio,

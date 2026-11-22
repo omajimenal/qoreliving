@@ -30,23 +30,46 @@ export function InvoicePaymentDialog({
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const router = useRouter();
 
-  const [paymentMethod, setPaymentMethod] = useState<'TRANSFERENCIA' | 'EFECTIVO' | 'TARJETA' | 'OTRO'>('TRANSFERENCIA');
+  const [paymentMethod, setPaymentMethod] = useState<
+    'TRANSFERENCIA' | 'EFECTIVO' | 'TARJETA' | 'DEPOSITO' | 'AJUSTE' | 'OTRO'
+  >('TRANSFERENCIA');
   const [referenceFolio, setReferenceFolio] = useState('');
   const [notes, setNotes] = useState('');
 
   const isPaid = invoice.status === 'PAID';
   const receiptFolio = invoice.receiptFolio || `REC-MZ18LT1-2026-${invoice.id.slice(-4).toUpperCase()}`;
 
+  const handleMethodChange = (
+    method: 'TRANSFERENCIA' | 'EFECTIVO' | 'TARJETA' | 'DEPOSITO' | 'AJUSTE' | 'OTRO'
+  ) => {
+    setPaymentMethod(method);
+    if (method === 'EFECTIVO' || method === 'AJUSTE') {
+      setReferenceFolio('');
+    }
+  };
+
   const handlePay = (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
+
+    const isElectronicOrBank = ['TRANSFERENCIA', 'DEPOSITO', 'TARJETA'].includes(paymentMethod);
+    if (isElectronicOrBank && !referenceFolio.trim()) {
+      const fieldDesc =
+        paymentMethod === 'TRANSFERENCIA'
+          ? 'la Clave de rastreo / Referencia SPEI'
+          : paymentMethod === 'DEPOSITO'
+          ? 'el Folio de comprobante / Movimiento de depósito'
+          : 'el Código de autorización de la terminal';
+      setFeedback({ type: 'error', message: `Por favor ingresa ${fieldDesc} para continuar.` });
+      return;
+    }
 
     startTransition(async () => {
       const result = await payInvoiceAction({
         unitId,
         invoiceId: invoice.id,
         paymentMethod,
-        referenceFolio: referenceFolio.trim() || undefined,
+        referenceFolio: isElectronicOrBank ? referenceFolio.trim() : referenceFolio.trim() || undefined,
         notes: notes.trim() || undefined,
       });
 
@@ -277,36 +300,100 @@ export function InvoicePaymentDialog({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Forma o método de pago *</label>
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Forma o método de pago *
+            </label>
             <div className="grid grid-cols-2 gap-2">
-              {(['TRANSFERENCIA', 'EFECTIVO', 'TARJETA', 'OTRO'] as const).map((method) => (
+              {[
+                { id: 'TRANSFERENCIA', label: 'Transferencia SPEI' },
+                { id: 'EFECTIVO', label: 'Efectivo en administración' },
+                { id: 'DEPOSITO', label: 'Depósito / Practicaja' },
+                { id: 'TARJETA', label: 'Tarjeta / Terminal' },
+                { id: 'AJUSTE', label: 'Ajuste / Condonación' },
+                { id: 'OTRO', label: 'Otro medio' },
+              ].map(({ id, label }) => (
                 <button
-                  key={method}
+                  key={id}
                   type="button"
-                  onClick={() => setPaymentMethod(method)}
-                  className={`min-h-[44px] rounded-2xl border px-3 text-xs font-semibold transition cursor-pointer text-center ${
-                    paymentMethod === method
+                  onClick={() => handleMethodChange(id as any)}
+                  className={`min-h-[42px] rounded-2xl border px-2.5 py-1 text-xs font-semibold transition cursor-pointer text-center truncate ${
+                    paymentMethod === id
                       ? 'border-blue-600 dark:border-blue-500 bg-blue-50/70 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 shadow-xs'
                       : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-750'
                   }`}
                 >
-                  {method}
+                  {label}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Folio o referencia bancaria <span className="font-normal text-slate-400 dark:text-slate-500">(opcional)</span>
-            </label>
-            <input
-              type="text"
-              value={referenceFolio}
-              onChange={(e) => setReferenceFolio(e.target.value)}
-              placeholder="Ej. SPEI-9847192 o Número de autorización"
-              className="flex min-h-[44px] w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-sm text-slate-900 dark:text-white shadow-xs outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/30"
-            />
+          {/* Campo dinámico según método de pago */}
+          <div>
+            {paymentMethod === 'EFECTIVO' ? (
+              <div className="rounded-xl border border-emerald-200/70 dark:border-emerald-500/20 bg-emerald-50/80 dark:bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-800 dark:text-emerald-300">
+                <span className="font-semibold">Pago en efectivo:</span> se registrará ingreso directo en caja sin requerir folio bancario.
+              </div>
+            ) : paymentMethod === 'AJUSTE' ? (
+              <div className="rounded-xl border border-amber-200/70 dark:border-amber-500/20 bg-amber-50/80 dark:bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-300">
+                <span className="font-semibold">Ajuste / Condonación:</span> la justificación en "Nota" respaldará este movimiento para auditoría contable.
+              </div>
+            ) : paymentMethod === 'TRANSFERENCIA' ? (
+              <div className="space-y-1.5 animate-in fade-in duration-200">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Clave de rastreo / Referencia SPEI *
+                </label>
+                <input
+                  required
+                  type="text"
+                  value={referenceFolio}
+                  onChange={(e) => setReferenceFolio(e.target.value)}
+                  placeholder="Ej. SPEI 8392193 o clave de rastreo"
+                  className="flex min-h-[44px] w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-sm text-slate-900 dark:text-white shadow-xs outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/30 font-mono"
+                />
+              </div>
+            ) : paymentMethod === 'DEPOSITO' ? (
+              <div className="space-y-1.5 animate-in fade-in duration-200">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Folio de comprobante / Movimiento *
+                </label>
+                <input
+                  required
+                  type="text"
+                  value={referenceFolio}
+                  onChange={(e) => setReferenceFolio(e.target.value)}
+                  placeholder="Ej. Folio de ticket bancario 048291"
+                  className="flex min-h-[44px] w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-sm text-slate-900 dark:text-white shadow-xs outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/30 font-mono"
+                />
+              </div>
+            ) : paymentMethod === 'TARJETA' ? (
+              <div className="space-y-1.5 animate-in fade-in duration-200">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Código de autorización *
+                </label>
+                <input
+                  required
+                  type="text"
+                  value={referenceFolio}
+                  onChange={(e) => setReferenceFolio(e.target.value)}
+                  placeholder="Ej. Aut. 948210 (últimos 4 dígitos)"
+                  className="flex min-h-[44px] w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-sm text-slate-900 dark:text-white shadow-xs outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/30 font-mono"
+                />
+              </div>
+            ) : (
+              <div className="space-y-1.5 animate-in fade-in duration-200">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Referencia / Folio bancario <span className="font-normal text-slate-400 dark:text-slate-500">(opcional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={referenceFolio}
+                  onChange={(e) => setReferenceFolio(e.target.value)}
+                  placeholder="Ej. Referencia o folio de pago"
+                  className="flex min-h-[44px] w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-sm text-slate-900 dark:text-white shadow-xs outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/30 font-mono"
+                />
+              </div>
+            )}
           </div>
 
           <div className="space-y-1.5">
