@@ -116,8 +116,8 @@ export function UserStatusActionDialog({
               size={triggerSize}
               className={`min-h-[38px] gap-1.5 rounded-xl text-xs font-semibold transition-colors ${
                 isDeactivating
-                  ? 'border-slate-200 text-slate-600 hover:border-rose-300 hover:bg-rose-50/70 hover:text-rose-700'
-                  : 'border-emerald-200 bg-emerald-50/60 text-emerald-800 hover:bg-emerald-100 hover:text-emerald-900'
+                  ? 'border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-rose-300 dark:hover:border-rose-500/30 hover:bg-rose-50/70 dark:hover:bg-rose-950/40 hover:text-rose-700 dark:hover:text-rose-300'
+                  : 'border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 hover:text-emerald-900 dark:hover:text-emerald-200'
               } ${triggerClassName}`}
             >
               {isDeactivating ? (
@@ -134,23 +134,23 @@ export function UserStatusActionDialog({
             </Button>
           </DialogTrigger>
 
-          <DialogContent className="z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl sm:max-w-md p-6">
-            <DialogHeader className="border-b border-slate-100 pb-4 text-left">
+          <DialogContent className="z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 shadow-2xl rounded-2xl sm:max-w-md p-6 text-slate-900 dark:text-slate-100">
+            <DialogHeader className="border-b border-slate-100 dark:border-white/10 pb-4 text-left">
               <div className="flex items-center gap-3">
                 <span
                   className={`flex h-11 w-11 items-center justify-center rounded-2xl shrink-0 border ${
                     isDeactivating
-                      ? 'bg-rose-50 text-rose-600 border-rose-200/60'
-                      : 'bg-emerald-50 text-emerald-600 border-emerald-200/60'
+                      ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border-rose-200/60 dark:border-rose-500/30'
+                      : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-200/60 dark:border-emerald-500/30'
                   }`}
                 >
                   {isDeactivating ? <ShieldAlert size={22} /> : <UserCheck size={22} />}
                 </span>
                 <div>
-                  <DialogTitle className="text-lg font-bold text-slate-900">
+                  <DialogTitle className="text-lg font-bold text-slate-900 dark:text-white">
                     {isDeactivating ? 'Desactivar Cuenta de Usuario' : 'Reactivar Cuenta de Usuario'}
                   </DialogTitle>
-                  <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  <DialogDescription className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     {isDeactivating
                       ? 'Baja controlada con integridad referencial (soft-delete).'
                       : 'Restablecimiento de acceso operativo al sistema.'}
@@ -161,36 +161,36 @@ export function UserStatusActionDialog({
 
             <div className="space-y-4 py-3">
               {error && (
-                <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-800 flex items-start gap-2">
-                  <ShieldAlert size={16} className="text-rose-600 shrink-0 mt-0.5" />
+                <div className="rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-950/40 p-3.5 text-xs text-rose-800 dark:text-rose-200 flex items-start gap-2">
+                  <ShieldAlert size={16} className="text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                   <span>{error}</span>
                 </div>
               )}
 
               {successMessage && (
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-800 flex items-center gap-2">
-                  <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+                <div className="rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 p-3.5 text-xs text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
+                  <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span>{successMessage}</span>
                 </div>
               )}
 
               {/* FICHA DEL USUARIO */}
-              <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5 space-y-2">
+              <div className="rounded-2xl border border-slate-100 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/60 p-3.5 space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-500 font-medium">Usuario / Habitante:</span>
-                  <span className="font-bold text-slate-900">{targetUserName}</span>
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">Usuario / Habitante:</span>
+                  <span className="font-bold text-slate-900 dark:text-white">{targetUserName}</span>
                 </div>
                 {targetUserEmail && (
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-500 font-medium">Correo:</span>
-                    <span className="font-semibold text-slate-700 truncate max-w-[220px]">
+                    <span className="text-slate-500 dark:text-slate-400 font-medium">Correo:</span>
+                    <span className="font-semibold text-slate-700 dark:text-slate-300 truncate max-w-[220px]">
                       {targetUserEmail}
                     </span>
                   </div>
                 )}
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-500 font-medium">Rol subordinado:</span>
-                  <Badge variant="outline" className="text-[11px] font-semibold bg-white border-slate-200 text-slate-700">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">Rol subordinado:</span>
+                  <Badge variant="outline" className="text-[11px] font-semibold bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300">
                     {targetUserRole}
                   </Badge>
                 </div>

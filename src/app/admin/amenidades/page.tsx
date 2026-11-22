@@ -267,14 +267,14 @@ export default async function AdminAmenitiesPage() {
       </div>
 
       {/* =========================================================================
-          NAVEGACIÓN LIMPIA DE PESTAÑAS (Liquid Glass Subtle)
+          NAVEGACIÓN LIMPIA DE PESTAÑAS (Segmented Control)
          ========================================================================= */}
       <Tabs defaultValue="calendario" className="space-y-6">
-        <div className="liquid-glass-subtle p-1.5 rounded-2xl border border-white/60 dark:border-white/10 inline-flex w-full sm:w-auto">
-          <TabsList className="bg-transparent gap-2 p-0 h-auto">
+        <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-full bg-slate-200/70 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 backdrop-blur-xl w-full sm:w-auto">
+          <TabsList className="bg-transparent gap-1.5 p-0 h-auto w-full sm:w-auto flex flex-wrap">
             <TabsTrigger
               value="calendario"
-              className="liquid-pill min-h-[42px] px-4 text-xs font-extrabold data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-xs text-slate-600 dark:text-slate-400 transition-all"
+              className="min-h-[38px] rounded-full px-4 text-xs font-semibold data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-blue-600/20 text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 transition-all"
             >
               <Calendar size={15} className="mr-1.5" />
               <span>Calendario de Reservas</span>
@@ -282,7 +282,7 @@ export default async function AdminAmenitiesPage() {
 
             <TabsTrigger
               value="historial"
-              className="liquid-pill min-h-[42px] px-4 text-xs font-extrabold data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-xs text-slate-600 dark:text-slate-400 transition-all"
+              className="min-h-[38px] rounded-full px-4 text-xs font-semibold data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-blue-600/20 text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 transition-all"
             >
               <History size={15} className="mr-1.5" />
               <span>Historial y Solicitudes</span>
@@ -295,7 +295,7 @@ export default async function AdminAmenitiesPage() {
 
             <TabsTrigger
               value="configuracion"
-              className="liquid-pill min-h-[42px] px-4 text-xs font-extrabold data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-xs text-slate-600 dark:text-slate-400 transition-all"
+              className="min-h-[38px] rounded-full px-4 text-xs font-semibold data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-blue-600/20 text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 transition-all"
             >
               <Settings2 size={15} className="mr-1.5" />
               <span>Reglas y Aforos</span>

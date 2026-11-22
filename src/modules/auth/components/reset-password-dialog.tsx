@@ -119,27 +119,27 @@ export function ResetPasswordDialog({
           type="button"
           variant={triggerVariant}
           size={triggerSize}
-          className={`min-h-[40px] gap-2 rounded-xl border-slate-200 text-xs font-semibold text-slate-700 hover:border-amber-400 hover:bg-amber-50/60 hover:text-amber-900 transition-colors ${triggerClassName}`}
+          className={`min-h-[40px] gap-2 rounded-xl border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:border-amber-400 dark:hover:border-amber-500/40 hover:bg-amber-50/60 dark:hover:bg-amber-950/40 hover:text-amber-900 dark:hover:text-amber-200 transition-colors ${triggerClassName}`}
         >
           <KeyRound size={14} className="text-amber-600 shrink-0" />
           <span>{triggerLabel}</span>
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl sm:max-w-md p-6">
+      <DialogContent className="z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 shadow-2xl rounded-2xl sm:max-w-md p-6 text-slate-900 dark:text-slate-100">
         {!tempPassword ? (
           /* PASO 1: CONFIRMACIÓN PREVIA */
           <>
-            <DialogHeader className="border-b border-slate-100 pb-4 text-left">
+            <DialogHeader className="border-b border-slate-100 dark:border-white/10 pb-4 text-left">
               <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 border border-amber-200/60 shrink-0">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-500/30 shrink-0">
                   <KeyRound size={22} />
                 </span>
                 <div>
-                  <DialogTitle className="text-lg font-bold text-slate-900">
+                  <DialogTitle className="text-lg font-bold text-slate-900 dark:text-white">
                     Restablecer Contraseña
                   </DialogTitle>
-                  <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  <DialogDescription className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     Generación de clave provisional y desbloqueo subordinado.
                   </DialogDescription>
                 </div>
@@ -148,50 +148,50 @@ export function ResetPasswordDialog({
 
             <div className="space-y-4 py-3">
               {error && (
-                <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-800 flex items-start gap-2">
-                  <ShieldAlert size={16} className="text-rose-600 shrink-0 mt-0.5" />
+                <div className="rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-950/40 p-3.5 text-xs text-rose-800 dark:text-rose-200 flex items-start gap-2">
+                  <ShieldAlert size={16} className="text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                   <span>{error}</span>
                 </div>
               )}
 
               {/* FICHA DEL USUARIO */}
-              <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5 space-y-2">
+              <div className="rounded-2xl border border-slate-100 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/60 p-3.5 space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-500 font-medium">Usuario / Habitante:</span>
-                  <span className="font-bold text-slate-900">{targetUserName}</span>
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">Usuario / Habitante:</span>
+                  <span className="font-bold text-slate-900 dark:text-white">{targetUserName}</span>
                 </div>
                 {targetUserEmail && (
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-500 font-medium">Correo:</span>
-                    <span className="font-semibold text-slate-700 truncate max-w-[220px]">
+                    <span className="text-slate-500 dark:text-slate-400 font-medium">Correo:</span>
+                    <span className="font-semibold text-slate-700 dark:text-slate-300 truncate max-w-[220px]">
                       {targetUserEmail}
                     </span>
                   </div>
                 )}
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-500 font-medium">Rol subordinado:</span>
-                  <Badge variant="outline" className="text-[11px] font-semibold bg-white border-slate-200 text-slate-700">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">Rol subordinado:</span>
+                  <Badge variant="outline" className="text-[11px] font-semibold bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300">
                     {targetUserRole}
                   </Badge>
                 </div>
               </div>
 
               {/* AVISO INFORMATIVO */}
-              <div className="rounded-2xl border border-amber-200/80 bg-amber-50/70 p-3.5 text-xs text-amber-900 space-y-1">
-                <p className="font-bold text-amber-800">¿Qué ocurrirá al continuar?</p>
-                <p className="text-amber-800/90 leading-relaxed text-[11px]">
+              <div className="rounded-2xl border border-amber-200/80 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-950/30 p-3.5 text-xs text-amber-900 dark:text-amber-200 space-y-1">
+                <p className="font-bold text-amber-800 dark:text-amber-300">¿Qué ocurrirá al continuar?</p>
+                <p className="text-amber-800/90 dark:text-amber-300/90 leading-relaxed text-[11px]">
                   Se generará una contraseña provisional de 4 dígitos (formato <code>Qore-XXXX</code>). Al ingresar por primera vez con esta clave, el sistema le exigirá al usuario definir su contraseña personal obligatoriamente.
                 </p>
               </div>
             </div>
 
-            <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-slate-100">
+            <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-slate-100 dark:border-white/10">
               <Button
                 type="button"
                 variant="ghost"
                 onClick={() => setIsOpen(false)}
                 disabled={isPending}
-                className="min-h-[44px] rounded-xl text-slate-500 hover:text-slate-900"
+                className="min-h-[44px] rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               >
                 Cancelar
               </Button>
@@ -218,16 +218,16 @@ export function ResetPasswordDialog({
         ) : (
           /* PASO 2: CONTRASEÑA TEMPORAL GENERADA */
           <>
-            <DialogHeader className="border-b border-slate-100 pb-4 text-left">
+            <DialogHeader className="border-b border-slate-100 dark:border-white/10 pb-4 text-left">
               <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200/60 shrink-0">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-500/30 shrink-0">
                   <ShieldCheck size={22} />
                 </span>
                 <div>
-                  <DialogTitle className="text-lg font-bold text-slate-900">
+                  <DialogTitle className="text-lg font-bold text-slate-900 dark:text-white">
                     Contraseña Restablecida
                   </DialogTitle>
-                  <DialogDescription className="text-xs text-emerald-700 font-semibold mt-0.5">
+                  <DialogDescription className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold mt-0.5">
                     Clave provisional generada con éxito
                   </DialogDescription>
                 </div>
@@ -235,17 +235,17 @@ export function ResetPasswordDialog({
             </DialogHeader>
 
             <div className="space-y-4 py-4 text-center">
-              <p className="text-xs text-slate-600">
+              <p className="text-xs text-slate-600 dark:text-slate-300">
                 Entrega la siguiente contraseña temporal a{' '}
-                <span className="font-bold text-slate-800">{targetUserName}</span>:
+                <span className="font-bold text-slate-800 dark:text-white">{targetUserName}</span>:
               </p>
 
               {/* CAJA DE CONTRASEÑA DESTACADA */}
-              <div className="rounded-2xl border-2 border-emerald-300 bg-emerald-50/70 p-4 shadow-inner">
-                <span className="block text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-1">
+              <div className="rounded-2xl border-2 border-emerald-300 dark:border-emerald-500/40 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 shadow-inner">
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 mb-1">
                   Contraseña Temporal
                 </span>
-                <span className="font-mono text-3xl font-extrabold tracking-widest text-emerald-950 select-all">
+                <span className="font-mono text-3xl font-extrabold tracking-widest text-emerald-950 dark:text-emerald-200 select-all">
                   {tempPassword}
                 </span>
               </div>
@@ -257,7 +257,7 @@ export function ResetPasswordDialog({
                 className={`w-full min-h-[44px] rounded-xl font-bold text-xs gap-2 transition-all ${
                   copied
                     ? 'bg-emerald-700 text-white shadow-md'
-                    : 'bg-slate-900 hover:bg-slate-800 text-white shadow-sm'
+                    : 'bg-slate-900 hover:bg-slate-800 text-white shadow-sm dark:bg-blue-600 dark:hover:bg-blue-700'
                 }`}
               >
                 {copied ? (
@@ -273,18 +273,18 @@ export function ResetPasswordDialog({
                 )}
               </Button>
 
-              <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-left">
-                <p className="text-[11px] text-slate-600 leading-relaxed">
+              <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-white/10 p-3 text-left">
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
                   ✓ La cuenta ahora tiene la bandera de <strong>cambio obligatorio activo</strong>. En cuanto el usuario inicie sesión, será redirigido inmediatamente a la pantalla de definición de su nueva contraseña personal.
                 </p>
               </div>
             </div>
 
-            <DialogFooter className="pt-2 border-t border-slate-100">
+            <DialogFooter className="pt-2 border-t border-slate-100 dark:border-white/10">
               <Button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="w-full min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs"
+                className="w-full min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 font-semibold text-xs"
               >
                 Finalizar y Cerrar
               </Button>

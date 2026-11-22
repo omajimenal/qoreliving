@@ -117,14 +117,14 @@ export function ResidentAnnouncementsHistory({
       </header>
 
       {/* FILTROS TIPO CÁPSULA iOS */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 px-1">
+      <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-full bg-slate-200/70 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 backdrop-blur-xl">
         <button
           type="button"
           onClick={() => setFilter('ALL')}
-          className={`min-h-[38px] rounded-full px-4 text-xs font-bold transition-all liquid-pill ${
+          className={`min-h-[36px] rounded-full px-3.5 text-xs transition-all ${
             filter === 'ALL'
-              ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
-              : 'liquid-glass-subtle text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
+              ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-semibold'
+              : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-medium'
           }`}
         >
           Todos ({items.length})
@@ -134,10 +134,10 @@ export function ResidentAnnouncementsHistory({
           <button
             type="button"
             onClick={() => setFilter('UNREAD')}
-            className={`min-h-[38px] rounded-full px-4 text-xs font-bold transition-all liquid-pill ${
+            className={`min-h-[36px] rounded-full px-3.5 text-xs transition-all ${
               filter === 'UNREAD'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'liquid-glass-subtle text-blue-700 dark:text-blue-400 hover:bg-white dark:hover:bg-slate-800'
+                ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-semibold'
+                : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-medium'
             }`}
           >
             No leídos ({unreadCount})
@@ -147,10 +147,10 @@ export function ResidentAnnouncementsHistory({
         <button
           type="button"
           onClick={() => setFilter('URGENT')}
-          className={`min-h-[38px] rounded-full px-4 text-xs font-bold transition-all liquid-pill ${
+          className={`min-h-[36px] rounded-full px-3.5 text-xs transition-all ${
             filter === 'URGENT'
-              ? 'bg-rose-600 text-white shadow-sm'
-              : 'liquid-glass-subtle text-rose-700 dark:text-rose-400 hover:bg-white dark:hover:bg-slate-800'
+              ? 'bg-rose-600 text-white shadow-md shadow-rose-600/20 font-semibold'
+              : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-medium'
           }`}
         >
           Urgentes
@@ -161,10 +161,10 @@ export function ResidentAnnouncementsHistory({
             key={cat}
             type="button"
             onClick={() => setFilter(cat)}
-            className={`min-h-[38px] rounded-full px-4 text-xs font-bold transition-all liquid-pill ${
+            className={`min-h-[36px] rounded-full px-3.5 text-xs transition-all ${
               filter === cat
-                ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
-                : 'liquid-glass-subtle text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
+                ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-semibold'
+                : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-medium'
             }`}
           >
             {cat}
