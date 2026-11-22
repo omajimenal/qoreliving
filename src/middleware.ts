@@ -98,9 +98,14 @@ export async function middleware(req: NextRequest) {
 
     // Rolling session: renovar la vigencia del JWT y de la cookie a 30 días en cada petición activa
     if (typeof payload.sub === 'string') {
+      const activeClusterId =
+        req.cookies.get('qore_active_cluster_id')?.value ||
+        req.cookies.get('qoreliving_active_cluster_id')?.value ||
+        (typeof payload.cluster_id === 'string' ? payload.cluster_id : undefined);
+
       const refreshedToken = await new SignJWT({
         tenant_id: payload.tenant_id,
-        cluster_id: payload.cluster_id,
+        cluster_id: activeClusterId || payload.cluster_id,
         unit_id: payload.unit_id,
         role: payload.role,
         email: payload.email,
@@ -117,11 +122,6 @@ export async function middleware(req: NextRequest) {
       const cookieOpts = getRollingCookieOptions();
       response.cookies.set('qoreliving_session', refreshedToken, cookieOpts);
       response.cookies.set('qore_session', refreshedToken, cookieOpts);
-
-      const activeClusterId =
-        req.cookies.get('qore_active_cluster_id')?.value ||
-        req.cookies.get('qoreliving_active_cluster_id')?.value ||
-        (typeof payload.cluster_id === 'string' ? payload.cluster_id : undefined);
 
       if (activeClusterId) {
         response.cookies.set('qore_active_cluster_id', activeClusterId, cookieOpts);

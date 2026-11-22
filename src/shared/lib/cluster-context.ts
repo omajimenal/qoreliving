@@ -253,7 +253,11 @@ export async function getUserAssignedClusters(
   }
 
   // Fallback defensivo para que la sesión de usuario nunca quede huérfana de clúster.
-  // IMPORTANTE: Para roles no-superusuario/no-tenant-admin, SIEMPRE retornar exactamente UN clúster.
+  // Para administradores (LOCAL_ADMIN o TENANT_ADMIN), retornar el catálogo de clústeres asignados
+  if (fallbackRole === 'LOCAL_ADMIN' || fallbackRole === 'TENANT_ADMIN' || isDevFallbackAllowed()) {
+    return fallbackAdminContext.assignedClusters;
+  }
+
   const defaultFallbackId = fallbackClusterId || '10000000-0000-4000-8000-000000000003';
   return [
     {
@@ -278,46 +282,54 @@ export async function switchActiveCluster(clusterId: string): Promise<{ ok: true
       const userId = typeof payload.sub === 'string' ? payload.sub : undefined;
 
       if (userId) {
-        // Consultar clúster destino y desarrollo
-        const [targetCluster] = await db
-          .select({
-            cluster: clusters,
-            development: developments,
-          })
-          .from(clusters)
-          .leftJoin(developments, eq(developments.id, clusters.developmentId))
-          .where(eq(clusters.id, clusterId))
-          .limit(1);
-
-        // Consultar assignment para unit_id si existe
-        const [assignment] = await db
-          .select()
-          .from(userAssignments)
-          .where(and(eq(userAssignments.userId, userId), eq(userAssignments.clusterId, clusterId)))
-          .limit(1);
-
-        // PRINCIPIO DE SEGURIDAD 1: INMUTABILIDAD DEL ROL EN SESIÓN
-        // El rol de un usuario proviene de su verificación inicial en DB/JWT y es rigurosamente INMUTABLE.
-        // Conmutar el clúster activo JAMÁS debe degradar ni alterar el rol del usuario.
-        const role = payload.role as SessionRole;
-
-        const tenantId =
-          role === 'SUPERUSER'
-            ? (targetCluster?.development?.tenantId || (payload.tenant_id as string))
-            : (payload.tenant_id as string);
-
+        let tenantId = (payload.tenant_id as string) || fallbackAdminContext.tenantId;
+        let unitId = payload.unit_id as string | undefined;
         let parsedFlags = fallbackFlags;
-        if (targetCluster?.cluster?.featureFlags) {
-          const flagsCheck = featureFlagsSchema.safeParse(targetCluster.cluster.featureFlags);
-          if (flagsCheck.success) {
-            parsedFlags = flagsCheck.data;
+
+        try {
+          // Consultar clúster destino y desarrollo
+          const [targetCluster] = await db
+            .select({
+              cluster: clusters,
+              development: developments,
+            })
+            .from(clusters)
+            .leftJoin(developments, eq(developments.id, clusters.developmentId))
+            .where(eq(clusters.id, clusterId))
+            .limit(1);
+
+          if (targetCluster) {
+            if (payload.role === 'SUPERUSER' && targetCluster.development?.tenantId) {
+              tenantId = targetCluster.development.tenantId;
+            }
+            if (targetCluster.cluster?.featureFlags) {
+              const flagsCheck = featureFlagsSchema.safeParse(targetCluster.cluster.featureFlags);
+              if (flagsCheck.success) {
+                parsedFlags = flagsCheck.data;
+              }
+            }
           }
+
+          // Consultar assignment para unit_id si existe
+          const [assignment] = await db
+            .select()
+            .from(userAssignments)
+            .where(and(eq(userAssignments.userId, userId), eq(userAssignments.clusterId, clusterId)))
+            .limit(1);
+
+          if (assignment?.unitId) {
+            unitId = assignment.unitId;
+          }
+        } catch (dbErr) {
+          console.warn('Advertencia DB al consultar targetCluster en switchActiveCluster (usando fallback):', dbErr);
         }
+
+        const role = payload.role as SessionRole;
 
         const newToken = await new SignJWT({
           tenant_id: tenantId,
           cluster_id: clusterId,
-          unit_id: assignment?.unitId ?? (payload.unit_id as string | undefined),
+          unit_id: unitId,
           role, // ROL ESTRICTAMENTE INMUTABLE
           email: payload.email,
           display_name: payload.display_name,
@@ -362,7 +374,7 @@ export async function getCurrentClusterContext(
     cookieStore.get(LEGACY_ACTIVE_CLUSTER_COOKIE)?.value;
 
   if (!sessionToken) {
-    if (route === 'admin' && isDevFallbackAllowed()) {
+    if ((route === 'admin' || route === 'protected') && isDevFallbackAllowed()) {
       const selectedId = activeClusterId || fallbackAdminContext.clusterId;
       const selectedCluster =
         fallbackAdminContext.assignedClusters.find((c) => c.id === selectedId) ||
@@ -405,35 +417,41 @@ export async function getCurrentClusterContext(
   }
 
   // PERMISOS DEL SELECTOR DE CLÚSTERES:
-  // - TENANT_ADMIN: Puede conmutar entre los clústeres de su organización/desarrollos.
-  // - LOCAL_ADMIN, SECURITY_GUARD, CLUBHOUSE_STAFF, RESIDENT_OWNER: Contexto FIJO y RESTRINGIDO a su asignación oficial.
-  //   Cualquier cookie con ID foráneo es estrictamente ignorada para evitar usurpación o inconsistencias.
-  const canSwitchContext = context.role === 'TENANT_ADMIN';
+  // - TENANT_ADMIN y LOCAL_ADMIN: Pueden conmutar activamente entre sus clústeres asignados o autorizados.
+  // - SECURITY_GUARD, CLUBHOUSE_STAFF, RESIDENT_OWNER: Contexto FIJO y RESTRINGIDO a su asignación oficial.
+  const canSwitchContext =
+    context.role === 'TENANT_ADMIN' ||
+    context.role === 'LOCAL_ADMIN';
 
   let selectedCluster: AssignedCluster | undefined;
 
-  if (canSwitchContext) {
-    // Buscar en la lista autorizada de clústeres asignados a la organización
+  if (canSwitchContext && activeClusterId) {
+    // Buscar en la lista autorizada de clústeres asignados
     selectedCluster = context.assignedClusters.find((cluster) => cluster.id === activeClusterId);
   }
 
-  // Si no se encontró un clúster válido (o el rol no tiene conmutación permitida),
-  // fijar al primer clúster asignado legítimo
+  // Si no se encontró por activeClusterId de cookie, buscar por el clusterId del token si coincide
+  if (!selectedCluster && context.clusterId) {
+    selectedCluster = context.assignedClusters.find((cluster) => cluster.id === context.clusterId);
+  }
+
+  // Si no se encontró un clúster válido, fijar al primer clúster asignado legítimo
   if (!selectedCluster && context.assignedClusters.length > 0) {
     selectedCluster = context.assignedClusters[0];
-    if (canSwitchContext) {
-      try {
-        const cookieOptions = getSessionCookieOptions();
-        cookieStore.set(ACTIVE_CLUSTER_COOKIE, selectedCluster.id, cookieOptions);
-        cookieStore.set(LEGACY_ACTIVE_CLUSTER_COOKIE, selectedCluster.id, cookieOptions);
-      } catch {
-        // Ignorar si se invoca durante la fase de renderizado estricto del server component
-      }
+  }
+
+  if (canSwitchContext && selectedCluster) {
+    try {
+      const cookieOptions = getSessionCookieOptions();
+      cookieStore.set(ACTIVE_CLUSTER_COOKIE, selectedCluster.id, cookieOptions);
+      cookieStore.set(LEGACY_ACTIVE_CLUSTER_COOKIE, selectedCluster.id, cookieOptions);
+    } catch {
+      // Ignorar si se invoca durante la fase de renderizado estricto del server component
     }
   }
 
   const targetClusterId = selectedCluster?.id || context.clusterId;
-  const targetClusterName = selectedCluster?.name;
+  const targetClusterName = selectedCluster?.name || context.clusterName;
 
   // PRINCIPIO DE SEGURIDAD 1: INMUTABILIDAD DEL ROL
   // role es ESTRICTAMENTE context.role (conserva siempre SUPERUSER, TENANT_ADMIN o LOCAL_ADMIN)

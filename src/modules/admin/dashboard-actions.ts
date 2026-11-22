@@ -108,7 +108,8 @@ export async function getLocalAdminDashboardData(
   const currentYear = now.getFullYear();
   const currentPeriod = `${MONTH_NAMES_ES[currentMonthIdx]} ${currentYear}`;
 
-  let clusterName = 'Privada Residencial';
+  const matchedCluster = context.assignedClusters.find((c) => c.id === clusterId);
+  let clusterName = matchedCluster?.name || context.clusterName || 'Privada Residencial';
   let maintenanceFee = 850;
 
   try {

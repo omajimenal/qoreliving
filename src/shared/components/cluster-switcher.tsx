@@ -1,7 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { Building2, ChevronDown, Check, Loader2 } from 'lucide-react';
 import { switchActiveClusterAction } from '@/shared/lib/cluster-actions';
 import type { AssignedCluster, SessionRole } from '@/shared/lib/cluster-context';
@@ -24,8 +23,8 @@ export function ClusterSwitcher({
   clusters: AssignedCluster[];
   role?: SessionRole;
 }) {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [switchingId, setSwitchingId] = useState<string | null>(null);
 
   const currentCluster =
     clusters.find((c) => c.id === activeClusterId) || clusters[0];
@@ -71,19 +70,29 @@ export function ClusterSwitcher({
   }
 
   // PRINCIPIO DE SEGURIDAD 3: Ruteo al Cambiar Cluster
-  // NO hacer redirect('/admin') fijo. Actualizar cookie y refrescar la ruta actual con router.refresh().
+  // Actualizar cookie / JWT y recargar la página para revalidar inmediatamente
+  // todos los Server Components, el badge del sidebar y las KPI cards sin estado obsoleto
   const handleSelectCluster = (targetClusterId: string) => {
-    if (targetClusterId === activeClusterId) return;
+    if (targetClusterId === activeClusterId || isPending) return;
 
+    setSwitchingId(targetClusterId);
     startTransition(async () => {
       try {
-        await switchActiveClusterAction(targetClusterId);
-        router.refresh();
+        const result = await switchActiveClusterAction(targetClusterId);
+        if (result?.ok) {
+          // Recarga completa para garantizar hidratación fresca y datos del nuevo clúster
+          window.location.reload();
+        } else {
+          setSwitchingId(null);
+        }
       } catch (err) {
         console.error('Error al alternar de clúster:', err);
+        setSwitchingId(null);
       }
     });
   };
+
+  const switchingCluster = clusters.find((c) => c.id === switchingId);
 
   return (
     <DropdownMenu>
@@ -93,7 +102,7 @@ export function ClusterSwitcher({
           disabled={isPending}
           className={cn(
             'group flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-900/75 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-100 shadow-[0_4px_16px_rgba(15,23,42,0.04)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.3)] backdrop-blur-xl transition-all',
-            'hover:bg-white dark:hover:bg-slate-800/80 hover:border-slate-300 dark:hover:border-white/20 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500/20 active:scale-95 disabled:opacity-60 cursor-pointer'
+            'hover:bg-white dark:hover:bg-slate-800/80 hover:border-slate-300 dark:hover:border-white/20 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500/20 active:scale-95 disabled:opacity-75 cursor-pointer'
           )}
           aria-label="Conmutar clúster o privada activa"
         >
@@ -107,10 +116,12 @@ export function ClusterSwitcher({
             </span>
             <div className="flex flex-col text-left min-w-0 pr-1">
               <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 leading-none">
-                Privada activa
+                {isPending ? 'Cambiando...' : 'Privada activa'}
               </span>
               <span className="truncate max-w-[110px] sm:max-w-[160px] md:max-w-[210px] text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight mt-0.5">
-                {currentCluster?.name || 'Seleccionar clúster'}
+                {isPending && switchingCluster
+                  ? switchingCluster.name
+                  : (currentCluster?.name || 'Seleccionar clúster')}
               </span>
             </div>
           </div>
@@ -134,9 +145,11 @@ export function ClusterSwitcher({
         <div className="max-h-64 overflow-y-auto space-y-0.5">
           {clusters.map((cluster) => {
             const isActive = cluster.id === activeClusterId;
+            const isSwitchingThis = switchingId === cluster.id;
             return (
               <DropdownMenuItem
                 key={cluster.id}
+                disabled={isPending}
                 onClick={() => handleSelectCluster(cluster.id)}
                 className={cn(
                   'flex items-center justify-between min-h-[44px] rounded-xl px-2.5 py-2 cursor-pointer transition-colors',
@@ -153,9 +166,11 @@ export function ClusterSwitcher({
                     {cluster.developmentName}
                   </span>
                 </div>
-                {isActive && (
+                {isSwitchingThis ? (
+                  <Loader2 size={14} className="animate-spin text-blue-600 dark:text-blue-400 shrink-0" />
+                ) : isActive ? (
                   <Check size={14} className="text-blue-600 dark:text-blue-400 shrink-0" />
-                )}
+                ) : null}
               </DropdownMenuItem>
             );
           })}
