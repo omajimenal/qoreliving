@@ -24,8 +24,12 @@ export async function POST(request: NextRequest) {
 
     const { endpoint, keys, userAgent } = body;
 
+    // Blindaje para cambio de usuario en la misma terminal:
+    // Hacemos upsert por `endpoint`, garantizando que si en el mismo iPhone
+    // se cerró sesión de Admin y se inició sesión de Residente, la suscripción
+    // se reasigne inmediatamente al nuevo context.userId.
     const existing = await db
-      .select({ id: pushSubscriptions.id })
+      .select({ id: pushSubscriptions.id, prevUserId: pushSubscriptions.userId })
       .from(pushSubscriptions)
       .where(eq(pushSubscriptions.endpoint, endpoint))
       .limit(1);
@@ -41,6 +45,10 @@ export async function POST(request: NextRequest) {
         })
         .where(eq(pushSubscriptions.endpoint, endpoint));
 
+      console.info(
+        `[api/push/subscribe] Suscripción actualizada/reasignada para usuario: ${context.userId} (anterior: ${existing[0].prevUserId})`
+      );
+
       return NextResponse.json({ ok: true, id: existing[0].id, updated: true });
     }
 
@@ -54,6 +62,8 @@ export async function POST(request: NextRequest) {
         userAgent: userAgent || null,
       })
       .returning({ id: pushSubscriptions.id });
+
+    console.info(`[api/push/subscribe] Nueva suscripción registrada para usuario: ${context.userId}`);
 
     return NextResponse.json({ ok: true, id: inserted.id, updated: false });
   } catch (error) {

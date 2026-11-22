@@ -43,7 +43,7 @@ export async function saveSubscriptionAction(data: SaveSubscriptionInput) {
     }
 
     const existing = await db
-      .select({ id: pushSubscriptions.id })
+      .select({ id: pushSubscriptions.id, prevUserId: pushSubscriptions.userId })
       .from(pushSubscriptions)
       .where(eq(pushSubscriptions.endpoint, data.endpoint))
       .limit(1);
@@ -58,6 +58,10 @@ export async function saveSubscriptionAction(data: SaveSubscriptionInput) {
           userAgent: data.userAgent || null,
         })
         .where(eq(pushSubscriptions.endpoint, data.endpoint));
+
+      console.info(
+        `[saveSubscriptionAction] Suscripción reasignada al usuario: ${context.userId} (anterior: ${existing[0].prevUserId})`
+      );
 
       return { success: true, id: existing[0].id, updated: true };
     }
@@ -94,6 +98,7 @@ export interface SendAnnouncementInput {
   title: string;
   message: string;
   actionUrl?: string;
+  tag?: string;
 }
 
 /**
@@ -216,12 +221,28 @@ export async function sendAnnouncementAction(data: SendAnnouncementInput) {
             };
           }
         }
+
+        // Obtener todos los residentes asignados a la vivienda (propietarios y arrendatarios activos)
         const unitUsers = await db
           .select({ userId: userAssignments.userId })
           .from(userAssignments)
-          .where(eq(userAssignments.unitId, data.targetUnitId));
+          .where(
+            and(
+              eq(userAssignments.unitId, data.targetUnitId),
+              inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT'])
+            )
+          );
 
         unitUsers.forEach((u) => recipientUserIds.add(u.userId));
+
+        // Si no se acotó por rol específico, buscar cualquier asignación a la unidad
+        if (unitUsers.length === 0) {
+          const allUnitAssignments = await db
+            .select({ userId: userAssignments.userId })
+            .from(userAssignments)
+            .where(eq(userAssignments.unitId, data.targetUnitId));
+          allUnitAssignments.forEach((u) => recipientUserIds.add(u.userId));
+        }
         break;
       }
 
@@ -369,7 +390,7 @@ export async function sendAnnouncementAction(data: SendAnnouncementInput) {
             message: data.message,
             category: data.category,
             actionUrl: defaultUrl,
-            tag: `announcement-${newAnnouncement.id}`,
+            tag: data.tag || `announcement-${newAnnouncement.id}-${Date.now()}`,
           });
 
           return { subId: sub.id, pushResult };

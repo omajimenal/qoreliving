@@ -53,9 +53,29 @@ export function usePushNotifications() {
 
       navigator.serviceWorker.ready
         .then((registration) => registration.pushManager.getSubscription())
-        .then((subscription) => {
+        .then(async (subscription) => {
           if (subscription) {
             setIsSubscribed(true);
+
+            // Sincronización silenciosa con la sesión activa:
+            // Asegura que si se cambió de cuenta (ej. de Admin a Residente) en la misma terminal,
+            // el endpoint Web Push se reasigne al usuario actual en la base de datos sin fricción.
+            try {
+              const json = subscription.toJSON();
+              if (json.keys?.p256dh && json.keys?.auth) {
+                await fetch('/api/push/subscribe', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    endpoint: subscription.endpoint,
+                    keys: { p256dh: json.keys.p256dh, auth: json.keys.auth },
+                    userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : undefined,
+                  }),
+                });
+              }
+            } catch (syncErr) {
+              console.warn('[usePushNotifications] Auto-sync silent error:', syncErr);
+            }
           }
         })
         .catch((err) => {
@@ -182,5 +202,6 @@ export function usePushNotifications() {
     isIosPwa,
     isIosSafariNotInstalled,
     subscribe,
+    syncCurrentSubscription: subscribe,
   };
 }

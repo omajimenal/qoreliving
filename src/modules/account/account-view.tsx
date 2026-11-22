@@ -115,6 +115,7 @@ export function AccountView({ context }: { context: ClusterContext }) {
     error: pushError,
     isIosSafariNotInstalled,
     subscribe,
+    syncCurrentSubscription,
   } = usePushNotifications();
 
   const [subscribeStatus, setSubscribeStatus] = useState<{ message: string; isError?: boolean } | null>(null);
@@ -123,7 +124,7 @@ export function AccountView({ context }: { context: ClusterContext }) {
     setSubscribeStatus(null);
     const res = await subscribe();
     if (res.success) {
-      setSubscribeStatus({ message: '¡Notificaciones Web Push activadas con éxito en este dispositivo!' });
+      setSubscribeStatus({ message: '¡Notificaciones Web Push vinculadas con éxito a esta cuenta!' });
     } else if (res.error) {
       setSubscribeStatus({ message: res.error, isError: true });
     }
@@ -376,7 +377,30 @@ export function AccountView({ context }: { context: ClusterContext }) {
 
           {/* Barra de acciones */}
           <div className="flex flex-wrap items-center gap-3 pt-2">
-            {!isSubscribed && (
+            {isSubscribed ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 py-1">
+                  <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>Las notificaciones push están vinculadas y operativas en este navegador.</span>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleSubscribe}
+                  disabled={pushLoading}
+                  className="liquid-pill h-9 border-slate-200/80 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-all cursor-pointer inline-flex items-center gap-1.5"
+                  title="Re-sincronizar el token push de este iPhone/navegador a la sesión actual"
+                >
+                  {pushLoading ? (
+                    <Loader2 size={13} className="animate-spin" />
+                  ) : (
+                    <Smartphone size={13} className="text-blue-600 dark:text-blue-400" />
+                  )}
+                  <span>Sincronizar este dispositivo</span>
+                </Button>
+              </div>
+            ) : (
               <Button
                 type="button"
                 onClick={handleSubscribe}
@@ -395,13 +419,6 @@ export function AccountView({ context }: { context: ClusterContext }) {
                   </>
                 )}
               </Button>
-            )}
-
-            {isSubscribed && (
-              <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 py-1">
-                <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span>Las notificaciones push están vinculadas y operativas en este navegador.</span>
-              </div>
             )}
           </div>
         </div>

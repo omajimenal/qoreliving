@@ -22,6 +22,7 @@ self.addEventListener('push', (event: PushEvent) => {
       icon: data.icon || '/icons/icon-192.png',
       badge: data.badge || '/icons/icon-192.png',
       tag: data.tag || `qore-${Date.now()}`,
+      renotify: true,
       silent: false,
       data: {
         url: data.url || data.actionUrl || '/',
@@ -35,6 +36,8 @@ self.addEventListener('push', (event: PushEvent) => {
     options = {
       body: text,
       icon: '/icons/icon-192.png',
+      tag: `qore-${Date.now()}`,
+      renotify: true,
       silent: false,
       data: { url: '/' },
     };

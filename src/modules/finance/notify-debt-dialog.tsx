@@ -69,6 +69,7 @@ export function NotifyDebtSection({ clusterId, units }: NotifyDebtDialogProps) {
         title,
         message,
         actionUrl: '/residente/finanzas',
+        tag: `payment-reminder-${selectedUnit.id}-${Date.now()}`,
       });
 
       if (!res.success) {

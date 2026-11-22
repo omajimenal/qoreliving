@@ -10,7 +10,13 @@ import {
   userAssignments,
 } from '@/shared/db/schema';
 
-const VAPID_SUBJECT = process.env.VAPID_SUBJECT?.trim() || '';
+const rawVapidSubject = process.env.VAPID_SUBJECT?.trim() || '';
+const VAPID_SUBJECT = rawVapidSubject
+  ? rawVapidSubject.startsWith('mailto:') || rawVapidSubject.startsWith('https://')
+    ? rawVapidSubject
+    : `mailto:${rawVapidSubject}`
+  : 'mailto:soporte@qoreliving.xyz';
+
 const VAPID_PUBLIC_KEY =
   process.env.VAPID_PUBLIC_KEY?.trim() ||
   process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() ||
@@ -19,17 +25,17 @@ const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY?.trim() || '';
 
 let vapidInitialized = false;
 
-if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY && VAPID_SUBJECT) {
+if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
   try {
     webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
     vapidInitialized = true;
-    console.info('[web-push] VAPID configurado exitosamente.');
+    console.info(`[web-push] VAPID configurado exitosamente con subject: ${VAPID_SUBJECT}`);
   } catch (error) {
     console.error('[web-push] Error al inicializar VAPID details:', error);
   }
 } else {
   console.warn(
-    '[web-push] Web Push en modo degradado: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY o VAPID_SUBJECT no están configuradas.'
+    '[web-push] Web Push en modo degradado: VAPID_PUBLIC_KEY o VAPID_PRIVATE_KEY no están configuradas.'
   );
 }
 
@@ -90,8 +96,13 @@ export async function sendWebPushNotification(
       }
     );
 
+    console.info(`[web-push] Notificación entregada a endpoint (${subscription.endpoint.slice(0, 45)}...): HTTP ${response.statusCode}`);
     return { success: true, statusCode: response.statusCode };
   } catch (error: any) {
+    console.error(
+      `[web-push] Error de entrega a endpoint (${subscription.endpoint.slice(0, 45)}...): HTTP ${error.statusCode || 'UNKNOWN'}`,
+      error.body || error.message || error
+    );
     return {
       success: false,
       statusCode: error.statusCode,
@@ -126,6 +137,7 @@ export async function sendPushToUser(
 
   // 2. Si VAPID no está activo, omitir despacho Web Push pero notificar en log
   if (!vapidInitialized) {
+    console.warn(`[web-push] sendPushToUser omitido para usuario ${userId}: VAPID no está inicializado (faltan llaves).`);
     return { sent: 0, failed: 0 };
   }
 
@@ -139,6 +151,8 @@ export async function sendPushToUser(
       })
       .from(pushSubscriptions)
       .where(eq(pushSubscriptions.userId, userId));
+
+    console.info(`[web-push] sendPushToUser ejecutado para usuario ${userId}. Suscripciones encontradas: ${subscriptions.length}`);
 
     if (subscriptions.length === 0) {
       return { sent: 0, failed: 0 };
