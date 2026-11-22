@@ -359,14 +359,14 @@ export function VisitorPassForm({
     <div className="grid gap-8 lg:grid-cols-12">
       {/* Columna Izquierda: Formulario Dinámico */}
       <section className="lg:col-span-6 xl:col-span-5">
-        <Card className="rounded-[2.5rem] liquid-glass-elevated border border-white/85 shadow-xl py-0 gap-0 overflow-hidden">
+        <Card className="rounded-[2.5rem] liquid-glass-elevated border border-white/85 dark:border-white/10 shadow-xl py-0 gap-0 overflow-hidden">
           <CardHeader className="p-6 sm:p-7 pb-4">
-            <CardTitle className="text-xl font-extrabold tracking-tight text-slate-900">
+            <CardTitle className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               Datos de la visita
             </CardTitle>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
               Genera la autorización para tu invitado en{' '}
-              <span className="font-bold text-slate-800">{defaultUnitNumber}</span>.
+              <span className="font-bold text-slate-800 dark:text-slate-200">{defaultUnitNumber}</span>.
             </p>
           </CardHeader>
 
@@ -376,7 +376,7 @@ export function VisitorPassForm({
               <div>
                 <label
                   htmlFor="visitorName"
-                  className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1"
+                  className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1"
                 >
                   Nombre del visitante <span className="text-rose-500">*</span>
                 </label>
@@ -392,7 +392,7 @@ export function VisitorPassForm({
                     onChange={(e) => setVisitorName(e.target.value)}
                     placeholder="Ej. Maria Mirel Mendez"
                     maxLength={120}
-                    className="h-11 w-full rounded-2xl liquid-input pl-10 pr-4 text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                    className="h-11 w-full rounded-2xl liquid-input pl-10 pr-4 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -401,7 +401,7 @@ export function VisitorPassForm({
               <div>
                 <label
                   htmlFor="accessType"
-                  className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1"
+                  className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1"
                 >
                   Tipo de acceso <span className="text-rose-500">*</span>
                 </label>
@@ -411,8 +411,8 @@ export function VisitorPassForm({
                     onClick={() => setAccessType('PEDESTRIAN')}
                     className={`flex min-h-[46px] items-center justify-center gap-2 rounded-2xl border p-2.5 text-xs font-bold transition-all liquid-pill ${
                       accessType === 'PEDESTRIAN'
-                        ? 'border-emerald-500/40 bg-emerald-50/90 text-emerald-800 shadow-xs'
-                        : 'border-slate-200/80 bg-white/70 text-slate-600 hover:bg-white'
+                        ? 'border-emerald-500/40 bg-emerald-50/90 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-500/50 shadow-xs'
+                        : 'border-slate-200/80 dark:border-slate-700 bg-white/70 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
                     }`}
                   >
                     <UserCheck size={18} />
@@ -424,8 +424,8 @@ export function VisitorPassForm({
                     onClick={() => setAccessType('VEHICLE')}
                     className={`flex min-h-[46px] items-center justify-center gap-2 rounded-2xl border p-2.5 text-xs font-bold transition-all liquid-pill ${
                       accessType === 'VEHICLE'
-                        ? 'border-emerald-500/40 bg-emerald-50/90 text-emerald-800 shadow-xs'
-                        : 'border-slate-200/80 bg-white/70 text-slate-600 hover:bg-white'
+                        ? 'border-emerald-500/40 bg-emerald-50/90 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-500/50 shadow-xs'
+                        : 'border-slate-200/80 dark:border-slate-700 bg-white/70 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
                     }`}
                   >
                     <Car size={18} />
@@ -436,10 +436,10 @@ export function VisitorPassForm({
 
               {/* Placas: Dinámico - Sólo si es Vehicular */}
               {accessType === 'VEHICLE' && (
-                <div className="rounded-2xl liquid-glass-subtle p-3.5 border border-white/60">
+                <div className="rounded-2xl liquid-glass-subtle p-3.5 border border-white/60 dark:border-white/10">
                   <label
                     htmlFor="vehiclePlates"
-                    className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1"
+                    className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1"
                   >
                     Placas del vehículo <span className="text-rose-500">*</span>
                   </label>
@@ -455,10 +455,10 @@ export function VisitorPassForm({
                       onChange={(e) => setVehiclePlates(e.target.value.toUpperCase())}
                       placeholder="Ej. PBS-6921"
                       maxLength={15}
-                      className="h-11 w-full rounded-2xl liquid-input pl-10 pr-4 text-sm font-bold uppercase tracking-wider text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                      className="h-11 w-full rounded-2xl liquid-input pl-10 pr-4 text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none"
                     />
                   </div>
-                  <p className="mt-1 text-[11px] text-slate-500 font-medium">
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                     Obligatorio para vehículos para agilizar el acceso en caseta.
                   </p>
                 </div>
@@ -469,7 +469,7 @@ export function VisitorPassForm({
                 <div>
                   <label
                     htmlFor="validFrom"
-                    className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1"
+                    className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1"
                   >
                     Desde <span className="text-rose-500">*</span>
                   </label>
@@ -480,18 +480,18 @@ export function VisitorPassForm({
                     required
                     value={validFrom}
                     onChange={(e) => setValidFrom(e.target.value)}
-                    className="h-11 w-full rounded-2xl liquid-input px-3 text-xs font-semibold text-slate-900 focus:outline-none"
+                    className="h-11 w-full rounded-2xl liquid-input px-3 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none"
                   />
-                  <p className="mt-1 text-[11px] text-slate-400 font-medium">Inicio de vigencia.</p>
+                  <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500 font-medium">Inicio de vigencia.</p>
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between">
                     <label
                       htmlFor="validUntil"
-                      className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1"
+                      className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1"
                     >
-                      Hasta <span className="text-[11px] font-normal text-slate-400">(Opcional)</span>
+                      Hasta <span className="text-[11px] font-normal text-slate-400 dark:text-slate-500">(Opcional)</span>
                     </label>
                     {validUntil && (
                       <button
@@ -509,9 +509,9 @@ export function VisitorPassForm({
                     type="datetime-local"
                     value={validUntil}
                     onChange={(e) => setValidUntil(e.target.value)}
-                    className="h-11 w-full rounded-2xl liquid-input px-3 text-xs font-semibold text-slate-900 focus:outline-none"
+                    className="h-11 w-full rounded-2xl liquid-input px-3 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none"
                   />
-                  <p className="mt-1 text-[11px] text-slate-400 font-medium">
+                  <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500 font-medium">
                     {validUntil ? 'Expiración fijada.' : 'Por defecto 24 horas.'}
                   </p>
                 </div>
@@ -519,7 +519,7 @@ export function VisitorPassForm({
 
               {/* Error feedback */}
               {error && (
-                <div className="rounded-2xl border border-rose-300/70 bg-rose-50/90 p-3.5 text-xs font-bold text-rose-800 liquid-glass-subtle">
+                <div className="rounded-2xl border border-rose-300/70 dark:border-rose-800 bg-rose-50/90 dark:bg-rose-950/40 p-3.5 text-xs font-bold text-rose-800 dark:text-rose-300 liquid-glass-subtle">
                   {error}
                 </div>
               )}
@@ -550,24 +550,24 @@ export function VisitorPassForm({
           <div className="space-y-4">
             {/* Aviso especial cuando se comparte por WhatsApp en escritorio */}
             {imageNotice && (
-              <div className="rounded-[2rem] border border-emerald-400/40 bg-emerald-50/90 p-4 text-emerald-950 shadow-sm animate-in fade-in liquid-glass-subtle">
+              <div className="rounded-[2rem] border border-emerald-400/40 dark:border-emerald-500/30 bg-emerald-50/90 dark:bg-emerald-950/40 p-4 text-emerald-950 dark:text-emerald-200 shadow-sm animate-in fade-in liquid-glass-subtle">
                 <div className="flex items-start gap-3">
                   <div className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-emerald-600 text-white shadow-sm">
                     <Check size={20} />
                   </div>
                   <div className="text-sm">
-                    <p className="font-bold text-emerald-950">
+                    <p className="font-bold text-emerald-950 dark:text-emerald-200">
                       ¡Imagen copiada al portapapeles y descargada!
                     </p>
-                    <p className="mt-0.5 text-xs text-emerald-800 leading-relaxed font-medium">
+                    <p className="mt-0.5 text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed font-medium">
                       Por políticas de seguridad web, WhatsApp no permite que los sitios web adjunten imágenes automáticamente.
                       <strong> Para enviar la imagen a tu invitado:</strong>
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 font-bold text-emerald-900 border border-emerald-300 shadow-xs">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/90 dark:bg-slate-800/90 px-3 py-1 font-bold text-emerald-900 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40 shadow-xs">
                         1. En el chat de WhatsApp presiona <kbd className="font-mono">Ctrl + V</kbd> (o <kbd className="font-mono">Cmd + V</kbd>)
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 font-bold text-emerald-900 border border-emerald-300 shadow-xs">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/90 dark:bg-slate-800/90 px-3 py-1 font-bold text-emerald-900 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40 shadow-xs">
                         2. O arrastra la imagen descargada
                       </span>
                     </div>
@@ -577,7 +577,7 @@ export function VisitorPassForm({
             )}
 
             {/* Tarjeta del Pase Personalizado (Apple Wallet Pass) */}
-            <div className="overflow-hidden rounded-[2.5rem] liquid-glass-elevated border border-white/85 shadow-2xl transition-all">
+            <div className="overflow-hidden rounded-[2.5rem] liquid-glass-elevated border border-white/85 dark:border-white/10 shadow-2xl transition-all">
               {/* Header con gradiente elegante */}
               <div className="relative overflow-hidden bg-gradient-to-br from-[#0b1b30] via-[#0e2a4a] to-[#005a3c] p-6 text-white">
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
@@ -605,40 +605,40 @@ export function VisitorPassForm({
               {/* Cuerpo del Pase con información personalizada */}
               <div className="p-6 sm:p-7">
                 {/* Visitante */}
-                <div className="mb-5 pb-4 border-b border-slate-200/50">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="mb-5 pb-4 border-b border-slate-200/50 dark:border-slate-800/60">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                     Visitante Autorizado
                   </p>
-                  <p className="mt-1 text-2xl font-extrabold text-slate-900">
+                  <p className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-white">
                     {pass.visitorName}
                   </p>
                 </div>
 
                 {/* Grid con Dirección, Anfitrión y Acceso */}
-                <div className="grid grid-cols-2 gap-4 pb-5 border-b border-slate-200/50 text-sm">
+                <div className="grid grid-cols-2 gap-4 pb-5 border-b border-slate-200/50 dark:border-slate-800/60 text-sm">
                   <div>
-                    <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+                    <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 dark:text-slate-500">
                       <Home size={14} /> Dirección que visita
                     </span>
-                    <p className="mt-1 font-bold text-slate-900">{pass.unitNumber}</p>
+                    <p className="mt-1 font-bold text-slate-900 dark:text-white">{pass.unitNumber}</p>
                   </div>
 
                   <div>
-                    <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+                    <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 dark:text-slate-500">
                       <User size={14} /> Anfitrión que autoriza
                     </span>
-                    <p className="mt-1 font-bold text-slate-900">{pass.hostName}</p>
+                    <p className="mt-1 font-bold text-slate-900 dark:text-white">{pass.hostName}</p>
                   </div>
 
                   <div>
-                    <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+                    <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 dark:text-slate-500">
                       {pass.accessType === 'VEHICLE' ? <Car size={14} /> : <UserCheck size={14} />}
                       Tipo de acceso
                     </span>
-                    <p className="mt-1 font-bold text-slate-900">
+                    <p className="mt-1 font-bold text-slate-900 dark:text-white">
                       {pass.accessType === 'VEHICLE' ? 'Vehicular' : 'Peatonal'}
                       {pass.accessType === 'VEHICLE' && pass.vehiclePlates && (
-                        <span className="ml-1 text-xs text-blue-700 font-mono">
+                        <span className="ml-1 text-xs text-blue-700 dark:text-blue-400 font-mono">
                           ({pass.vehiclePlates})
                         </span>
                       )}
@@ -646,10 +646,10 @@ export function VisitorPassForm({
                   </div>
 
                   <div>
-                    <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+                    <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 dark:text-slate-500">
                       <Clock size={14} /> Válido hasta
                     </span>
-                    <p className="mt-1 font-bold text-slate-900">
+                    <p className="mt-1 font-bold text-slate-900 dark:text-white">
                       {formatDisplayDate(pass.validUntil)}
                     </p>
                   </div>
@@ -659,7 +659,7 @@ export function VisitorPassForm({
                 <div className="my-6 flex flex-col items-center justify-center text-center">
                   <div
                     onClick={() => setExpandedQr(true)}
-                    className="group relative cursor-pointer rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-md transition-all hover:scale-[1.01] hover:shadow-xl"
+                    className="group relative cursor-pointer rounded-3xl border border-slate-200/90 dark:border-slate-700 bg-white p-5 sm:p-6 shadow-md transition-all hover:scale-[1.01] hover:shadow-xl"
                     title="Toca para ampliar el código en pantalla completa"
                   >
                     <QRCodeCanvas
@@ -674,14 +674,14 @@ export function VisitorPassForm({
                     </span>
                   </div>
 
-                  <div className="mt-3.5 inline-flex items-center gap-2 rounded-full bg-slate-100 px-3.5 py-1 font-mono text-xs font-bold text-slate-700">
+                  <div className="mt-3.5 inline-flex items-center gap-2 rounded-full bg-slate-100 dark:bg-slate-800 px-3.5 py-1 font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
                     <span>ID Pase: #{pass.passId.slice(-8).toUpperCase()}</span>
                   </div>
 
-                  <p className="mt-2 text-xs font-bold text-slate-800">
+                  <p className="mt-2 text-xs font-bold text-slate-800 dark:text-slate-200">
                     Muestra este código al personal de seguridad en caseta
                   </p>
-                  <p className="mt-0.5 text-[11px] text-slate-400 font-medium">
+                  <p className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500 font-medium">
                     Vigencia: {formatDisplayDate(pass.validFrom)} – {formatDisplayDate(pass.validUntil)}
                   </p>
                 </div>
@@ -691,7 +691,7 @@ export function VisitorPassForm({
                   <Button
                     type="button"
                     onClick={downloadPassImage}
-                    className="min-h-[48px] w-full rounded-full bg-slate-900 text-white font-bold shadow-md hover:bg-slate-800 active:scale-[0.99] liquid-pill"
+                    className="min-h-[48px] w-full rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold shadow-md hover:bg-slate-800 dark:hover:bg-slate-100 active:scale-[0.99] liquid-pill"
                   >
                     <Download size={18} className="mr-2" />
                     <span>Descargar Pase (PNG)</span>
@@ -714,23 +714,23 @@ export function VisitorPassForm({
                     href={`/pases/${pass.passId}?t=${encodeURIComponent(pass.token)}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs text-blue-700 hover:underline font-bold"
+                    className="inline-flex items-center gap-1.5 text-xs text-blue-700 dark:text-blue-400 hover:underline font-bold"
                   >
                     <ExternalLink size={13} />
                     <span>Ver pase digital en pestaña nueva (enlace para el invitado)</span>
                   </a>
                 </div>
 
-                <div className="mt-3.5 flex items-center justify-between pt-3.5 border-t border-slate-200/50">
+                <div className="mt-3.5 flex items-center justify-between pt-3.5 border-t border-slate-200/50 dark:border-slate-800/60">
                   <button
                     type="button"
                     onClick={copyToken}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-800 transition"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition"
                   >
                     {copied ? (
                       <>
-                        <Check size={14} className="text-emerald-600" />
-                        <span className="text-emerald-700">¡Token copiado!</span>
+                        <Check size={14} className="text-emerald-600 dark:text-emerald-400" />
+                        <span className="text-emerald-700 dark:text-emerald-400">¡Token copiado!</span>
                       </>
                     ) : (
                       <>
@@ -743,7 +743,7 @@ export function VisitorPassForm({
                   <button
                     type="button"
                     onClick={resetForm}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-blue-700 transition"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-400 transition"
                   >
                     <RotateCcw size={14} />
                     <span>Crear otro pase</span>
@@ -754,24 +754,24 @@ export function VisitorPassForm({
           </div>
         ) : (
           /* Placeholder de preview mientras el residente llena el formulario */
-          <div className="flex h-full min-h-[420px] flex-col items-center justify-center rounded-[2.5rem] border border-dashed border-slate-300/80 liquid-glass p-8 text-center">
-            <div className="grid h-16 w-16 place-items-center rounded-3xl bg-blue-500/15 border border-blue-400/30 text-blue-700 shadow-sm">
+          <div className="flex h-full min-h-[420px] flex-col items-center justify-center rounded-[2.5rem] border border-dashed border-slate-300/80 dark:border-slate-700 liquid-glass p-8 text-center">
+            <div className="grid h-16 w-16 place-items-center rounded-3xl bg-blue-500/15 border border-blue-400/30 text-blue-700 dark:text-blue-400 shadow-sm">
               <QrCode size={32} />
             </div>
-            <h3 className="mt-4 text-base font-extrabold text-slate-900">
+            <h3 className="mt-4 text-base font-extrabold text-slate-900 dark:text-white">
               Pase digital listo para generar
             </h3>
-            <p className="mt-2 max-w-sm text-xs text-slate-500 leading-relaxed">
+            <p className="mt-2 max-w-sm text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
               Completa los datos del visitante a la izquierda. Se generará un pase personalizado con código QR que podrás descargar o enviar por WhatsApp a tu invitado para mostrar a seguridad.
             </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500 font-semibold">
-              <span className="rounded-full bg-white/70 border border-slate-200/60 px-3.5 py-1">
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-semibold">
+              <span className="rounded-full bg-white/70 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 px-3.5 py-1 text-slate-700 dark:text-slate-300">
                 📍 {defaultDevelopmentName}
               </span>
-              <span className="rounded-full bg-white/70 border border-slate-200/60 px-3.5 py-1">
+              <span className="rounded-full bg-white/70 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 px-3.5 py-1 text-slate-700 dark:text-slate-300">
                 🏠 {defaultUnitNumber}
               </span>
-              <span className="rounded-full bg-white/70 border border-slate-200/60 px-3.5 py-1">
+              <span className="rounded-full bg-white/70 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 px-3.5 py-1 text-slate-700 dark:text-slate-300">
                 👤 {defaultHostName}
               </span>
             </div>
@@ -783,30 +783,30 @@ export function VisitorPassForm({
       {expandedQr && pass && (
         <div
           onClick={() => setExpandedQr(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-md animate-in fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 dark:bg-slate-950/80 p-4 backdrop-blur-md animate-in fade-in"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-[2.5rem] liquid-glass-elevated border border-white/85 p-6 text-center shadow-2xl animate-in zoom-in-95 backdrop-blur-3xl"
+            className="w-full max-w-sm rounded-[2.5rem] liquid-glass-elevated border border-white/85 dark:border-white/10 p-6 text-center shadow-2xl animate-in zoom-in-95 backdrop-blur-3xl"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200/50">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200/50 dark:border-slate-800/60">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                 Pase de Visitante
               </span>
               <button
                 type="button"
                 onClick={() => setExpandedQr(false)}
-                className="rounded-full p-1.5 text-slate-400 hover:bg-white/80 hover:text-slate-700 liquid-pill"
+                className="rounded-full p-1.5 text-slate-400 hover:bg-white/80 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 liquid-pill"
               >
                 <X size={20} />
               </button>
             </div>
 
-            <p className="mt-3 text-xl font-extrabold text-slate-900">{pass.visitorName}</p>
-            <p className="text-xs font-semibold text-slate-500">{pass.unitNumber} · {pass.clusterName}</p>
+            <p className="mt-3 text-xl font-extrabold text-slate-900 dark:text-white">{pass.visitorName}</p>
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{pass.unitNumber} · {pass.clusterName}</p>
 
             <div className="my-5 flex justify-center">
-              <div className="rounded-3xl border border-slate-200/90 bg-white p-4 shadow-md">
+              <div className="rounded-3xl border border-slate-200/90 dark:border-slate-700 bg-white p-4 shadow-md">
                 <QRCodeCanvas
                   value={pass.token}
                   size={280}
@@ -816,17 +816,17 @@ export function VisitorPassForm({
               </div>
             </div>
 
-            <p className="font-mono text-xs font-bold text-slate-700">
+            <p className="font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
               ID Pase: #{pass.passId.slice(-8).toUpperCase()}
             </p>
-            <p className="mt-1 text-[11px] font-medium text-slate-400">
+            <p className="mt-1 text-[11px] font-medium text-slate-400 dark:text-slate-500">
               Presenta este código al oficial de caseta para ingresar
             </p>
 
             <Button
               type="button"
               onClick={() => setExpandedQr(false)}
-              className="mt-4 h-12 w-full rounded-full bg-slate-900 text-white font-bold hover:bg-slate-800 liquid-pill"
+              className="mt-4 h-12 w-full rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold hover:bg-slate-800 dark:hover:bg-slate-100 liquid-pill"
             >
               Cerrar
             </Button>

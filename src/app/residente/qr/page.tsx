@@ -15,7 +15,7 @@ export default async function ResidentQrPage({
 }) {
   const params = (await searchParams) ?? {};
   const context = await getCurrentClusterContext('resident');
-  if (!context.unitId) return <main className="p-6 text-slate-300">Tu usuario no tiene una unidad asignada.</main>;
+  if (!context.unitId) return <main className="p-6 text-slate-400 dark:text-slate-500">Tu usuario no tiene una unidad asignada.</main>;
   let unitNumber = 'Casa 01';
   let clusterName = 'Senderos Mz 18 Lt 1';
   let currentBalance = '0.00';
