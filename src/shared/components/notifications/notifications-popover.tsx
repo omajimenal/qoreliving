@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -16,6 +16,7 @@ import {
   Package,
   ShieldCheck,
   Wrench,
+  X,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -85,23 +86,99 @@ function getCategoryIcon(category: string) {
   };
 }
 
+function playNotificationChime() {
+  try {
+    const AudioContextClass =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextClass) return;
+    const ctx = new AudioContextClass();
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+
+    const now = ctx.currentTime;
+    // Nota 1: E5 (659.25 Hz)
+    const osc1 = ctx.createOscillator();
+    const gain1 = ctx.createGain();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(659.25, now);
+    gain1.gain.setValueAtTime(0, now);
+    gain1.gain.linearRampToValueAtTime(0.12, now + 0.02);
+    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    osc1.connect(gain1);
+    gain1.connect(ctx.destination);
+    osc1.start(now);
+    osc1.stop(now + 0.22);
+
+    // Nota 2: A5 (880 Hz) - acorde mayor limpio
+    const osc2 = ctx.createOscillator();
+    const gain2 = ctx.createGain();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(880, now + 0.1);
+    gain2.gain.setValueAtTime(0, now + 0.1);
+    gain2.gain.linearRampToValueAtTime(0.16, now + 0.12);
+    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+    osc2.connect(gain2);
+    gain2.connect(ctx.destination);
+    osc2.start(now + 0.1);
+    osc2.stop(now + 0.42);
+
+    setTimeout(() => {
+      ctx.close().catch(() => {});
+    }, 600);
+  } catch (_err) {
+    // Silencioso ante restricciones de interacción de navegadores
+  }
+}
+
 export function NotificationsPopover() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
+  const [liveToast, setLiveToast] = useState<Notification | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const previousUnreadCountRef = useRef<number | null>(null);
+  const isInitialLoadRef = useRef<boolean>(true);
 
   const { isSupported, isSubscribed, subscribe, isLoading: pushLoading } =
     usePushNotifications();
+
+  // Auto-dismiss del live toast a los 7 segundos
+  useEffect(() => {
+    if (!liveToast) return;
+    const timer = setTimeout(() => {
+      setLiveToast(null);
+    }, 7000);
+    return () => clearTimeout(timer);
+  }, [liveToast]);
 
   async function loadNotifications() {
     try {
       const res = await getMyNotificationsAction({ limit: 20 });
       if (res.success && res.notifications) {
         setNotifications(res.notifications);
-        setUnreadCount(res.unreadCount);
+        const newUnread = res.unreadCount;
+        setUnreadCount(newUnread);
+
+        // Detectar si el número de notificaciones no leídas aumentó respecto al estado previo
+        if (
+          !isInitialLoadRef.current &&
+          previousUnreadCountRef.current !== null &&
+          newUnread > previousUnreadCountRef.current
+        ) {
+          const latest = res.notifications[0];
+          if (latest) {
+            setLiveToast(latest);
+          }
+          playNotificationChime();
+        }
+
+        isInitialLoadRef.current = false;
+        previousUnreadCountRef.current = newUnread;
       }
     } catch (err) {
       console.warn('Error cargando notificaciones:', err);
@@ -111,10 +188,48 @@ export function NotificationsPopover() {
   }
 
   useEffect(() => {
+    // 1. Carga inicial
     loadNotifications();
-    // Sondeo suave cada 45 segundos para mantener al día la campana
-    const interval = setInterval(loadNotifications, 45000);
-    return () => clearInterval(interval);
+
+    // 2. Polling inteligente cada 12 segundos SOLO si la pestaña está activa
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        loadNotifications();
+      }
+    }, 12000);
+
+    // 3. Consulta inmediata al recuperar el foco o visibilidad
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        loadNotifications();
+      }
+    };
+    const handleFocus = () => {
+      loadNotifications();
+    };
+
+    window.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleFocus);
+
+    // 4. Sincronización instantánea con el Service Worker (0 segundos)
+    const handleServiceWorkerMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'PUSH_RECEIVED') {
+        loadNotifications();
+      }
+    };
+
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', handleServiceWorkerMessage);
+    }
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleFocus);
+      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('message', handleServiceWorkerMessage);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -166,7 +281,8 @@ export function NotificationsPopover() {
   }
 
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
+    <>
+      <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
@@ -318,5 +434,68 @@ export function NotificationsPopover() {
         </div>
       </DropdownMenuContent>
     </DropdownMenu>
+
+    {/* TOAST DISCRETO EN TIEMPO REAL AL RECIBIR NOTIFICACIONES NUEVAS */}
+    {liveToast && (
+      <div
+        role="status"
+        aria-live="polite"
+        className="fixed top-4 right-4 sm:top-5 sm:right-5 z-[9999] max-w-sm sm:max-w-md w-[calc(100vw-2rem)] rounded-2xl liquid-glass-elevated border border-white/90 dark:border-white/15 bg-white/95 dark:bg-slate-900/95 p-4 shadow-2xl backdrop-blur-2xl flex items-start gap-3.5 animate-in fade-in slide-in-from-top-4 duration-300"
+      >
+        {(() => {
+          const { icon: CatIcon, bg: catBg } = getCategoryIcon(liveToast.category);
+          return (
+            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${catBg}`}>
+              <CatIcon size={20} />
+            </span>
+          );
+        })()}
+        <div
+          className="flex-1 min-w-0 cursor-pointer"
+          onClick={() => {
+            handleNotificationClick(liveToast);
+            setLiveToast(null);
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+              Nueva Notificación
+            </span>
+            <span className="text-[10px] font-medium text-slate-400">
+              Ahora
+            </span>
+          </div>
+          <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate mt-0.5">
+            {liveToast.title}
+          </h4>
+          <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2 mt-0.5 leading-snug">
+            {liveToast.message}
+          </p>
+        </div>
+        <div className="flex flex-col items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setLiveToast(null)}
+            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 transition cursor-pointer"
+            aria-label="Cerrar notificación"
+          >
+            <X size={15} />
+          </button>
+          {liveToast.actionUrl && (
+            <button
+              type="button"
+              onClick={() => {
+                handleNotificationClick(liveToast);
+                setLiveToast(null);
+              }}
+              className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline px-1 py-0.5 cursor-pointer"
+            >
+              Ver
+            </button>
+          )}
+        </div>
+      </div>
+    )}
+  </>
   );
 }
