@@ -25,28 +25,32 @@ export default async function AdminAmenityScannerPage() {
   const initialCheckIns = await getTodayAmenityCheckIns();
 
   return (
-    <div className="space-y-6">
-      {/* ENCABEZADO Y RETORNO */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-6 pb-16">
+      {/* =========================================================================
+          ENCABEZADO Y RETORNO
+         ========================================================================= */}
+      <header className="liquid-glass-elevated rounded-[2.25rem] p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
         <div>
           <Link
             href="/admin/amenidades"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 transition mb-1"
+            className="liquid-pill inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold text-slate-600 bg-white/70 hover:bg-white transition-all shadow-2xs mb-2"
           >
-            <ArrowLeft size={14} />
+            <ArrowLeft size={13} />
             <span>Volver a Agenda y Reservaciones</span>
           </Link>
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700">
-            QoreLiving · Control de Acceso
-          </p>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+          <div className="flex items-center gap-2">
+            <span className="liquid-pill px-3 py-1 text-[11px] font-bold text-blue-800 bg-blue-500/15 border-blue-500/30">
+              QoreLiving · Control de Acceso
+            </span>
+          </div>
+          <h1 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
             Escanear QR Casa Club
           </h1>
-          <p className="mt-0.5 text-xs sm:text-sm text-slate-500">
-            Validación en tiempo real de solvencia, reservaciones y registro de ingresos a amenidades.
+          <p className="mt-1 text-xs sm:text-sm font-medium text-slate-500">
+            {clusterName} · Validación en tiempo real de solvencia, reservaciones y registro de ingresos a amenidades.
           </p>
         </div>
-      </div>
+      </header>
 
       {/* COMPONENTE DE ESCANEO Y BITÁCORA */}
       <AmenityScanner clusterName={clusterName} initialCheckIns={initialCheckIns} />

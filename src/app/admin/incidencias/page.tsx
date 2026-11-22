@@ -36,77 +36,86 @@ export default async function AdminTicketsPage() {
   const criticalCount = tickets.filter((t) => t.priority === 'URGENT' || t.priority === 'HIGH').length;
 
   return (
-    <main className="min-h-screen bg-[#F8FAFC] p-4 md:p-6 pb-16 text-slate-900">
-      <div className="mx-auto max-w-7xl space-y-6">
-        <header>
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700">QoreLiving · Administración</p>
-          <h1 className="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">Incidencias comunitarias</h1>
-          <p className="mt-1 text-xs md:text-sm text-slate-500">Bandeja de mantenimiento de áreas comunes y cuadrillas de servicio.</p>
-        </header>
+    <main className="mx-auto max-w-7xl space-y-6 pb-20">
+      {/* =========================================================================
+          ENCABEZADO EJECUTIVO
+         ========================================================================= */}
+      <header className="liquid-glass-elevated rounded-[2.25rem] p-6 sm:p-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center shadow-sm">
+        <div>
+          <span className="liquid-pill px-3 py-1 text-[11px] font-bold text-blue-800 bg-blue-500/15 border-blue-500/30">
+            QoreLiving · Administración
+          </span>
+          <h1 className="mt-2 text-2xl md:text-3xl font-black tracking-tight text-slate-900">
+            Incidencias Comunitarias
+          </h1>
+          <p className="mt-1 text-xs md:text-sm font-medium text-slate-500">
+            Bandeja de mantenimiento de áreas comunes, seguimiento y cuadrillas de servicio.
+          </p>
+        </div>
+      </header>
 
-        {/* CONTADORES DE ESTADO: GRID 2x2 EN MÓVIL, 4 COLS EN DESKTOP */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 md:gap-4">
-          {/* ABIERTOS */}
-          <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-1.5">
-              <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Abiertos</p>
-              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
-                <AlertCircle size={15} />
-              </span>
-            </div>
-            <div>
-              <p className="text-xl sm:text-2xl font-bold tracking-tight text-blue-700 mt-1">{openCount}</p>
-              <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Por revisar y asignar</p>
-            </div>
+      {/* =========================================================================
+          CONTADORES DE ESTADO: GRID 2x2 EN MÓVIL, 4 COLS EN DESKTOP
+         ========================================================================= */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+        {/* ABIERTOS */}
+        <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm border border-white/70">
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 truncate">Abiertos</p>
+            <span className="w-9 h-9 rounded-2xl bg-blue-500/15 text-blue-700 border border-blue-500/25 flex items-center justify-center shrink-0 shadow-2xs">
+              <AlertCircle size={17} />
+            </span>
           </div>
-
-          {/* EN PROGRESO */}
-          <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-1.5">
-              <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">En progreso</p>
-              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                <Clock size={15} />
-              </span>
-            </div>
-            <div>
-              <p className="text-xl sm:text-2xl font-bold tracking-tight text-amber-700 mt-1">{inProgressCount}</p>
-              <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">En atención con cuadrilla</p>
-            </div>
-          </div>
-
-          {/* RESUELTOS */}
-          <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-1.5">
-              <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Resueltos</p>
-              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <CheckCircle2 size={15} />
-              </span>
-            </div>
-            <div>
-              <p className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-700 mt-1">{resolvedCount}</p>
-              <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Solucionados / cerrados</p>
-            </div>
-          </div>
-
-          {/* CRÍTICOS */}
-          <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-1.5">
-              <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Críticos</p>
-              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                <Flame size={15} />
-              </span>
-            </div>
-            <div>
-              <p className="text-xl sm:text-2xl font-bold tracking-tight text-rose-700 mt-1">{criticalCount}</p>
-              <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Prioridad alta o urgente</p>
-            </div>
+          <div className="mt-2">
+            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-blue-700">{openCount}</p>
+            <p className="text-[10px] sm:text-xs font-medium text-slate-400 mt-0.5 truncate">Por revisar y asignar</p>
           </div>
         </div>
 
-        <div>
-          <AdminTicketBoard tickets={tickets} adminId={context.userId} assignees={assignees} />
+        {/* EN PROGRESO */}
+        <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm border border-white/70">
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 truncate">En progreso</p>
+            <span className="w-9 h-9 rounded-2xl bg-amber-500/15 text-amber-600 border border-amber-500/25 flex items-center justify-center shrink-0 shadow-2xs">
+              <Clock size={17} />
+            </span>
+          </div>
+          <div className="mt-2">
+            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-amber-700">{inProgressCount}</p>
+            <p className="text-[10px] sm:text-xs font-medium text-slate-400 mt-0.5 truncate">En atención con cuadrilla</p>
+          </div>
+        </div>
+
+        {/* RESUELTOS */}
+        <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm border border-white/70">
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 truncate">Resueltos</p>
+            <span className="w-9 h-9 rounded-2xl bg-emerald-500/15 text-emerald-600 border border-emerald-500/25 flex items-center justify-center shrink-0 shadow-2xs">
+              <CheckCircle2 size={17} />
+            </span>
+          </div>
+          <div className="mt-2">
+            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-emerald-700">{resolvedCount}</p>
+            <p className="text-[10px] sm:text-xs font-medium text-slate-400 mt-0.5 truncate">Solucionados / cerrados</p>
+          </div>
+        </div>
+
+        {/* CRÍTICOS */}
+        <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm border border-white/70">
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 truncate">Críticos</p>
+            <span className="w-9 h-9 rounded-2xl bg-rose-500/15 text-rose-600 border border-rose-500/25 flex items-center justify-center shrink-0 shadow-2xs">
+              <Flame size={17} />
+            </span>
+          </div>
+          <div className="mt-2">
+            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-rose-700">{criticalCount}</p>
+            <p className="text-[10px] sm:text-xs font-medium text-slate-400 mt-0.5 truncate">Prioridad Alta / Urgente</p>
+          </div>
         </div>
       </div>
+
+      <AdminTicketBoard tickets={tickets} adminId={context.userId} assignees={assignees} />
     </main>
   );
 }

@@ -162,8 +162,10 @@ export function ComunicadosClient({
 
   return (
     <div className="space-y-6">
-      {/* PESTAÑAS PRINCIPALES */}
-      <div className="flex border-b border-slate-200">
+      {/* =========================================================================
+          PESTAÑAS PRINCIPALES (Liquid Glass Segmented)
+         ========================================================================= */}
+      <div className="liquid-glass-subtle p-1.5 rounded-2xl border border-white/60 inline-flex w-full sm:w-auto">
         <button
           type="button"
           onClick={() => {
@@ -171,13 +173,13 @@ export function ComunicadosClient({
             setSuccessInfo(null);
             setErrorMessage(null);
           }}
-          className={`flex items-center gap-2 border-b-2 px-5 py-3 text-sm font-bold transition-colors ${
+          className={`liquid-pill flex-1 sm:flex-initial flex items-center justify-center gap-2 min-h-[42px] px-5 text-xs font-extrabold transition-all ${
             activeTab === 'create'
-              ? 'border-blue-600 text-blue-600'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              ? 'bg-blue-600 text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
           }`}
         >
-          <Send size={16} />
+          <Send size={15} />
           <span>Nuevo Comunicado</span>
         </button>
 
@@ -188,13 +190,13 @@ export function ComunicadosClient({
             setSuccessInfo(null);
             setErrorMessage(null);
           }}
-          className={`flex items-center gap-2 border-b-2 px-5 py-3 text-sm font-bold transition-colors ${
+          className={`liquid-pill flex-1 sm:flex-initial flex items-center justify-center gap-2 min-h-[42px] px-5 text-xs font-extrabold transition-all ${
             activeTab === 'history'
-              ? 'border-blue-600 text-blue-600'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              ? 'bg-blue-600 text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
           }`}
         >
-          <Clock size={16} />
+          <Clock size={15} />
           <span>Historial de Emisiones ({historyList.length})</span>
         </button>
       </div>
@@ -202,27 +204,27 @@ export function ComunicadosClient({
       {activeTab === 'create' ? (
         <div className="space-y-6">
           {/* PLANTILLAS RÁPIDAS (1-CLICK) */}
-          <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-              <Sparkles size={15} className="text-amber-500" />
+          <div className="liquid-glass rounded-[2.25rem] p-5 sm:p-6 shadow-xs space-y-3.5 border border-white/70">
+            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-500">
+              <Sparkles size={16} className="text-amber-500" />
               <span>Plantillas Rápidas (1-Click)</span>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 font-medium">
               Carga textos predefinidos con formato institucional para acelerar avisos comunes.
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => applyTemplate('adeudo')}
-                className="flex items-start gap-2.5 rounded-2xl border border-amber-200/80 bg-amber-50/50 p-3 text-left hover:bg-amber-100/60 transition active:scale-[0.98]"
+                className="liquid-glass-subtle flex items-start gap-3 rounded-2xl p-3.5 text-left border border-amber-300/60 bg-amber-50/40 hover:bg-amber-100/60 transition-all active:scale-[0.98]"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 font-bold">
-                  <DollarSign size={16} />
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-800 font-black">
+                  <DollarSign size={17} />
                 </span>
                 <div>
-                  <p className="text-xs font-bold text-amber-900">Aviso de Adeudo</p>
-                  <p className="text-[11px] text-amber-700/80 mt-0.5">
+                  <p className="text-xs font-black text-amber-950">Aviso de Adeudo</p>
+                  <p className="text-[11px] text-amber-800/80 mt-0.5 font-medium">
                     Cobranza con enlace directo a Finanzas
                   </p>
                 </div>
@@ -231,14 +233,14 @@ export function ComunicadosClient({
               <button
                 type="button"
                 onClick={() => applyTemplate('agua')}
-                className="flex items-start gap-2.5 rounded-2xl border border-sky-200/80 bg-sky-50/50 p-3 text-left hover:bg-sky-100/60 transition active:scale-[0.98]"
+                className="liquid-glass-subtle flex items-start gap-3 rounded-2xl p-3.5 text-left border border-sky-300/60 bg-sky-50/40 hover:bg-sky-100/60 transition-all active:scale-[0.98]"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-700 font-bold">
-                  <Wrench size={16} />
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/20 text-sky-800 font-black">
+                  <Wrench size={17} />
                 </span>
                 <div>
-                  <p className="text-xs font-bold text-sky-900">Corte de Agua</p>
-                  <p className="text-[11px] text-sky-700/80 mt-0.5">
+                  <p className="text-xs font-black text-sky-950">Corte de Agua</p>
+                  <p className="text-[11px] text-sky-800/80 mt-0.5 font-medium">
                     Suspensión por lavado de cisterna
                   </p>
                 </div>
@@ -247,14 +249,14 @@ export function ComunicadosClient({
               <button
                 type="button"
                 onClick={() => applyTemplate('porton')}
-                className="flex items-start gap-2.5 rounded-2xl border border-indigo-200/80 bg-indigo-50/50 p-3 text-left hover:bg-indigo-100/60 transition active:scale-[0.98]"
+                className="liquid-glass-subtle flex items-start gap-3 rounded-2xl p-3.5 text-left border border-indigo-300/60 bg-indigo-50/40 hover:bg-indigo-100/60 transition-all active:scale-[0.98]"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 font-bold">
-                  <Megaphone size={16} />
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-800 font-black">
+                  <Megaphone size={17} />
                 </span>
                 <div>
-                  <p className="text-xs font-bold text-indigo-900">Mant. de Portón</p>
-                  <p className="text-[11px] text-indigo-700/80 mt-0.5">
+                  <p className="text-xs font-black text-indigo-950">Mant. de Portón</p>
+                  <p className="text-[11px] text-indigo-800/80 mt-0.5 font-medium">
                     Ajuste de brazos y motores
                   </p>
                 </div>
@@ -265,15 +267,15 @@ export function ComunicadosClient({
           {/* FORMULARIO DE EMISIÓN */}
           <form
             onSubmit={handleSubmit}
-            className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-7 shadow-xs space-y-5"
+            className="liquid-glass-elevated rounded-[2.25rem] p-6 sm:p-8 shadow-sm space-y-5 border border-white/80"
           >
             {/* ALERTAS DE ÉXITO O ERROR */}
             {successInfo && (
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900 flex items-start gap-3">
-                <CheckCircle2 size={18} className="text-emerald-600 shrink-0 mt-0.5" />
+              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/15 p-4 text-xs text-emerald-950 flex items-start gap-3">
+                <CheckCircle2 size={19} className="text-emerald-600 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-bold text-sm">¡Comunicado despachado con éxito!</p>
-                  <p className="mt-0.5">
+                  <p className="font-black text-sm">¡Comunicado despachado con éxito!</p>
+                  <p className="mt-0.5 font-medium">
                     Se registraron <strong>{successInfo.recipientsCount}</strong> notificaciones en el buzón interno y se enviaron <strong>{successInfo.pushSentCount}</strong> alertas Web Push en tiempo real.
                   </p>
                 </div>
@@ -281,15 +283,15 @@ export function ComunicadosClient({
             )}
 
             {errorMessage && (
-              <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-900 flex items-start gap-3">
-                <AlertTriangle size={18} className="text-rose-600 shrink-0 mt-0.5" />
-                <p className="font-semibold">{errorMessage}</p>
+              <div className="rounded-2xl border border-rose-500/30 bg-rose-500/15 p-4 text-xs text-rose-950 flex items-start gap-3">
+                <AlertTriangle size={19} className="text-rose-600 shrink-0 mt-0.5" />
+                <p className="font-extrabold">{errorMessage}</p>
               </div>
             )}
 
             {/* SELECTOR DE ALCANCE */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+              <label className="block text-xs font-black uppercase tracking-wider text-slate-700 mb-2">
                 Alcance del Comunicado *
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -297,8 +299,8 @@ export function ComunicadosClient({
                   onClick={() => setScopeLevel('CLUSTER_BROADCAST')}
                   className={`flex items-start gap-3 rounded-2xl border p-4 cursor-pointer transition-all ${
                     scopeLevel === 'CLUSTER_BROADCAST'
-                      ? 'border-blue-500 bg-blue-50/40 ring-2 ring-blue-100'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
+                      ? 'liquid-glass-elevated border-2 border-blue-600 bg-blue-50/70 shadow-sm ring-2 ring-blue-500/20'
+                      : 'liquid-glass border border-white/60 hover:bg-white/70'
                   }`}
                 >
                   <input
@@ -310,11 +312,11 @@ export function ComunicadosClient({
                     className="mt-1 text-blue-600 focus:ring-blue-500"
                   />
                   <div>
-                    <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
+                    <div className="flex items-center gap-1.5 font-black text-sm text-slate-900">
                       <Radio size={16} className="text-blue-600" />
                       <span>Toda la privada</span>
                     </div>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-500 font-medium mt-0.5">
                       Broadcast general a todos los residentes de {clusterName}.
                     </p>
                   </div>
@@ -324,8 +326,8 @@ export function ComunicadosClient({
                   onClick={() => setScopeLevel('CLUSTER_DIRECT_UNIT')}
                   className={`flex items-start gap-3 rounded-2xl border p-4 cursor-pointer transition-all ${
                     scopeLevel === 'CLUSTER_DIRECT_UNIT'
-                      ? 'border-blue-500 bg-blue-50/40 ring-2 ring-blue-100'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
+                      ? 'liquid-glass-elevated border-2 border-blue-600 bg-blue-50/70 shadow-sm ring-2 ring-blue-500/20'
+                      : 'liquid-glass border border-white/60 hover:bg-white/70'
                   }`}
                 >
                   <input
@@ -337,11 +339,11 @@ export function ComunicadosClient({
                     className="mt-1 text-blue-600 focus:ring-blue-500"
                   />
                   <div>
-                    <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
+                    <div className="flex items-center gap-1.5 font-black text-sm text-slate-900">
                       <Home size={16} className="text-emerald-600" />
                       <span>Mensaje Directo por Casa</span>
                     </div>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-500 font-medium mt-0.5">
                       Notificación privada dirigida a los residentes de una vivienda en particular.
                     </p>
                   </div>
@@ -351,15 +353,15 @@ export function ComunicadosClient({
 
             {/* SELECTOR DE UNIDAD (SI ES MENSAJE DIRECTO) */}
             {scopeLevel === 'CLUSTER_DIRECT_UNIT' && (
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
-                <label className="block text-xs font-bold text-slate-800">
+              <div className="liquid-glass-subtle rounded-2xl border border-white/60 p-4 space-y-2">
+                <label className="block text-xs font-black text-slate-800">
                   Selecciona la Casa / Unidad Destinataria *
                 </label>
                 <select
                   required
                   value={targetUnitId}
                   onChange={(e) => setTargetUnitId(e.target.value)}
-                  className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                  className="liquid-input w-full min-h-[46px] rounded-2xl px-3.5 text-sm font-semibold text-slate-900 shadow-2xs"
                 >
                   <option value="" disabled>
                     -- Selecciona una casa ({units.length} disponibles) --
@@ -376,13 +378,13 @@ export function ComunicadosClient({
             {/* CATEGORÍA Y PRIORIDAD */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
                   Categoría *
                 </label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 text-sm font-semibold text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                  className="liquid-input w-full min-h-[46px] rounded-2xl px-3.5 text-sm font-semibold text-slate-900 shadow-2xs"
                 >
                   <option value="General">General / Comunidad</option>
                   <option value="Urgente">Urgente / Importante</option>
@@ -394,13 +396,13 @@ export function ComunicadosClient({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
                   Prioridad del Despacho *
                 </label>
                 <select
                   value={priority}
                   onChange={(e) => setPriority(e.target.value as any)}
-                  className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 text-sm font-semibold text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                  className="liquid-input w-full min-h-[46px] rounded-2xl px-3.5 text-sm font-semibold text-slate-900 shadow-2xs"
                 >
                   <option value="NORMAL">Normal (In-App y Push estándar)</option>
                   <option value="HIGH">Alta (Alerta prioritaria)</option>
@@ -411,11 +413,11 @@ export function ComunicadosClient({
 
             {/* TÍTULO */}
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-semibold text-slate-700">
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-extrabold text-slate-700">
                   Título del Comunicado *
                 </label>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-slate-400 font-medium">
                   {title.length}/100
                 </span>
               </div>
@@ -426,17 +428,17 @@ export function ComunicadosClient({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Ej. Trabajos de jardinería en áreas comunes"
-                className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 text-base md:text-sm font-medium text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                className="liquid-input w-full min-h-[46px] rounded-2xl px-4 text-base md:text-sm font-semibold text-slate-900 shadow-2xs"
               />
             </div>
 
             {/* MENSAJE */}
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-semibold text-slate-700">
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-extrabold text-slate-700">
                   Cuerpo del Mensaje *
                 </label>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-slate-400 font-medium">
                   {message.length}/1000
                 </span>
               </div>
@@ -447,19 +449,19 @@ export function ComunicadosClient({
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Escribe el contenido detallado del aviso para los vecinos..."
-                className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 p-3.5 text-base md:text-sm font-medium text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 leading-relaxed"
+                className="liquid-input w-full rounded-2xl p-4 text-base md:text-sm font-medium text-slate-900 shadow-2xs leading-relaxed"
               />
             </div>
 
             {/* URL DE ACCIÓN */}
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
                 Enlace / Acción Opcional
               </label>
               <select
                 value={actionUrl}
                 onChange={(e) => setActionUrl(e.target.value)}
-                className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 text-base md:text-sm font-medium text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                className="liquid-input w-full min-h-[46px] rounded-2xl px-3.5 text-base md:text-sm font-semibold text-slate-900 shadow-2xs"
               >
                 <option value="">Solo lectura del comunicado (sin redirección)</option>
                 <option value="/residente/comunicados">Tablero de Comunicados (/residente/comunicados)</option>
@@ -469,17 +471,17 @@ export function ComunicadosClient({
                 <option value="/residente/paquetes">Paquetería en Caseta (/residente/paquetes)</option>
                 <option value="/residente/incidencias">Atención y Reportes (/residente/incidencias)</option>
               </select>
-              <p className="mt-1 text-[11px] text-slate-400">
+              <p className="mt-1 text-[11px] text-slate-400 font-medium">
                 Si se selecciona una sección, el comunicado mostrará un botón directo hacia esa vista.
               </p>
             </div>
 
             {/* BOTÓN DE ENVÍO */}
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-end">
+            <div className="pt-3 border-t border-slate-200/50 flex items-center justify-end">
               <button
                 type="submit"
                 disabled={isPending || !title.trim() || !message.trim()}
-                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-blue-600 px-6 py-2.5 font-bold text-white shadow-sm hover:bg-blue-700 transition active:scale-[0.99] disabled:opacity-50"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-7 py-2.5 font-black text-sm text-white shadow-md shadow-blue-500/20 hover:from-blue-700 hover:to-indigo-700 transition-all active:scale-[0.98] disabled:opacity-50"
               >
                 {isPending ? (
                   <>
@@ -497,14 +499,16 @@ export function ComunicadosClient({
           </form>
         </div>
       ) : (
-        /* HISTORIAL DE EMISIONES */
-        <div className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between">
+        /* =========================================================================
+            HISTORIAL DE EMISIONES (Liquid Glass)
+           ========================================================================= */
+        <div className="liquid-glass rounded-[2.25rem] p-6 sm:p-7 shadow-sm space-y-4 border border-white/70">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-200/50">
             <div>
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-base sm:text-lg font-black text-slate-900">
                 Bitácora de Comunicados Emitidos
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 font-medium mt-0.5">
                 Historial de avisos y notificaciones en cascada emitidos para {clusterName}.
               </p>
             </div>
@@ -512,38 +516,38 @@ export function ComunicadosClient({
 
           {historyList.length === 0 ? (
             <div className="py-12 text-center text-slate-400">
-              <FileText size={36} className="mx-auto mb-2 text-slate-300" />
-              <p className="text-sm font-semibold text-slate-600">
+              <FileText size={38} className="mx-auto mb-2 text-slate-300" />
+              <p className="text-sm font-bold text-slate-600">
                 Aún no has emitido comunicados
               </p>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-slate-400 mt-1 font-medium">
                 Utiliza la pestaña "Nuevo Comunicado" para enviar tu primer aviso.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="space-y-3">
               {historyList.map((item) => (
-                <div key={item.id} className="py-4 first:pt-0 last:pb-0 space-y-2">
+                <div key={item.id} className="liquid-glass-subtle rounded-2xl p-4.5 border border-white/60 space-y-2.5 shadow-2xs">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700 uppercase tracking-wider">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="liquid-pill px-2.5 py-0.5 text-[10px] font-black text-blue-800 bg-blue-500/15 border-blue-500/25 uppercase tracking-wider">
                         {item.category}
                       </span>
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                      <span className="liquid-pill px-2.5 py-0.5 text-[10px] font-bold text-slate-700 bg-white/70 border-slate-200">
                         {item.scopeLevel === 'CLUSTER_BROADCAST' ? 'Toda la privada' : 'Mensaje Directo'}
                       </span>
                       {item.priority === 'HIGH' && (
-                        <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                        <span className="liquid-pill px-2.5 py-0.5 text-[10px] font-black text-amber-800 bg-amber-500/15 border-amber-500/25">
                           Alta
                         </span>
                       )}
                       {item.priority === 'URGENT' && (
-                        <span className="rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                        <span className="liquid-pill px-2.5 py-0.5 text-[10px] font-black text-rose-800 bg-rose-500/15 border-rose-500/25">
                           Urgente
                         </span>
                       )}
                     </div>
-                    <span className="text-xs text-slate-400">
+                    <span className="text-xs text-slate-400 font-medium">
                       {new Date(item.createdAt).toLocaleString('es-MX', {
                         dateStyle: 'medium',
                         timeStyle: 'short',
@@ -551,15 +555,15 @@ export function ComunicadosClient({
                     </span>
                   </div>
 
-                  <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-wrap">
+                  <h3 className="text-sm font-black text-slate-900">{item.title}</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-wrap font-medium">
                     {item.message}
                   </p>
 
-                  <div className="flex items-center justify-between pt-1 text-[11px] text-slate-400">
-                    <span>Emitido por: {item.senderName}</span>
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-200/50 text-[11px] text-slate-400 font-medium">
+                    <span>Emitido por: <strong className="text-slate-700">{item.senderName}</strong></span>
                     {item.actionUrl && (
-                      <span className="text-blue-600 font-medium">
+                      <span className="text-blue-600 font-bold">
                         Acción: {item.actionUrl}
                       </span>
                     )}
