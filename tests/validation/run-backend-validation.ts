@@ -269,6 +269,29 @@ async function main() {
   console.log('🚀 INICIANDO VALIDACIÓN BACKEND, RBAC, MULTI-TENANT Y FINANZAS');
   console.log('===================================================================');
 
+  // Diagnóstico inicial de estado de Unidad A1 (Casa 01)
+  {
+    const unitRow = await pool.query(
+      'SELECT id, unit_number, current_balance, solvency_status FROM units WHERE id = $1',
+      [IDS.unitA1]
+    );
+    const invoicesRows = await pool.query(
+      'SELECT id, concept, amount, due_date, status FROM maintenance_invoices WHERE unit_id = $1 ORDER BY due_date ASC',
+      [IDS.unitA1]
+    );
+    const bookingsRows = await pool.query(
+      'SELECT id, amenity_id, booking_date, start_time, end_time, status FROM amenity_bookings WHERE unit_id = $1 ORDER BY booking_date ASC',
+      [IDS.unitA1]
+    );
+    console.log('[DIAGNÓSTICO INICIAL BD] Estado de Unidad A1:', {
+      unit: unitRow.rows[0] || null,
+      invoicesCount: invoicesRows.rowCount,
+      invoices: invoicesRows.rows,
+      bookingsCount: bookingsRows.rowCount,
+      bookings: bookingsRows.rows,
+    });
+  }
+
   // =========================================================================
   // 1. VERIFICACIÓN H-01: RLS EN POSTGRESQL (qoreadmin vs rol sin BYPASSRLS)
   // =========================================================================
@@ -1540,6 +1563,16 @@ async function main() {
   const guardVerifyQr = await runWithRoleContext('SECURITY_GUARD_A', () =>
     qrActions.verifyAccessQR(residentQr.value!, IDS.clusterA)
   );
+
+  console.log('Detalle de flujo legítimo Residente/Guardia:', {
+    residentOwnTicketsStatus: residentOwnTickets.status,
+    residentOwnPassesStatus: residentOwnPasses.status,
+    guardVerifyQrStatus: guardVerifyQr.status,
+    guardVerifyQrIsValid: guardVerifyQr.value?.isValid,
+    guardVerifyQrReason: guardVerifyQr.value?.reason,
+    guardVerifyQrIsSolvent: guardVerifyQr.value?.isSolvent,
+    guardVerifyQrBalance: guardVerifyQr.value?.currentBalance,
+  });
 
   const antiOverRestriction = {
     tenantAdminCanSwitchToClusterBInSameTenant:

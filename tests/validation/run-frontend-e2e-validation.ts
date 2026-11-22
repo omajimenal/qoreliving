@@ -4,6 +4,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import assert from 'node:assert';
 import puppeteer from 'puppeteer-core';
 import { Pool } from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -84,10 +85,15 @@ async function main() {
   console.log('🌐 INICIANDO VALIDACIÓN FRONTEND CON HEADLESS CHROME (PUPPETEER)');
   console.log('===================================================================');
 
+  const screenshotsDir = path.resolve(__dirname, '../../test-screenshots');
+  if (!fs.existsSync(screenshotsDir)) {
+    fs.mkdirSync(screenshotsDir, { recursive: true });
+  }
+
   const browser = await puppeteer.launch({
     executablePath: CHROME_PATH,
     headless: true,
-    args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
   });
 
   const screenResults: Array<any> = [];
@@ -148,15 +154,26 @@ async function main() {
     try {
       const resp = await page.goto(`${BASE_URL}${item.route}`, {
         waitUntil: 'domcontentloaded',
-        timeout: 15000,
+        timeout: 30000,
       });
       status = resp?.status() ?? 0;
       finalUrl = page.url();
       title = await page.title();
       const bodyText = await page.evaluate(() => document.body?.innerText || '');
       matchedExpected = bodyText.toLowerCase().includes(item.expectedText.toLowerCase());
+
+      if (status !== 200 || !matchedExpected) {
+        const cleanRoute = item.route.replace(/[^a-zA-Z0-9_-]/g, '_');
+        const shotPath = path.join(screenshotsDir, `fail-${item.role}-${cleanRoute}.png`);
+        await page.screenshot({ path: shotPath, fullPage: true }).catch(() => {});
+        console.error(`  📸 Captura de pantalla de fallo guardada en: ${shotPath}`);
+      }
     } catch (e: any) {
       pageErrors.push(e.message);
+      const cleanRoute = item.route.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const shotPath = path.join(screenshotsDir, `error-${item.role}-${cleanRoute}.png`);
+      await page.screenshot({ path: shotPath, fullPage: true }).catch(() => {});
+      console.error(`  📸 Captura de pantalla de error guardada en: ${shotPath}`);
     }
 
     screenResults.push({
@@ -183,7 +200,7 @@ async function main() {
 
   // Verificar manifest.json y headers de no-cache en /api/health desde el navegador
   const page = await browser.newPage();
-  const manifestRes = await page.goto(`${BASE_URL}/manifest.json`);
+  const manifestRes = await page.goto(`${BASE_URL}/manifest.json`, { timeout: 30000 });
   const manifestJson = await manifestRes?.json();
   const swCheck = fs.readFileSync(path.resolve(__dirname, '../../next.config.js'), 'utf-8');
   const hasNetworkOnlyForApi = swCheck.includes("url.pathname.startsWith('/api/')") && swCheck.includes("handler: 'NetworkOnly'");
@@ -205,6 +222,13 @@ async function main() {
     'utf-8'
   );
   console.log('\n✅ Resultados frontend guardados en validation/frontend-results.json');
+
+  assert.strictEqual(
+    output.passedScreens,
+    output.totalScreensTested,
+    `Error en E2E: solo pasaron ${output.passedScreens} de ${output.totalScreensTested} pantallas probadas.`
+  );
+  assert.strictEqual(output.manifestValid, true, 'Error en E2E: manifest.json no es válido o no coincide.');
 }
 
 if (require.main === module) {

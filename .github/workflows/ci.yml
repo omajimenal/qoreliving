@@ -9,9 +9,15 @@ on:
     branches-ignore:
       - main
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+
     services:
       postgres:
         image: postgres:16-alpine
@@ -50,78 +56,213 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Apply Migrations (db:migrate)
+      - name: Apply Base Migrations (db:migrate)
         run: npm run db:migrate
 
       - name: Verify Schema Consistency (drizzle-kit check)
         run: npx drizzle-kit check
 
-      - name: Seed Validation Database
+      - name: Seed Base Database
         run: npx tsx tests/validation/seed-validation.ts
+
+      - name: Create Template Database
+        run: ./scripts/ci/fresh-db.sh create-template
 
       - name: Type check (tsc --noEmit)
         run: npx tsc --noEmit
-
-      - name: Run In-Process Regression & Isolation Suites
-        env:
-          SESSION_SECRET: validation-only-32-byte-secret-key-2026
-        run: |
-          npx tsx tests/validation/test_timezone_regression.ts
-          npx tsx tests/validation/test_b07_rbac.ts
-          npx tsx tests/validation/test_b07_server_actions.ts
-          npx tsx tests/validation/test_storage_suite.ts
-          npx tsx tests/validation/test_push_banner_suite.ts
-          npx tsx tests/validation/test_images_unoptimized.ts
-          npx tsx tests/validation/test_b13_suite.ts
-          npx tsx tests/validation/test_actions_isolation_server.ts
 
       - name: Build Next.js Production
         run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: 1
-          # SESSION_SECRET omitido intencionalmente durante el build
+          # SESSION_SECRET y reloj congelado omitidos intencionalmente durante el build
 
-      - name: Prepare Standalone Assets
+      - name: Prepare Standalone Assets & Logging Directories
         run: |
           cp -r public .next/standalone/public
           cp -r .next/static .next/standalone/.next/static
+          mkdir -p logs test-screenshots
 
-      - name: Start Production Server in Background
+      # =========================================================================
+      # SUITES EN PROCESO (CADA UNA EN SU PROPIA BD AISLADA DESDE LA PLANTILLA)
+      # =========================================================================
+
+      - name: "Suite 1: Timezone & Date Cutoffs Regression"
+        if: ${{ !cancelled() }}
+        env:
+          DATABASE_URL: postgresql://qoreadmin:qoresecret@localhost:5432/qoreliving_suite_timezone
+          SESSION_SECRET: validation-only-32-byte-secret-key-2026
+          NODE_OPTIONS: --require ./tests/helpers/freeze-clock.cjs
         run: |
+          ./scripts/ci/fresh-db.sh qoreliving_suite_timezone
+          npx tsx tests/validation/test_timezone_regression.ts | tee logs/suite-1-timezone.log
+
+      - name: "Suite 2: B-07 RBAC Governance & Capabilities"
+        if: ${{ !cancelled() }}
+        env:
+          DATABASE_URL: postgresql://qoreadmin:qoresecret@localhost:5432/qoreliving_suite_b07_rbac
+          SESSION_SECRET: validation-only-32-byte-secret-key-2026
+          NODE_OPTIONS: --require ./tests/helpers/freeze-clock.cjs
+        run: |
+          ./scripts/ci/fresh-db.sh qoreliving_suite_b07_rbac
+          npx tsx tests/validation/test_b07_rbac.ts | tee logs/suite-2-b07-rbac.log
+
+      - name: "Suite 3: B-07 Server Actions Authorization"
+        if: ${{ !cancelled() }}
+        env:
+          DATABASE_URL: postgresql://qoreadmin:qoresecret@localhost:5432/qoreliving_suite_b07_actions
+          SESSION_SECRET: validation-only-32-byte-secret-key-2026
+          NODE_OPTIONS: --require ./tests/helpers/freeze-clock.cjs
+        run: |
+          ./scripts/ci/fresh-db.sh qoreliving_suite_b07_actions
+          npx tsx tests/validation/test_b07_server_actions.ts | tee logs/suite-3-b07-actions.log
+
+      - name: "Suite 4: Storage & Files Access Control"
+        if: ${{ !cancelled() }}
+        env:
+          DATABASE_URL: postgresql://qoreadmin:qoresecret@localhost:5432/qoreliving_suite_storage
+          SESSION_SECRET: validation-only-32-byte-secret-key-2026
+          NODE_OPTIONS: --require ./tests/helpers/freeze-clock.cjs
+        run: |
+          ./scripts/ci/fresh-db.sh qoreliving_suite_storage
+          npx tsx tests/validation/test_storage_suite.ts | tee logs/suite-4-storage.log
+
+      - name: "Suite 5: Push & Banner Resiliency"
+        if: ${{ !cancelled() }}
+        env:
+          DATABASE_URL: postgresql://qoreadmin:qoresecret@localhost:5432/qoreliving_suite_push
+          SESSION_SECRET: validation-only-32-byte-secret-key-2026
+          NODE_OPTIONS: --require ./tests/helpers/freeze-clock.cjs
+        run: |
+          ./scripts/ci/fresh-db.sh qoreliving_suite_push
+          npx tsx tests/validation/test_push_banner_suite.ts | tee logs/suite-5-push.log
+
+      - name: "Suite 6: Image Optimization Configuration"
+        if: ${{ !cancelled() }}
+        env:
+          DATABASE_URL: postgresql://qoreadmin:qoresecret@localhost:5432/qoreliving_suite_images
+          SESSION_SECRET: validation-only-32-byte-secret-key-2026
+          NODE_OPTIONS: --require ./tests/helpers/freeze-clock.cjs
+        run: |
+          ./scripts/ci/fresh-db.sh qoreliving_suite_images
+          npx tsx tests/validation/test_images_unoptimized.ts | tee logs/suite-6-images.log
+
+      - name: "Suite 7: B-13 Folio Sequencing & Advisory Lock"
+        if: ${{ !cancelled() }}
+        env:
+          DATABASE_URL: postgresql://qoreadmin:qoresecret@localhost:5432/qoreliving_suite_b13
+          SESSION_SECRET: validation-only-32-byte-secret-key-2026
+          NODE_OPTIONS: --require ./tests/helpers/freeze-clock.cjs
+        run: |
+          ./scripts/ci/fresh-db.sh qoreliving_suite_b13
+          npx tsx tests/validation/test_b13_suite.ts | tee logs/suite-7-b13.log
+
+      - name: "Suite 8: Multi-tenant Actions Isolation"
+        if: ${{ !cancelled() }}
+        env:
+          DATABASE_URL: postgresql://qoreadmin:qoresecret@localhost:5432/qoreliving_suite_isolation
+          SESSION_SECRET: validation-only-32-byte-secret-key-2026
+          NODE_OPTIONS: --require ./tests/helpers/freeze-clock.cjs
+        run: |
+          ./scripts/ci/fresh-db.sh qoreliving_suite_isolation
+          npx tsx tests/validation/test_actions_isolation_server.ts | tee logs/suite-8-isolation.log
+
+      # =========================================================================
+      # SUITE 9: SERVIDOR DE PRODUCCIÓN CI Y VALIDACIÓN BACKEND HTTP
+      # =========================================================================
+
+      - name: "Start Production Server for Backend Validation"
+        if: ${{ !cancelled() }}
+        run: |
+          ./scripts/ci/fresh-db.sh qoreliving_backend
           PORT=3099 HOSTNAME=127.0.0.1 NODE_ENV=production \
-          DATABASE_URL="postgresql://qoreadmin:qoresecret@localhost:5432/qoreliving_db" \
+          DATABASE_URL="postgresql://qoreadmin:qoresecret@localhost:5432/qoreliving_backend" \
           PGSSLMODE=disable \
           SESSION_SECRET="validation-only-32-byte-secret-key-2026" \
           STORAGE_DRIVER=local \
           UPLOAD_DIR=./uploads \
-          node .next/standalone/server.js > /tmp/nextjs-server.log 2>&1 &
-          echo $! > /tmp/nextjs-server.pid
-          echo "Server started with PID $(cat /tmp/nextjs-server.pid)"
+          NODE_OPTIONS="--require ./tests/helpers/freeze-clock.cjs" \
+          node .next/standalone/server.js > logs/nextjs-backend-server.log 2>&1 &
+          echo $! > /tmp/backend-server.pid
+          echo "Backend server started with PID $(cat /tmp/backend-server.pid)"
 
-      - name: Wait for Server Healthcheck
+      - name: "Wait for Backend Server Healthcheck"
+        if: ${{ !cancelled() }}
         run: |
           curl --retry 30 --retry-delay 2 --retry-connrefused -f http://127.0.0.1:3099/api/health
 
-      - name: Run HTTP & E2E Validation Suites
+      - name: "Suite 9: Run Backend Validation Suite"
+        if: ${{ !cancelled() }}
         env:
           BASE_URL: http://127.0.0.1:3099
+          DATABASE_URL: postgresql://qoreadmin:qoresecret@localhost:5432/qoreliving_backend
           SESSION_SECRET: validation-only-32-byte-secret-key-2026
-          CHROME_PATH: /usr/bin/google-chrome
+          NODE_OPTIONS: --require ./tests/helpers/freeze-clock.cjs
         run: |
-          npx tsx tests/validation/run-backend-validation.ts
-          npx tsx tests/validation/run-frontend-e2e-validation.ts
+          npx tsx tests/validation/run-backend-validation.ts | tee logs/suite-9-backend-validation.log
 
-      - name: Stop Production Server
+      - name: "Stop Backend Server"
         if: always()
         run: |
-          if [ -f /tmp/nextjs-server.pid ]; then
-            kill $(cat /tmp/nextjs-server.pid) || true
+          if [ -f /tmp/backend-server.pid ]; then
+            kill $(cat /tmp/backend-server.pid) || true
+            rm -f /tmp/backend-server.pid
           fi
 
-      - name: Upload Server Logs on Failure
-        if: failure()
+      # =========================================================================
+      # SUITE 10: SERVIDOR DE PRODUCCIÓN CI Y VALIDACIÓN FRONTEND E2E (38 SCREENS)
+      # =========================================================================
+
+      - name: "Start Production Server for Frontend E2E"
+        if: ${{ !cancelled() }}
+        run: |
+          ./scripts/ci/fresh-db.sh qoreliving_e2e
+          PORT=3099 HOSTNAME=127.0.0.1 NODE_ENV=production \
+          DATABASE_URL="postgresql://qoreadmin:qoresecret@localhost:5432/qoreliving_e2e" \
+          PGSSLMODE=disable \
+          SESSION_SECRET="validation-only-32-byte-secret-key-2026" \
+          STORAGE_DRIVER=local \
+          UPLOAD_DIR=./uploads \
+          NODE_OPTIONS="--require ./tests/helpers/freeze-clock.cjs" \
+          node .next/standalone/server.js > logs/nextjs-e2e-server.log 2>&1 &
+          echo $! > /tmp/e2e-server.pid
+          echo "E2E server started with PID $(cat /tmp/e2e-server.pid)"
+
+      - name: "Wait for E2E Server Healthcheck"
+        if: ${{ !cancelled() }}
+        run: |
+          curl --retry 30 --retry-delay 2 --retry-connrefused -f http://127.0.0.1:3099/api/health
+
+      - name: "Suite 10: Run Frontend 38 Screens E2E Validation"
+        if: ${{ !cancelled() }}
+        env:
+          BASE_URL: http://127.0.0.1:3099
+          DATABASE_URL: postgresql://qoreadmin:qoresecret@localhost:5432/qoreliving_e2e
+          SESSION_SECRET: validation-only-32-byte-secret-key-2026
+          CHROME_PATH: /usr/bin/google-chrome
+          NODE_OPTIONS: --require ./tests/helpers/freeze-clock.cjs
+        run: |
+          npx tsx tests/validation/run-frontend-e2e-validation.ts | tee logs/suite-10-frontend-e2e.log
+
+      - name: "Stop E2E Server"
+        if: always()
+        run: |
+          if [ -f /tmp/e2e-server.pid ]; then
+            kill $(cat /tmp/e2e-server.pid) || true
+            rm -f /tmp/e2e-server.pid
+          fi
+
+      # =========================================================================
+      # ARTEFACTOS Y DIAGNÓSTICO (SIEMPRE SE SUBEN)
+      # =========================================================================
+
+      - name: "Upload Validation Logs and Artifacts"
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: nextjs-server-log
-          path: /tmp/nextjs-server.log
+          name: ci-validation-artifacts
+          path: |
+            logs/
+            test-screenshots/
+            tests/validation/frontend-results.json
           if-no-files-found: ignore

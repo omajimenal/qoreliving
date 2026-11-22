@@ -67,9 +67,9 @@ async function main() {
   const results: Record<string, { expected: string; actual: string; passed: boolean }> = {};
 
   // Limpieza inicial idempotente para permitir reejecuciones consecutivas
+  // (Nota: financial_audit_logs es estrictamente inmutable y append-only por trigger prevent_financial_audit_mutation)
   await pool.query(`
     DELETE FROM payment_receipts WHERE receipt_folio LIKE 'TESTB13-%';
-    DELETE FROM financial_audit_logs WHERE receipt_folio LIKE 'TESTB13-%';
     DELETE FROM maintenance_invoices WHERE concept IN ('Cuota Caso A', 'Cuota Caso B', 'Cuota D1', 'Cuota D2', 'Cuota Caso E', 'Cuota Caso F');
   `);
 

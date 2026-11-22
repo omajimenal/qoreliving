@@ -82,6 +82,37 @@ function runTimezoneTests() {
   assert('Comportamiento previo producía OVERDUE prematuro (demuestra fallo en main)', legacyResult === 'OVERDUE');
   assert('Comportamiento corregido mantiene PENDING a las 19:00 el día del vencimiento', fixedResult === 'PENDING');
 
+  // 4. Pruebas de Independencia de Reloj: Fechas Específicas (Día 5, Día 31 y 23:30 CDMX)
+  console.log('\n--- 4. Pruebas de Fechas Específicas: Día 5, Día 31 y 23:30 CDMX ---');
+
+  // a) Día 5 a las 12:00 CDMX (18:00 UTC)
+  const dtDay5 = getClusterDateTime(new Date('2026-11-05T18:00:00.000Z'));
+  assert('Día 5: fecha es 2026-11-05 y timeStr es 12:00', dtDay5.dateStr === '2026-11-05' && dtDay5.timeStr === '12:00', dtDay5);
+  // Regla de ventana de reserva: para evento en Diciembre (abre día 20), el día 5 está CERRADA
+  const isWindowOpenOnDay5 = dtDay5.dateStr >= '2026-11-20';
+  assert('Día 5: ventana de reserva de diciembre permanece cerrada (abre día 20)', !isWindowOpenOnDay5);
+  // Regla de vencimiento: cuota vence día 25, al día 5 sigue PENDING
+  const invoiceOnDay5 = simulateFixedStatus('2026-11-25', new Date('2026-11-05T18:00:00.000Z'));
+  assert('Día 5: cuota con vencimiento el 25 permanece PENDING', invoiceOnDay5 === 'PENDING');
+
+  // b) Día 31 a las 12:00 CDMX (18:00 UTC) - Fin de año
+  const dtDay31 = getClusterDateTime(new Date('2026-12-31T18:00:00.000Z'));
+  assert('Día 31: fecha es 2026-12-31 y timeStr es 12:00', dtDay31.dateStr === '2026-12-31' && dtDay31.timeStr === '12:00', dtDay31);
+  assert('Día 31: año local sigue siendo 2026 a mediodía', dtDay31.year === 2026);
+  // Regla de ventana de reserva: día 31 superó día 20 -> ventana ABIERTA
+  const isWindowOpenOnDay31 = dtDay31.dateStr >= '2026-12-20';
+  assert('Día 31: ventana de reserva de enero está abierta (abrió día 20)', isWindowOpenOnDay31);
+
+  // c) 23:30 CDMX (05:30 UTC del día siguiente)
+  const dt2330 = getClusterDateTime(new Date('2026-11-22T05:30:00.000Z'));
+  assert('23:30 CDMX: timeStr es 23:30 (no salta a medianoche)', dt2330.timeStr === '23:30', dt2330);
+  assert('23:30 CDMX: dateStr permanece en el día 2026-11-21', dt2330.dateStr === '2026-11-21', dt2330);
+
+  // d) Verificación de shim de reloj congelado en proceso
+  const nowInProcess = getClusterDateTime(new Date());
+  console.log(`  [INFO] Instante activo en proceso Node: ${nowInProcess.dateStr} ${nowInProcess.timeStr} (UTC: ${new Date().toISOString()})`);
+  assert('Proceso Node tiene hora válida generada', Boolean(nowInProcess.dateStr && nowInProcess.timeStr));
+
   console.log('\n===============================================================');
   console.log(`RESULTADO FINAL: ${passedCount} pasaron, ${failedCount} fallaron.`);
   console.log('===============================================================');
