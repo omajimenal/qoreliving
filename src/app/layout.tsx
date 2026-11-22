@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { cn } from '@/lib/utils';
+import { ThemeProvider } from '@/shared/components/theme-provider';
 
 export const metadata: Metadata = {
   title: {
@@ -42,13 +43,38 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es" className={cn('font-sans')}>
+    <html lang="es" className={cn('font-sans')} suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-content" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
         <link rel="apple-touch-icon-precomposed" sizes="180x180" href="/apple-touch-icon.png?v=2" />
         <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png?v=2" />
         <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16x16.png?v=2" />
+        {/* Prevención de parpadeo de tema (FOUC) ejecutado antes del render del DOM */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                try {
+                  var stored = localStorage.getItem('qore_theme_preference');
+                  var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                  var isDark = stored === 'dark' || ((!stored || stored === 'system') && systemDark);
+                  if (isDark) {
+                    document.documentElement.classList.add('dark');
+                    document.documentElement.style.colorScheme = 'dark';
+                  } else {
+                    document.documentElement.classList.remove('dark');
+                    document.documentElement.style.colorScheme = 'light';
+                  }
+                  var meta = document.querySelector('meta[name="theme-color"]');
+                  if (meta) {
+                    meta.setAttribute('content', isDark ? '#070b14' : '#f8fafc');
+                  }
+                } catch (e) {}
+              })();
+            `,
+          }}
+        />
         {/* Limpieza automática de Service Workers residuales en localhost para evitar bloqueos de Workbox */}
         <script
           dangerouslySetInnerHTML={{
@@ -64,7 +90,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           }}
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <ThemeProvider>
+          {children}
+        </ThemeProvider>
+      </body>
     </html>
   );
 }

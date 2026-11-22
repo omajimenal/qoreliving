@@ -64,25 +64,25 @@ export function AdminTicketBoard({
     switch (priority) {
       case 'URGENT':
         return (
-          <span className="liquid-pill px-2.5 py-0.5 text-[10px] font-black border-rose-500/30 bg-rose-500/15 text-rose-800">
+          <span className="liquid-pill px-2.5 py-0.5 text-[10px] font-black border-rose-500/30 bg-rose-500/15 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/20 dark:text-rose-300">
             Urgente
           </span>
         );
       case 'HIGH':
         return (
-          <span className="liquid-pill px-2.5 py-0.5 text-[10px] font-black border-amber-500/30 bg-amber-500/15 text-amber-800">
+          <span className="liquid-pill px-2.5 py-0.5 text-[10px] font-black border-amber-500/30 bg-amber-500/15 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/20 dark:text-amber-300">
             Alta
           </span>
         );
       case 'MEDIUM':
         return (
-          <span className="liquid-pill px-2.5 py-0.5 text-[10px] font-bold border-blue-500/30 bg-blue-500/15 text-blue-800">
+          <span className="liquid-pill px-2.5 py-0.5 text-[10px] font-bold border-blue-500/30 bg-blue-500/15 text-blue-800 dark:border-blue-500/30 dark:bg-blue-500/20 dark:text-blue-300">
             Media
           </span>
         );
       default:
         return (
-          <span className="liquid-pill px-2.5 py-0.5 text-[10px] font-bold border-slate-300/60 bg-slate-200/60 text-slate-700">
+          <span className="liquid-pill px-2.5 py-0.5 text-[10px] font-bold border-slate-300/60 bg-slate-200/60 text-slate-700 dark:border-white/10 dark:bg-slate-800/60 dark:text-slate-300">
             Baja
           </span>
         );
@@ -105,18 +105,18 @@ export function AdminTicketBoard({
   }
 
   return (
-    <section className="liquid-glass rounded-[2.25rem] p-6 sm:p-7 shadow-sm border border-white/70 space-y-5">
+    <section className="liquid-glass rounded-[2.25rem] p-6 sm:p-7 shadow-sm border border-white/70 dark:border-white/10 space-y-5">
       {/* FILTROS SEGMENTADOS */}
       <div className="flex flex-wrap items-center gap-3 pb-2">
         <div className="flex items-center gap-2">
-          <Filter size={15} className="text-slate-400" />
-          <span className="text-xs font-black uppercase tracking-wider text-slate-500">Filtros:</span>
+          <Filter size={15} className="text-slate-400 dark:text-slate-500" />
+          <span className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Filtros:</span>
         </div>
 
         <select
           value={statusFilter}
           onChange={(event) => setStatusFilter(event.target.value)}
-          className="liquid-input rounded-2xl min-h-[42px] px-3.5 text-xs font-bold text-slate-800 shadow-2xs"
+          className="liquid-input rounded-2xl min-h-[42px] px-3.5 text-xs font-bold text-slate-800 dark:text-white shadow-2xs"
         >
           <option value="ALL">Todos los estados</option>
           <option value="OPEN">Abierto</option>
@@ -128,7 +128,7 @@ export function AdminTicketBoard({
         <select
           value={priorityFilter}
           onChange={(event) => setPriorityFilter(event.target.value)}
-          className="liquid-input rounded-2xl min-h-[42px] px-3.5 text-xs font-bold text-slate-800 shadow-2xs"
+          className="liquid-input rounded-2xl min-h-[42px] px-3.5 text-xs font-bold text-slate-800 dark:text-white shadow-2xs"
         >
           <option value="ALL">Todas las prioridades</option>
           <option value="LOW">Baja</option>
@@ -139,8 +139,8 @@ export function AdminTicketBoard({
       </div>
 
       {message && (
-        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/15 p-4 text-xs font-black text-emerald-950 flex items-center gap-2">
-          <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/15 dark:bg-emerald-500/20 p-4 text-xs font-black text-emerald-950 dark:text-emerald-200 flex items-center gap-2">
+          <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
           <span>{message}</span>
         </div>
       )}
@@ -149,35 +149,35 @@ export function AdminTicketBoard({
       <div className="grid gap-4 lg:grid-cols-2">
         {filtered.map((ticket) => (
           <article
-            className="liquid-glass-subtle rounded-2xl p-5 border border-white/60 hover:bg-white/70 transition-all shadow-2xs flex flex-col justify-between space-y-3.5"
+            className="liquid-glass-subtle rounded-2xl p-5 border border-white/60 dark:border-white/10 hover:bg-white/70 dark:hover:bg-slate-800/50 transition-all shadow-2xs flex flex-col justify-between space-y-3.5"
             key={ticket.id}
           >
             <div>
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <span className="font-mono text-[11px] font-black text-blue-700">
+                  <span className="font-mono text-[11px] font-black text-blue-700 dark:text-blue-400">
                     {ticket.folio || 'SIN-FOLIO'}
                   </span>
-                  <h3 className="mt-1 text-base font-black text-slate-900">{ticket.title}</h3>
-                  <p className="text-xs font-medium text-slate-500 mt-0.5">
-                    {ticket.unitNumber} · <span className="font-bold text-slate-700">{ticket.residentName}</span>
+                  <h3 className="mt-1 text-base font-black text-slate-900 dark:text-white">{ticket.title}</h3>
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                    {ticket.unitNumber} · <span className="font-bold text-slate-700 dark:text-slate-300">{ticket.residentName}</span>
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-1.5">
                   {getPriorityBadge(ticket.priority)}
-                  <span className="liquid-pill px-2 py-0.5 text-[10px] font-bold text-slate-600 bg-white/70 border-slate-200">
+                  <span className="liquid-pill px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300 bg-white/70 dark:bg-slate-800/70 border-slate-200 dark:border-white/10">
                     {getStatusLabel(ticket.status)}
                   </span>
                 </div>
               </div>
 
-              <p className="mt-3 text-xs text-slate-600 font-medium leading-relaxed">
+              <p className="mt-3 text-xs text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
                 {ticket.description}
               </p>
 
               {ticket.photoUrl && (
                 <a
-                  className="mt-2.5 inline-flex items-center gap-1 text-xs font-extrabold text-blue-600 hover:text-blue-800 transition"
+                  className="mt-2.5 inline-flex items-center gap-1 text-xs font-extrabold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition"
                   href={ticket.photoUrl}
                   target="_blank"
                   rel="noreferrer"
@@ -188,13 +188,13 @@ export function AdminTicketBoard({
               )}
             </div>
 
-            <div className="space-y-3 pt-2 border-t border-slate-200/50">
+            <div className="space-y-3 pt-2 border-t border-slate-200/50 dark:border-white/10">
               <textarea
                 value={notes[ticket.id] ?? ''}
                 onChange={(event) =>
                   setNotes((current) => ({ ...current, [ticket.id]: event.target.value }))
                 }
-                className="liquid-input min-h-20 w-full rounded-2xl p-3 text-xs font-medium text-slate-900 shadow-2xs"
+                className="liquid-input min-h-20 w-full rounded-2xl p-3 text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-2xs"
                 placeholder={ticket.technicianNotes || 'Notas de avance o cuadrilla asignada...'}
               />
 
@@ -203,7 +203,7 @@ export function AdminTicketBoard({
                   <select
                     name="status"
                     defaultValue={ticket.status === 'OPEN' ? 'IN_PROGRESS' : ticket.status}
-                    className="liquid-input min-w-0 flex-1 rounded-xl p-2.5 text-xs font-bold text-slate-800"
+                    className="liquid-input min-w-0 flex-1 rounded-xl p-2.5 text-xs font-bold text-slate-800 dark:text-white"
                   >
                     <option value="IN_PROGRESS">En proceso</option>
                     <option value="RESOLVED">Marcar resuelto</option>
@@ -213,7 +213,7 @@ export function AdminTicketBoard({
                   <select
                     name="assignedTo"
                     defaultValue=""
-                    className="liquid-input min-w-0 flex-1 rounded-xl p-2.5 text-xs font-bold text-slate-800"
+                    className="liquid-input min-w-0 flex-1 rounded-xl p-2.5 text-xs font-bold text-slate-800 dark:text-white"
                   >
                     <option value="">Sin asignar</option>
                     {assignees.map((assignee) => (
@@ -233,7 +233,7 @@ export function AdminTicketBoard({
         ))}
 
         {filtered.length === 0 && (
-          <div className="col-span-full py-10 text-center text-slate-400 font-medium text-xs">
+          <div className="col-span-full py-10 text-center text-slate-400 dark:text-slate-500 font-medium text-xs">
             No hay incidencias reportadas con estos filtros seleccionados.
           </div>
         )}

@@ -66,7 +66,7 @@ export function ResidentQrCard({
   return (
     <div className="w-full max-w-sm mx-auto overflow-hidden">
       {/* TARJETA TIPO APPLE WALLET PASS */}
-      <Card className="w-full overflow-hidden rounded-[2.25rem] border border-white/80 bg-white/95 shadow-xl py-0 gap-0 backdrop-blur-2xl">
+      <Card className="w-full overflow-hidden rounded-[2.25rem] border border-white/80 dark:border-white/10 bg-white/95 dark:bg-slate-900/90 shadow-xl py-0 gap-0 backdrop-blur-2xl">
         <div className="relative overflow-hidden bg-gradient-to-br from-[#0b1b30] via-[#0e2a4a] to-[#005a3c] p-5 text-white">
           {/* Brillo especular superior */}
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
@@ -96,18 +96,18 @@ export function ResidentQrCard({
             role="status"
             className={`w-full rounded-2xl border px-3.5 py-2.5 text-xs font-bold text-center flex flex-wrap items-center justify-center gap-1.5 break-words whitespace-normal shadow-xs liquid-pill ${
               isSolvent
-                ? 'border-emerald-500/30 bg-emerald-50/90 text-emerald-800'
-                : 'border-rose-500/30 bg-rose-50/90 text-rose-800'
+                ? 'border-emerald-500/30 bg-emerald-50/90 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-500/40'
+                : 'border-rose-500/30 bg-rose-50/90 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-500/40'
             }`}
           >
             {isSolvent ? (
               <>
-                <ShieldCheck size={16} className="shrink-0 text-emerald-700" />
+                <ShieldCheck size={16} className="shrink-0 text-emerald-700 dark:text-emerald-400" />
                 <span>● Al corriente · Acceso Autorizado</span>
               </>
             ) : (
               <>
-                <ShieldAlert size={16} className="shrink-0 text-rose-700" />
+                <ShieldAlert size={16} className="shrink-0 text-rose-700 dark:text-rose-400" />
                 <span>
                   ● Acceso Restringido · Adeudo vencido de ${Number(currentBalance).toFixed(2)} MXN
                 </span>
@@ -116,7 +116,7 @@ export function ResidentQrCard({
           </div>
 
           {/* SUPERFICIE DE ALTO CONTRASTE PARA LECTURA QR EN CASETA */}
-          <div className="mt-4 flex items-center justify-center rounded-3xl border border-slate-200/80 bg-slate-50/90 p-4 shadow-inner">
+          <div className="mt-4 flex items-center justify-center rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-950/60 p-4 shadow-inner">
             <div className="rounded-2xl bg-white p-3 shadow-sm border border-slate-200/90">
               <QRCodeSVG
                 value={token}
@@ -129,10 +129,10 @@ export function ResidentQrCard({
           </div>
 
           <div className="mt-4 text-center">
-            <p className="text-xs font-semibold text-slate-500 break-words">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 break-words">
               Código dinámico TOTP · Se actualiza automáticamente
             </p>
-            <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
               <div
                 className={`h-full transition-all duration-1000 ease-linear rounded-full ${
                   isSolvent ? 'bg-[#00875a]' : 'bg-blue-600'
@@ -140,11 +140,11 @@ export function ResidentQrCard({
                 style={{ width: `${(secondsLeft / 60) * 100}%` }}
               />
             </div>
-            <p className="mt-2 text-[11px] font-bold text-slate-400">
+            <p className="mt-2 text-[11px] font-bold text-slate-400 dark:text-slate-500">
               Renovación en {secondsLeft}s
             </p>
             {error && (
-              <p className="mt-2 text-xs font-semibold text-rose-700 break-words">{error}</p>
+              <p className="mt-2 text-xs font-semibold text-rose-700 dark:text-rose-400 break-words">{error}</p>
             )}
           </div>
         </CardContent>

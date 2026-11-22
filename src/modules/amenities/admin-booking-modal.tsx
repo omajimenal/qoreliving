@@ -148,12 +148,12 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="max-w-lg rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xl">
+      <DialogContent className="max-w-lg rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-slate-900 p-6 shadow-2xl">
         <DialogHeader className="text-left">
-          <DialogTitle className="text-xl font-extrabold text-slate-900">
+          <DialogTitle className="text-xl font-extrabold text-slate-900 dark:text-white">
             Registrar Reservación Directa
           </DialogTitle>
-          <DialogDescription className="text-xs text-slate-500">
+          <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
             Reserva una amenidad en nombre de una vivienda con asignación y confirmación inmediata en el calendario.
           </DialogDescription>
         </DialogHeader>
@@ -162,8 +162,8 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
           <div
             className={`flex items-start gap-2.5 rounded-2xl p-3.5 text-xs font-medium ${
               feedback.type === 'success'
-                ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
-                : 'border border-rose-200 bg-rose-50 text-rose-800'
+                ? 'border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+                : 'border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300'
             }`}
           >
             {feedback.type === 'success' ? (
@@ -178,14 +178,14 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
         <form onSubmit={handleSubmit} className="space-y-4 pt-1">
           {/* AMENIDAD */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700">
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
               Amenidad <span className="text-rose-500">*</span>
             </label>
             <select
               value={selectedAmenityId}
               onChange={(e) => setSelectedAmenityId(e.target.value)}
               required
-              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 shadow-xs focus:border-blue-500 focus:outline-hidden"
+              className="min-h-[44px] w-full rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 px-3 text-xs font-medium text-slate-800 dark:text-white shadow-xs focus:border-blue-500 focus:outline-hidden"
             >
               {amenities.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -197,14 +197,14 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
 
           {/* VIVIENDA / RESIDENTE TITULAR */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700">
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
               Vivienda / Residente Titular <span className="text-rose-500">*</span>
             </label>
             <select
               value={selectedUnitId}
               onChange={(e) => setSelectedUnitId(e.target.value)}
               required
-              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 shadow-xs focus:border-blue-500 focus:outline-hidden"
+              className="min-h-[44px] w-full rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 px-3 text-xs font-medium text-slate-800 dark:text-white shadow-xs focus:border-blue-500 focus:outline-hidden"
             >
               {units.map((u) => (
                 <option key={u.unitId} value={u.unitId}>
@@ -217,7 +217,7 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
           {/* FECHA Y RANGO DE HORARIOS */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">
+              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                 Fecha <span className="text-rose-500">*</span>
               </label>
               <input
@@ -225,12 +225,12 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
                 value={bookingDate}
                 onChange={(e) => setBookingDate(e.target.value)}
                 required
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 shadow-xs focus:border-blue-500 focus:outline-hidden"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 px-3 text-xs font-medium text-slate-800 dark:text-white shadow-xs focus:border-blue-500 focus:outline-hidden"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">
+              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                 Hora Inicio <span className="text-rose-500">*</span>
               </label>
               <input
@@ -238,12 +238,12 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
                 required
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 shadow-xs focus:border-blue-500 focus:outline-hidden"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 px-3 text-xs font-medium text-slate-800 dark:text-white shadow-xs focus:border-blue-500 focus:outline-hidden"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">
+              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                 Hora Fin <span className="text-rose-500">*</span>
               </label>
               <input
@@ -251,13 +251,13 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
                 required
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-800 shadow-xs focus:border-blue-500 focus:outline-hidden"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 px-3 text-xs font-medium text-slate-800 dark:text-white shadow-xs focus:border-blue-500 focus:outline-hidden"
               />
             </div>
           </div>
 
           {/* PANEL EN VIVO DE ELEGIBILIDAD EQUITATIVA */}
-          <div className="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-3.5 space-y-2.5">
+          <div className="rounded-2xl border border-slate-200/90 dark:border-white/10 bg-slate-50/70 dark:bg-slate-800/50 p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 {checkingEligibility ? (
@@ -267,7 +267,7 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
                 ) : (
                   <ShieldAlert className="h-4 w-4 text-rose-600" />
                 )}
-                <span className="text-xs font-bold text-slate-900">
+                <span className="text-xs font-bold text-slate-900 dark:text-white">
                   {checkingEligibility
                     ? 'Evaluando elegibilidad equitativa...'
                     : eligibility?.eligible
@@ -276,7 +276,7 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
                 </span>
               </div>
               {eligibility && (
-                <span className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                <span className="rounded-lg border border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/20 px-2 py-0.5 text-[10px] font-semibold text-blue-700 dark:text-blue-300">
                   {RESERVATION_MODE_LABELS[eligibility.details.reservationMode] ??
                     eligibility.details.reservationMode}
                 </span>
@@ -286,28 +286,28 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
             {eligibility && !checkingEligibility && (
               <>
                 <div className="grid grid-cols-3 gap-2 text-[11px]">
-                  <div className="rounded-xl border border-slate-200/80 bg-white p-2">
+                  <div className="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-slate-800 p-2">
                     <p className="text-[10px] text-slate-400">Solvencia</p>
                     <p
                       className={`font-bold ${
-                        eligibility.details.isSolvent ? 'text-emerald-700' : 'text-rose-700'
+                        eligibility.details.isSolvent ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
                       }`}
                     >
                       {eligibility.details.isSolvent ? 'Al corriente' : 'Con adeudo'}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-slate-200/80 bg-white p-2">
+                  <div className="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-slate-800 p-2">
                     <p className="text-[10px] text-slate-400">Cupo anual</p>
-                    <p className="font-bold text-slate-800">
+                    <p className="font-bold text-slate-800 dark:text-slate-200">
                       {eligibility.details.bookingsThisYear} /{' '}
                       {eligibility.details.maxPerYear ?? '∞'} reservas
                     </p>
                   </div>
-                  <div className="rounded-xl border border-slate-200/80 bg-white p-2">
+                  <div className="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-slate-800 p-2">
                     <p className="text-[10px] text-slate-400">
                       Enfriamiento ({eligibility.details.cooldownMonths ?? 3}m)
                     </p>
-                    <p className="font-bold text-slate-800 truncate">
+                    <p className="font-bold text-slate-800 dark:text-slate-200 truncate">
                       {eligibility.details.lastBookingDate
                         ? `Últ.: ${eligibility.details.lastBookingDate}`
                         : 'Sin previas'}
@@ -316,8 +316,8 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
                 </div>
 
                 {!eligibility.eligible && eligibility.reasons.length > 0 && (
-                  <div className="rounded-xl border border-rose-200 bg-rose-50/90 p-2.5 text-xs text-rose-800 space-y-1">
-                    <p className="font-bold text-[11px] uppercase tracking-wider text-rose-900">
+                  <div className="rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/90 dark:bg-rose-500/15 p-2.5 text-xs text-rose-800 dark:text-rose-300 space-y-1">
+                    <p className="font-bold text-[11px] uppercase tracking-wider text-rose-900 dark:text-rose-200">
                       Motivos de rechazo detectados:
                     </p>
                     <ul className="list-disc pl-4 space-y-0.5 text-[11px]">
@@ -326,7 +326,7 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
                       ))}
                     </ul>
 
-                    <label className="mt-2 flex items-center gap-2 pt-2 border-t border-rose-200/70 cursor-pointer text-[11px] font-semibold text-rose-900">
+                    <label className="mt-2 flex items-center gap-2 pt-2 border-t border-rose-200/70 dark:border-rose-500/30 cursor-pointer text-[11px] font-semibold text-rose-900 dark:text-rose-200">
                       <input
                         type="checkbox"
                         checked={forceOverride}
@@ -342,7 +342,7 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
           </div>
 
           {/* CHECKBOX APROBACIÓN INMEDIATA */}
-          <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+          <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/70 dark:bg-slate-800/50 p-3.5">
             <input
               type="checkbox"
               id="isApprovedImmediate"
@@ -350,9 +350,9 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
               onChange={(e) => setIsApprovedImmediate(e.target.checked)}
               className="h-4 w-4 rounded-md border-slate-300 text-blue-600 focus:ring-blue-500"
             />
-            <label htmlFor="isApprovedImmediate" className="cursor-pointer text-xs font-semibold text-slate-700 select-none">
+            <label htmlFor="isApprovedImmediate" className="cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-300 select-none">
               Aprobar y confirmar de inmediato
-              <span className="block text-[11px] font-normal text-slate-500">
+              <span className="block text-[11px] font-normal text-slate-500 dark:text-slate-400">
                 El evento quedará marcado como CONFIRMED y se pintará directamente en el calendario.
               </span>
             </label>
@@ -360,7 +360,7 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
 
           {/* MOTIVO / NOTAS */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700">
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
               Motivo o Notas <span className="text-xs font-normal text-slate-400">(Opcional)</span>
             </label>
             <textarea
@@ -368,7 +368,7 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ej. Evento privado autorizado, reunión de colonos, festejo familiar..."
-              className="w-full rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-800 shadow-xs focus:border-blue-500 focus:outline-hidden"
+              className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 p-3 text-xs text-slate-800 dark:text-white shadow-xs focus:border-blue-500 focus:outline-hidden placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
           </div>
 
@@ -378,7 +378,7 @@ export function AdminBookingModal({ amenities, units }: AdminBookingModalProps) 
               variant="outline"
               disabled={isPending}
               onClick={() => setIsOpen(false)}
-              className="min-h-[44px] rounded-xl border-slate-200 text-xs font-semibold"
+              className="min-h-[44px] rounded-xl border-slate-200 dark:border-white/10 text-xs font-semibold dark:text-slate-300"
             >
               Cancelar
             </Button>

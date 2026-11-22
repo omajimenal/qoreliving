@@ -114,27 +114,27 @@ export function GuardParcels({
       >
         <div className="space-y-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
               <Package size={20} />
             </span>
             <div>
-              <h3 className="text-base font-bold text-slate-900">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 Registrar Paquete Recibido
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Notifica al residente y genera el PIN de retiro seguro.
               </p>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Casa / Unidad de destino *
             </label>
             <select
               required
               name="unitId"
-              className="liquid-input w-full p-3 text-base md:text-sm font-medium text-slate-900 min-h-[44px]"
+              className="liquid-input w-full p-3 text-base md:text-sm font-medium text-slate-900 dark:text-white min-h-[44px]"
             >
               <option value="">Selecciona una casa</option>
               {units.map((unit) => (
@@ -146,24 +146,24 @@ export function GuardParcels({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Empresa de paquetería *
             </label>
             <input
               required
               name="courierCompany"
-              className="liquid-input w-full p-3 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 min-h-[44px]"
+              className="liquid-input w-full p-3 text-base md:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 min-h-[44px]"
               placeholder="Ej. DHL, Amazon, FedEx, Mercado Libre…"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               Número de guía / referencia (opcional)
             </label>
             <input
               name="trackingReference"
-              className="liquid-input w-full p-3 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 min-h-[44px]"
+              className="liquid-input w-full p-3 text-base md:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 min-h-[44px]"
               placeholder="Ej. MX193820491"
             />
           </div>
@@ -183,14 +183,14 @@ export function GuardParcels({
         <div>
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-base font-bold text-slate-900">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 Despachar Encomiendas en Custodia
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Pide el PIN de 4 dígitos al residente para entregar.
               </p>
             </div>
-            <span className="liquid-pill inline-flex items-center bg-slate-900/5 px-3 py-1 text-xs font-bold text-slate-700">
+            <span className="liquid-pill inline-flex items-center bg-slate-900/5 dark:bg-white/10 px-3 py-1 text-xs font-bold text-slate-700 dark:text-slate-300">
               {pendingParcels.length} en espera
             </span>
           </div>
@@ -205,10 +205,10 @@ export function GuardParcels({
                 <input type="hidden" name="parcelId" value={parcel.id} />
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-bold text-slate-900">
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">
                       {parcel.courierName} · {parcel.unitNumber}
                     </p>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-slate-400 dark:text-slate-500">
                       Guía: {parcel.trackingCode ?? 'Sin guía'}
                     </p>
                   </div>
@@ -219,7 +219,7 @@ export function GuardParcels({
                     pattern="[0-9]{4,6}"
                     inputMode="numeric"
                     maxLength={6}
-                    className="liquid-input w-24 p-2 text-center text-base font-bold tracking-widest text-slate-900 min-h-[44px]"
+                    className="liquid-input w-24 p-2 text-center text-base font-bold tracking-widest text-slate-900 dark:text-white min-h-[44px]"
                     placeholder="PIN"
                   />
                 </div>
@@ -237,8 +237,8 @@ export function GuardParcels({
             ))}
 
             {pendingParcels.length === 0 && (
-              <div className="py-12 text-center text-slate-400">
-                <Package size={36} className="mx-auto text-slate-300 mb-2" />
+              <div className="py-12 text-center text-slate-400 dark:text-slate-500">
+                <Package size={36} className="mx-auto text-slate-300 dark:text-slate-600 mb-2" />
                 <p className="text-xs font-medium">No hay paquetes pendientes de entrega.</p>
               </div>
             )}
@@ -250,14 +250,14 @@ export function GuardParcels({
             aria-live="polite"
             className={`mt-4 rounded-2xl p-3.5 text-xs flex items-center gap-2 ${
               error
-                ? 'border border-rose-200 bg-rose-50 text-rose-800'
-                : 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                ? 'border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 text-rose-800 dark:text-rose-300'
+                : 'border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
             }`}
           >
             {error ? (
-              <AlertCircle size={16} className="shrink-0 text-rose-600" />
+              <AlertCircle size={16} className="shrink-0 text-rose-600 dark:text-rose-400" />
             ) : (
-              <CheckCircle2 size={16} className="shrink-0 text-emerald-600" />
+              <CheckCircle2 size={16} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
             )}
             <span>{error || message}</span>
           </div>

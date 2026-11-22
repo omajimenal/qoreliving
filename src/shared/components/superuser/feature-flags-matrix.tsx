@@ -38,7 +38,7 @@ export function FeatureFlagsMatrix({
   };
 
   return (
-    <div className="overflow-hidden rounded-[2.25rem] liquid-glass divide-y divide-slate-200/50">
+    <div className="overflow-hidden rounded-[2.25rem] liquid-glass divide-y divide-slate-200/50 dark:divide-white/10">
       {flags.map(({ key, label, description }) => {
         const isEnabled = values[key];
         const isPending = pendingKey === key;
@@ -46,23 +46,23 @@ export function FeatureFlagsMatrix({
         return (
           <div
             key={key}
-            className="flex items-center justify-between gap-4 p-4 sm:p-5 transition-colors hover:bg-white/40"
+            className="flex items-center justify-between gap-4 p-4 sm:p-5 transition-colors hover:bg-white/40 dark:hover:bg-white/5"
           >
             <div className="flex items-start gap-3.5 min-w-0">
               <span
                 className={`mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-2xl transition-colors ${
                   isEnabled
-                    ? 'bg-emerald-500/10 text-emerald-600'
-                    : 'bg-slate-200/60 text-slate-400'
+                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                    : 'bg-slate-200/60 dark:bg-white/10 text-slate-400 dark:text-slate-500'
                 }`}
               >
                 <Power size={18} />
               </span>
               <div className="min-w-0">
-                <p className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
+                <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug">
                   {label}
                 </p>
-                <p className="mt-0.5 text-xs text-slate-500 leading-relaxed">
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                   {description}
                 </p>
               </div>
@@ -76,7 +76,7 @@ export function FeatureFlagsMatrix({
               disabled={pendingKey !== null}
               onClick={() => onToggle(key)}
               className={`relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-50 min-h-[44px] ${
-                isEnabled ? 'bg-emerald-600' : 'bg-slate-300/80'
+                isEnabled ? 'bg-emerald-600' : 'bg-slate-300/80 dark:bg-white/20'
               }`}
             >
               <span

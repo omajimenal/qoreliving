@@ -57,14 +57,14 @@ export default async function SecurityBoothPage() {
         <header className="liquid-glass-elevated rounded-[2.25rem] p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-500/10">
+              <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300 bg-blue-500/10 dark:bg-blue-500/20">
                 Seguridad & Accesos
               </span>
             </div>
-            <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+            <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               Panel de Caseta y Vigilancia
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-slate-500">
+            <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
               Control de accesos peatonales y vehiculares, validación de pases QR y custodia de paquetería.
             </p>
           </div>
@@ -79,7 +79,7 @@ export default async function SecurityBoothPage() {
             </a>
             <a
               href="#paqueteria"
-              className="liquid-pill inline-flex min-h-[44px] items-center justify-center gap-1.5 bg-white/70 border border-slate-200/80 px-5 py-2.5 font-semibold text-slate-700 shadow-xs hover:bg-white transition active:scale-[0.99] text-center"
+              className="liquid-pill inline-flex min-h-[44px] items-center justify-center gap-1.5 bg-white/70 dark:bg-white/10 border border-slate-200/80 dark:border-white/10 px-5 py-2.5 font-semibold text-slate-700 dark:text-slate-200 shadow-xs hover:bg-white dark:hover:bg-white/20 transition active:scale-[0.99] text-center"
             >
               <Package size={16} />
               <span>Paquetería ({parcels.length})</span>
@@ -96,10 +96,10 @@ export default async function SecurityBoothPage() {
 
           <div className="liquid-glass rounded-[2.25rem] p-6 sm:p-7 space-y-4">
             <div>
-              <h3 className="text-base font-bold text-slate-900">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 Búsqueda en Padrón de Residentes y Vehículos
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Consulta inmediata por placa, número de casa o nombre del visitante registrado.
               </p>
             </div>
@@ -111,11 +111,11 @@ export default async function SecurityBoothPage() {
         <section id="paqueteria" className="pt-4 space-y-4">
           <div className="liquid-glass-elevated rounded-[2rem] p-5 flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Package size={20} className="text-amber-600" />
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Package size={20} className="text-amber-600 dark:text-amber-400" />
                 <span>Recepción y Custodia de Paquetería</span>
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Registra encomiendas y entrega con PIN de seguridad del residente.
               </p>
             </div>

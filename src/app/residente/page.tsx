@@ -109,7 +109,6 @@ export default async function ResidentHomePage() {
   const cluster = clusterRow[0];
   const unit = unitRow[0];
   const balance = Number(unit?.currentBalance ?? 0);
-  // Del día 1 al 10 del mes, una cuota en estatus PENDING (dueDate >= hoy) mantiene la unidad en SOLVENT
   const isSolvent = unit?.solvencyStatus === 'SOLVENT';
 
   let carnetToken = '';
@@ -150,7 +149,6 @@ export default async function ResidentHomePage() {
     }
   }
 
-  // Servicios secundarios (QR y finanzas ya viven en el Hero y la tarjeta financiera).
   const cards = [
     {
       href: '/residente/amenidades',
@@ -162,9 +160,9 @@ export default async function ResidentHomePage() {
         activeBookingsCount > 0
           ? `${activeBookingsCount} reserva${activeBookingsCount === 1 ? '' : 's'} activa${activeBookingsCount === 1 ? '' : 's'}`
           : 'Consultar disponibilidad',
-      metricTone: 'text-purple-700',
+      metricTone: 'text-purple-700 dark:text-purple-400',
       icon: Sparkles,
-      tone: 'bg-purple-50 text-purple-700',
+      tone: 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border-white/60 dark:border-white/10',
     },
     {
       href: '/residente/incidencias',
@@ -176,9 +174,9 @@ export default async function ResidentHomePage() {
         openTicketsCount > 0
           ? `${openTicketsCount} reporte${openTicketsCount === 1 ? '' : 's'} abierto${openTicketsCount === 1 ? '' : 's'}`
           : '0 reportes abiertos',
-      metricTone: openTicketsCount > 0 ? 'text-amber-700 font-bold' : 'text-slate-600',
+      metricTone: openTicketsCount > 0 ? 'text-amber-700 dark:text-amber-400 font-bold' : 'text-slate-600 dark:text-slate-400',
       icon: AlertTriangle,
-      tone: 'bg-amber-50 text-amber-700',
+      tone: 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-white/60 dark:border-white/10',
     },
   ];
 
@@ -187,30 +185,30 @@ export default async function ResidentHomePage() {
       {/* CABECERA HOMOLOGADA AL ESTILO HALLMARK & iOS */}
       <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between px-1">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 liquid-glass-subtle border border-emerald-500/20 text-[11px] font-bold uppercase tracking-[0.2em] text-[#00875a]">
+          <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 liquid-glass-subtle border border-emerald-500/20 text-[11px] font-bold uppercase tracking-[0.2em] text-[#00875a] dark:text-emerald-400">
             <span>QoreLiving</span>
-            <span className="text-slate-300">·</span>
+            <span className="text-slate-300 dark:text-slate-600">·</span>
             <span>Portal Residente</span>
           </div>
-          <h1 className="mt-2 text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900">
+          <h1 className="mt-2 text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
             {unit?.unitNumber || 'Mi Vivienda'}
           </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs md:text-sm text-slate-500">
-            <span className="font-semibold text-slate-700">{cluster?.cluster.name || 'Senderos Mz 18 Lt 1'}</span>
-            <span className="text-slate-300">·</span>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs md:text-sm text-slate-500 dark:text-slate-400">
+            <span className="font-semibold text-slate-700 dark:text-slate-200">{cluster?.cluster.name || 'Senderos Mz 18 Lt 1'}</span>
+            <span className="text-slate-300 dark:text-slate-600">·</span>
             <span>{cluster?.development.locationCity || 'Tecámac'}</span>
-            <span className="hidden md:inline text-slate-300">·</span>
+            <span className="hidden md:inline text-slate-300 dark:text-slate-600">·</span>
             {isSolvent ? (
               <Badge
                 variant="outline"
-                className="hidden md:inline-flex border-emerald-500/30 bg-emerald-50/80 text-emerald-800 font-bold text-[11px] md:text-xs px-3 py-0.5 liquid-pill"
+                className="hidden md:inline-flex border-emerald-500/30 bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 font-bold text-[11px] md:text-xs px-3 py-0.5 liquid-pill"
               >
                 ● Al corriente
               </Badge>
             ) : (
               <Badge
                 variant="outline"
-                className="hidden md:inline-flex border-rose-500/30 bg-rose-50/80 text-rose-800 font-bold text-[11px] md:text-xs px-3 py-0.5 liquid-pill"
+                className="hidden md:inline-flex border-rose-500/30 bg-rose-50/80 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 font-bold text-[11px] md:text-xs px-3 py-0.5 liquid-pill"
               >
                 ● Adeudo (${balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })})
               </Badge>
@@ -242,19 +240,19 @@ export default async function ResidentHomePage() {
       {/* AVISO DE PAQUETERÍA EN CASETA (SI APLICA) */}
       {pendingParcelsCount > 0 && (
         <Link href="/residente/paquetes" className="block active:scale-[0.99] transition-transform">
-          <div className="flex items-center justify-between rounded-[2rem] border border-amber-300/60 bg-amber-50/70 p-4 md:p-5 shadow-sm transition hover:border-amber-400 liquid-glass-subtle">
+          <div className="flex items-center justify-between rounded-[2rem] border border-amber-300/60 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-950/40 p-4 md:p-5 shadow-sm transition hover:border-amber-400 liquid-glass-subtle">
             <div className="flex items-center gap-3.5">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-amber-500/15 text-amber-800 border border-amber-400/30 shadow-xs">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-amber-500/15 border border-amber-400/30 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 shadow-xs">
                 <Package size={22} />
               </span>
               <div>
-                <p className="text-sm font-bold text-amber-950">Paquetería en Caseta</p>
-                <p className="text-xs text-amber-800">
+                <p className="text-sm font-bold text-amber-950 dark:text-amber-200">Paquetería en Caseta</p>
+                <p className="text-xs text-amber-800 dark:text-amber-300">
                   Tienes {pendingParcelsCount} paquete{pendingParcelsCount === 1 ? '' : 's'} por recoger en el módulo de vigilancia.
                 </p>
               </div>
             </div>
-            <ChevronRight className="h-5 w-5 shrink-0 text-amber-700" />
+            <ChevronRight className="h-5 w-5 shrink-0 text-amber-700 dark:text-amber-400" />
           </div>
         </Link>
       )}
@@ -265,33 +263,33 @@ export default async function ResidentHomePage() {
           <Link
             href={href as never}
             key={label}
-            className="group flex flex-col items-center text-center p-4 md:items-start md:text-left md:p-6 md:justify-between min-h-[148px] md:min-h-[164px] rounded-[2rem] liquid-glass transition-all hover:scale-[1.01] hover:shadow-lg active:scale-[0.98]"
+            className="group flex flex-col items-center text-center p-4 md:items-start md:text-left md:p-6 md:justify-between min-h-[148px] md:min-h-[164px] rounded-[2rem] liquid-glass dark:border-white/10 transition-all hover:scale-[1.01] hover:shadow-lg active:scale-[0.98]"
           >
             <div className="flex flex-col items-center md:items-start w-full">
               {/* BURBUJA DE ÍCONO */}
-              <span className={`grid h-12 w-12 place-items-center rounded-2xl ${tone} mb-2 md:mb-3 shrink-0 shadow-xs border border-white/60`}>
+              <span className={`grid h-12 w-12 place-items-center rounded-2xl ${tone} mb-2 md:mb-3 shrink-0 shadow-xs border`}>
                 <Icon size={22} strokeWidth={1.8} />
               </span>
 
               {/* TÍTULO CORTO EN MÓVIL / COMPLETO EN DESKTOP */}
-              <h2 className="mt-1 md:mt-2 text-sm md:text-lg font-bold text-slate-900 transition-colors group-hover:text-blue-700 line-clamp-1 md:line-clamp-none">
+              <h2 className="mt-1 md:mt-2 text-sm md:text-lg font-bold text-slate-900 dark:text-white transition-colors group-hover:text-blue-700 dark:group-hover:text-sky-400 line-clamp-1 md:line-clamp-none">
                 <span className="md:hidden">{shortLabel}</span>
                 <span className="hidden md:inline">{label}</span>
               </h2>
 
               {/* DESCRIPCIÓN LARGA (OCULTA EN MÓVIL) */}
-              <p className="hidden md:block mt-1 text-xs md:text-sm leading-relaxed text-slate-500">
+              <p className="hidden md:block mt-1 text-xs md:text-sm leading-relaxed text-slate-500 dark:text-slate-400">
                 {description}
               </p>
             </div>
 
             {/* MÉTRICA O ESTATUS AL PIE */}
-            <div className="w-full mt-auto pt-2 md:pt-3 md:border-t md:border-slate-200/50 flex items-center justify-center md:justify-between">
+            <div className="w-full mt-auto pt-2 md:pt-3 md:border-t md:border-slate-200/50 dark:md:border-white/10 flex items-center justify-center md:justify-between">
               <span className={`text-[11px] md:text-xs font-semibold ${metricTone}`}>
                 <span className="md:hidden">{metricMobile}</span>
                 <span className="hidden md:inline">{metric}</span>
               </span>
-              <ChevronRight className="hidden md:block h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-blue-600" />
+              <ChevronRight className="hidden md:block h-4 w-4 text-slate-400 dark:text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-blue-600 dark:group-hover:text-sky-400" />
             </div>
           </Link>
         ))}

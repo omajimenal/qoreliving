@@ -207,23 +207,23 @@ export function AdminMembershipsClient({
       {/* TARJETA SUPERIOR RESUMEN & BÚSQUEDA & ACCIÓN */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={17} />
           <input
             type="text"
             placeholder="Buscar por nombre, correo o rol..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="liquid-input w-full min-h-[44px] pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-400"
+            className="liquid-input w-full min-h-[44px] pl-10 pr-4 text-sm text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="liquid-pill min-h-[38px] px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white/70 border border-slate-200/80 shadow-xs inline-flex items-center">
-            <Users size={14} className="mr-1.5 text-blue-600" />
+          <span className="liquid-pill min-h-[38px] px-3.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white/70 dark:bg-white/10 border border-slate-200/80 dark:border-white/10 shadow-xs inline-flex items-center">
+            <Users size={14} className="mr-1.5 text-blue-600 dark:text-blue-400" />
             {administrators.length} Administradores
           </span>
-          <span className="liquid-pill min-h-[38px] px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white/70 border border-slate-200/80 shadow-xs inline-flex items-center">
-            <Building2 size={14} className="mr-1.5 text-emerald-600" />
+          <span className="liquid-pill min-h-[38px] px-3.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white/70 dark:bg-white/10 border border-slate-200/80 dark:border-white/10 shadow-xs inline-flex items-center">
+            <Building2 size={14} className="mr-1.5 text-emerald-600 dark:text-emerald-400" />
             {availableClusters.length} Privadas
           </span>
 
@@ -254,14 +254,14 @@ export function AdminMembershipsClient({
           className={cn(
             'flex items-center gap-2 rounded-2xl p-4 text-sm font-medium shadow-sm transition-all',
             feedback.type === 'success'
-              ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
-              : 'border border-rose-200 bg-rose-50 text-rose-800'
+              ? 'border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
+              : 'border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 text-rose-800 dark:text-rose-300'
           )}
         >
           {feedback.type === 'success' ? (
-            <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
+            <CheckCircle2 size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
           ) : (
-            <X size={18} className="text-rose-600 shrink-0" />
+            <X size={18} className="text-rose-600 dark:text-rose-400 shrink-0" />
           )}
           <span>{feedback.message}</span>
         </div>
@@ -277,39 +277,39 @@ export function AdminMembershipsClient({
           return (
             <div
               key={admin.id}
-              className="flex flex-col justify-between rounded-[2rem] liquid-glass p-5 transition-all hover:border-slate-300 hover:shadow-md"
+              className="flex flex-col justify-between rounded-[2rem] liquid-glass p-5 transition-all hover:border-slate-300 dark:hover:border-white/20 hover:shadow-md"
             >
               <div className="space-y-4">
                 {/* CABECERA USUARIO */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-500/10 font-bold text-blue-700">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-700 dark:text-blue-300 font-bold">
                       {admin.fullName.slice(0, 2).toUpperCase()}
                     </span>
                     <div className="min-w-0">
-                      <h3 className="truncate text-base font-bold text-slate-900 leading-tight">
+                      <h3 className="truncate text-base font-bold text-slate-900 dark:text-white leading-tight">
                         {admin.fullName}
                       </h3>
-                      <p className="truncate text-xs text-slate-500">{admin.email}</p>
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">{admin.email}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     {admin.isActive === false && (
-                      <span className="liquid-pill px-2.5 py-0.5 border border-slate-300 bg-slate-100 text-[11px] font-semibold text-slate-500">
+                      <span className="liquid-pill px-2.5 py-0.5 border border-slate-300 dark:border-white/10 bg-slate-100 dark:bg-white/10 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                         Inactivo
                       </span>
                     )}
-                    <span className="liquid-pill px-2.5 py-0.5 border border-slate-200 bg-white/70 text-[11px] font-semibold text-slate-700">
+                    <span className="liquid-pill px-2.5 py-0.5 border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-white/10 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                       {getRoleLabel(admin.role)}
                     </span>
                   </div>
                 </div>
 
                 {/* CLÚSTERES ASIGNADOS */}
-                <div className="space-y-2 pt-1 border-t border-slate-200/60">
+                <div className="space-y-2 pt-1 border-t border-slate-200/60 dark:border-white/10">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-500">Privadas asignadas:</span>
-                    <span className="font-bold text-slate-900">
+                    <span className="font-semibold text-slate-500 dark:text-slate-400">Privadas asignadas:</span>
+                    <span className="font-bold text-slate-900 dark:text-white">
                       {assignedClusters.length} de {availableClusters.length}
                     </span>
                   </div>
@@ -319,14 +319,14 @@ export function AdminMembershipsClient({
                       assignedClusters.map((cluster) => (
                         <span
                           key={cluster.id}
-                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200/70 bg-white/60 px-2.5 py-1 text-[11px] font-medium text-slate-700"
+                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200/70 dark:border-white/10 bg-white/60 dark:bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-300"
                         >
-                          <Building2 size={12} className="text-emerald-600 shrink-0" />
+                          <Building2 size={12} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                           <span className="truncate max-w-[150px]">{cluster.name}</span>
                         </span>
                       ))
                     ) : (
-                      <span className="text-xs text-amber-600 font-medium">
+                      <span className="text-xs text-amber-600 dark:text-amber-400 font-medium">
                         Sin privadas asignadas.
                       </span>
                     )}
@@ -335,7 +335,7 @@ export function AdminMembershipsClient({
               </div>
 
               {/* ACCIÓN: EDITAR ASIGNACIONES, ESTADO Y RESETEAR CONTRASEÑA */}
-              <div className="mt-5 pt-3 border-t border-slate-200/60 flex flex-wrap items-center justify-end gap-2">
+              <div className="mt-5 pt-3 border-t border-slate-200/60 dark:border-white/10 flex flex-wrap items-center justify-end gap-2">
                 {currentUserRole && (
                   <>
                     <UserStatusActionDialog
@@ -371,7 +371,7 @@ export function AdminMembershipsClient({
                       triggerVariant="outline"
                       triggerSize="sm"
                       triggerLabel="Restablecer clave"
-                      triggerClassName="liquid-pill min-h-[40px] border-slate-200 text-xs font-semibold text-slate-700 hover:border-amber-400 hover:bg-amber-50 hover:text-amber-800"
+                      triggerClassName="liquid-pill min-h-[40px] border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:border-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10 hover:text-amber-800 dark:hover:text-amber-300"
                     />
                   </>
                 )}
@@ -379,9 +379,9 @@ export function AdminMembershipsClient({
                   type="button"
                   onClick={() => handleOpenAssignModal(admin)}
                   variant="outline"
-                  className="liquid-pill min-h-[40px] border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-blue-700 cursor-pointer"
+                  className="liquid-pill min-h-[40px] border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/10 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer"
                 >
-                  <FolderSync size={14} className="mr-1.5 text-blue-600" />
+                  <FolderSync size={14} className="mr-1.5 text-blue-600 dark:text-blue-400" />
                   Gestionar Privadas
                 </Button>
               </div>
@@ -390,12 +390,12 @@ export function AdminMembershipsClient({
         })}
 
         {filteredAdmins.length === 0 && (
-          <div className="col-span-full rounded-3xl border border-dashed border-slate-200 bg-white/50 p-12 text-center">
-            <Users size={36} className="mx-auto text-slate-400 mb-2" />
-            <p className="text-sm font-semibold text-slate-700">
+          <div className="col-span-full rounded-3xl border border-dashed border-slate-200 dark:border-white/10 bg-white/50 dark:bg-white/5 p-12 text-center">
+            <Users size={36} className="mx-auto text-slate-400 dark:text-slate-500 mb-2" />
+            <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
               No se encontraron administradores
             </p>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
               Intenta con otro término de búsqueda o crea un nuevo administrador.
             </p>
           </div>
@@ -405,16 +405,16 @@ export function AdminMembershipsClient({
       {/* MODAL: CREAR NUEVO ADMINISTRADOR */}
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
         <DialogContent className="z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl sm:max-w-xl max-h-[90vh] overflow-y-auto p-6">
-          <DialogHeader className="border-b border-slate-100 pb-4">
+          <DialogHeader className="border-b border-slate-100 dark:border-white/10 pb-4">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300">
                 <UserPlus size={20} />
               </span>
               <div>
-                <DialogTitle className="text-lg font-bold text-slate-900">
+                <DialogTitle className="text-lg font-bold text-slate-900 dark:text-white">
                   Nuevo Administrador Local
                 </DialogTitle>
-                <DialogDescription className="text-xs text-slate-500">
+                <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
                   Registra un administrador y asígnale las privadas que gestionará.
                 </DialogDescription>
               </div>
@@ -423,20 +423,20 @@ export function AdminMembershipsClient({
 
           <form onSubmit={handleCreateAdminSubmit} className="space-y-4 pt-2">
             {createError && (
-              <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-3 text-xs text-rose-800 dark:text-rose-300">
                 {createError}
               </div>
             )}
             {createSuccess && (
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 flex items-center gap-2">
-                <CheckCircle2 size={16} className="text-emerald-600" />
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 p-3 text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
+                <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400" />
                 <span>{createSuccess}</span>
               </div>
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nombre(s) *
                 </label>
                 <input
@@ -445,11 +445,11 @@ export function AdminMembershipsClient({
                   value={createForm.firstName}
                   onChange={(e) => setCreateForm({ ...createForm, firstName: e.target.value })}
                   placeholder="Ej. Carlos"
-                  className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 text-base md:text-sm font-medium text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                  className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/5 px-3.5 text-base md:text-sm font-medium text-slate-900 dark:text-white focus:border-blue-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/40"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Apellido(s) *
                 </label>
                 <input
@@ -458,60 +458,60 @@ export function AdminMembershipsClient({
                   value={createForm.lastName}
                   onChange={(e) => setCreateForm({ ...createForm, lastName: e.target.value })}
                   placeholder="Ej. Mendoza"
-                  className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 text-base md:text-sm font-medium text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                  className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/5 px-3.5 text-base md:text-sm font-medium text-slate-900 dark:text-white focus:border-blue-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/40"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Correo Electrónico *
               </label>
               <div className="relative">
-                <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                 <input
                   required
                   type="email"
                   value={createForm.email}
                   onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
                   placeholder="admin.privada@qoreliving.com"
-                  className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-3.5 text-base md:text-sm font-medium text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                  className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/5 pl-10 pr-3.5 text-base md:text-sm font-medium text-slate-900 dark:text-white focus:border-blue-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/40"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Contraseña Provisional *
               </label>
               <div className="relative">
-                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
                 <input
                   required
                   type={showPassword ? 'text' : 'password'}
                   value={createForm.password}
                   onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
-                  className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-10 text-base md:text-sm font-medium text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100"
+                  className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/5 pl-10 pr-10 text-base md:text-sm font-medium text-slate-900 dark:text-white focus:border-blue-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/40"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
-              <p className="mt-1 text-[11px] text-slate-400">
+              <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
                 Se requerirá cambio obligatorio de contraseña en el primer inicio de sesión.
               </p>
             </div>
 
             {/* SELECCIÓN MÚLTIPLE DE CLÚSTERES */}
-            <div className="space-y-2 pt-2 border-t border-slate-100">
-              <label className="block text-xs font-bold text-slate-900">
+            <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-white/10">
+              <label className="block text-xs font-bold text-slate-900 dark:text-white">
                 Privadas y Manzanas Asignadas ({createForm.clusterIds.length} seleccionadas) *
               </label>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Marca todas las privadas que podrá gestionar desde el selector multiclúster:
               </p>
 
@@ -527,8 +527,8 @@ export function AdminMembershipsClient({
                       className={cn(
                         'flex w-full items-center justify-between min-h-[44px] rounded-2xl border p-3 text-left transition-all cursor-pointer',
                         isChecked
-                          ? 'border-blue-500 bg-blue-50/70 shadow-xs'
-                          : 'border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                          ? 'border-blue-500 dark:border-blue-500/50 bg-blue-50/70 dark:bg-blue-500/20 shadow-xs'
+                          : 'border-slate-200/80 dark:border-white/10 bg-white dark:bg-white/5 hover:border-slate-300 dark:hover:border-white/20 hover:bg-slate-50/60 dark:hover:bg-white/10'
                       )}
                     >
                       <div className="flex items-center gap-3 min-w-0">
@@ -537,14 +537,14 @@ export function AdminMembershipsClient({
                             'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors',
                             isChecked
                               ? 'border-blue-600 bg-blue-600 text-white'
-                              : 'border-slate-300 bg-white'
+                              : 'border-slate-300 dark:border-white/20 bg-white dark:bg-white/5'
                           )}
                         >
                           {isChecked && <Check size={13} strokeWidth={3} />}
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate text-xs font-bold text-slate-900">{cluster.name}</p>
-                          <p className="truncate text-[10px] text-slate-400">
+                          <p className="truncate text-xs font-bold text-slate-900 dark:text-white">{cluster.name}</p>
+                          <p className="truncate text-[10px] text-slate-400 dark:text-slate-500">
                             {cluster.developmentName}
                           </p>
                         </div>
@@ -560,13 +560,13 @@ export function AdminMembershipsClient({
               </div>
             </div>
 
-            <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
+            <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100 dark:border-white/10">
               <Button
                 type="button"
                 variant="outline"
                 disabled={createPending}
                 onClick={() => setIsCreateOpen(false)}
-                className="min-h-[44px] rounded-xl border-slate-200 text-slate-600"
+                className="min-h-[44px] rounded-xl border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300"
               >
                 Cancelar
               </Button>
@@ -595,13 +595,13 @@ export function AdminMembershipsClient({
       {/* MODAL DE EDICIÓN DE ASIGNACIONES EXISTENTES */}
       <Dialog open={!!selectedAdmin} onOpenChange={(open) => !open && setSelectedAdmin(null)}>
         <DialogContent className="z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl sm:max-w-lg max-h-[90vh] overflow-y-auto p-6">
-          <DialogHeader className="border-b border-slate-100 pb-4">
-            <DialogTitle className="text-lg font-bold text-slate-900">
+          <DialogHeader className="border-b border-slate-100 dark:border-white/10 pb-4">
+            <DialogTitle className="text-lg font-bold text-slate-900 dark:text-white">
               Asignación de Privadas
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500">
+            <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
               Selecciona los clústeres a los que tendrá acceso{' '}
-              <strong className="text-slate-800">{selectedAdmin?.fullName}</strong>.
+              <strong className="text-slate-800 dark:text-slate-200">{selectedAdmin?.fullName}</strong>.
             </DialogDescription>
           </DialogHeader>
 
@@ -618,8 +618,8 @@ export function AdminMembershipsClient({
                   className={cn(
                     'flex w-full items-center justify-between min-h-[44px] rounded-2xl border p-3 text-left transition-all cursor-pointer',
                     isChecked
-                      ? 'border-blue-400 bg-blue-50/60 shadow-xs'
-                      : 'border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                      ? 'border-blue-400 dark:border-blue-500/50 bg-blue-50/60 dark:bg-blue-500/20 shadow-xs'
+                      : 'border-slate-200/80 dark:border-white/10 bg-white dark:bg-white/5 hover:border-slate-300 dark:hover:border-white/20 hover:bg-slate-50/60 dark:hover:bg-white/10'
                   )}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -628,14 +628,14 @@ export function AdminMembershipsClient({
                         'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors',
                         isChecked
                           ? 'border-blue-600 bg-blue-600 text-white'
-                          : 'border-slate-300 bg-white'
+                          : 'border-slate-300 dark:border-white/20 bg-white dark:bg-white/5'
                       )}
                     >
                       {isChecked && <Check size={13} strokeWidth={3} />}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-slate-900">{cluster.name}</p>
-                      <p className="truncate text-[10px] text-slate-400">
+                      <p className="truncate text-xs font-bold text-slate-900 dark:text-white">{cluster.name}</p>
+                      <p className="truncate text-[10px] text-slate-400 dark:text-slate-500">
                         {cluster.developmentName}
                       </p>
                     </div>
@@ -650,13 +650,13 @@ export function AdminMembershipsClient({
             })}
           </div>
 
-          <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-slate-100">
+          <DialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-slate-100 dark:border-white/10">
             <Button
               type="button"
               variant="outline"
               disabled={isPending}
               onClick={() => setSelectedAdmin(null)}
-              className="min-h-[44px] rounded-xl border-slate-200 text-slate-600"
+              className="min-h-[44px] rounded-xl border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300"
             >
               Cancelar
             </Button>

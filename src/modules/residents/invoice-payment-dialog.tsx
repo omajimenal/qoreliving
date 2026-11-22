@@ -92,10 +92,10 @@ export function InvoicePaymentDialog({
           href={`/recibos/${encodeURIComponent(receiptFolio)}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/80 shadow-xs active:scale-95 transition-all cursor-pointer min-h-[36px]"
+          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-500/30 shadow-xs active:scale-95 transition-all cursor-pointer min-h-[36px]"
           title="Ver o descargar comprobante oficial foliado en PDF"
         >
-          <FileText size={14} className="text-emerald-600" />
+          <FileText size={14} className="text-emerald-600 dark:text-emerald-400" />
           <span>Ver Recibo</span>
         </a>
 
@@ -105,7 +105,7 @@ export function InvoicePaymentDialog({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-[36px] w-[36px] shrink-0 p-0 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+              className="h-[36px] w-[36px] shrink-0 p-0 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
               title="Detalles y reversión de pago"
             >
               <RotateCcw size={14} />
@@ -113,17 +113,17 @@ export function InvoicePaymentDialog({
             </Button>
           </DialogTrigger>
 
-          <DialogContent className="max-w-md rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xl">
+          <DialogContent className="max-w-md rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-slate-900 p-6 shadow-2xl">
             <DialogHeader className="text-left">
               <div className="flex items-center gap-3">
-                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-700">
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-500/30">
                   <Check size={22} />
                 </span>
                 <div>
-                  <DialogTitle className="text-lg font-bold text-slate-900">
+                  <DialogTitle className="text-lg font-bold text-slate-900 dark:text-white">
                     Comprobante de Pago
                   </DialogTitle>
-                  <DialogDescription className="text-xs text-slate-500">
+                  <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
                     {unitNumber} · {invoice.month || invoice.concept}
                   </DialogDescription>
                 </div>
@@ -134,8 +134,8 @@ export function InvoicePaymentDialog({
               <div
                 className={`rounded-2xl p-4 text-xs font-medium ${
                   feedback.type === 'success'
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                    : 'bg-rose-50 text-rose-800 border border-rose-200'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-500/30'
+                    : 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-500/30'
                 }`}
               >
                 {feedback.message}
@@ -143,34 +143,34 @@ export function InvoicePaymentDialog({
             )}
 
             <div className="space-y-4 py-2">
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-2.5">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-950/30 p-4 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-500">Estado del cobro</span>
-                  <Badge variant="outline" className="border-emerald-200 bg-white text-emerald-700 font-semibold text-xs">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">Estado del cobro</span>
+                  <Badge variant="outline" className="border-emerald-200 dark:border-emerald-500/30 bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 font-semibold text-xs">
                     PAGADO
                   </Badge>
                 </div>
 
                 <div>
-                  <p className="text-xs text-slate-400">Folio oficial de recibo</p>
-                  <p className="text-sm font-mono font-bold text-slate-900">
+                  <p className="text-xs text-slate-400 dark:text-slate-500">Folio oficial de recibo</p>
+                  <p className="text-sm font-mono font-bold text-slate-900 dark:text-white">
                     {receiptFolio}
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between pt-1 border-t border-emerald-100 text-xs text-slate-600">
+                <div className="flex items-center justify-between pt-1 border-t border-emerald-100 dark:border-emerald-900/40 text-xs text-slate-600 dark:text-slate-300">
                   <span>Fecha de liquidación:</span>
-                  <span className="font-semibold text-slate-900">{invoice.paidAt || invoice.dueDate}</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">{invoice.paidAt || invoice.dueDate}</span>
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-slate-600">
+                <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
                   <span>Método registrado:</span>
-                  <span className="font-semibold text-slate-900">{invoice.paymentMethod || 'TRANSFERENCIA'}</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">{invoice.paymentMethod || 'TRANSFERENCIA'}</span>
                 </div>
 
-                <div className="flex items-center justify-between pt-1 border-t border-emerald-100">
-                  <span className="text-xs font-medium text-slate-500">Monto cubierto</span>
-                  <span className="text-base font-extrabold text-emerald-700">${invoice.amount} MXN</span>
+                <div className="flex items-center justify-between pt-1 border-t border-emerald-100 dark:border-emerald-900/40">
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Monto cubierto</span>
+                  <span className="text-base font-extrabold text-emerald-700 dark:text-emerald-400">${invoice.amount} MXN</span>
                 </div>
               </div>
 
@@ -185,14 +185,14 @@ export function InvoicePaymentDialog({
                 <span>Ver / Descargar Recibo Oficial (PDF)</span>
               </a>
 
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+              <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/10">
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
                   onClick={handleRevert}
                   disabled={isPending}
-                  className="min-h-[40px] gap-1.5 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                  className="min-h-[40px] gap-1.5 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-700 dark:hover:text-rose-300"
                 >
                   <RotateCcw size={14} />
                   <span>Revertir pago</span>
@@ -202,7 +202,7 @@ export function InvoicePaymentDialog({
                   type="button"
                   variant="outline"
                   onClick={() => setOpen(false)}
-                  className="min-h-[40px] rounded-xl border-slate-200 text-xs font-semibold"
+                  className="min-h-[40px] rounded-xl border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
                   Cerrar
                 </Button>
@@ -230,17 +230,17 @@ export function InvoicePaymentDialog({
           </Button>
         </DialogTrigger>
 
-      <DialogContent className="max-w-md rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xl">
+      <DialogContent className="max-w-md rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-slate-900 p-6 shadow-2xl">
         <DialogHeader className="text-left">
           <div className="flex items-center gap-3">
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-blue-700">
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 border border-blue-200/80 dark:border-blue-500/30">
               <DollarSign size={22} />
             </span>
             <div>
-              <DialogTitle className="text-lg font-bold text-slate-900">
+              <DialogTitle className="text-lg font-bold text-slate-900 dark:text-white">
                 Registrar Pago de Cuota
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
                 {unitNumber} · {invoice.month || invoice.concept}
               </DialogDescription>
             </div>
@@ -251,8 +251,8 @@ export function InvoicePaymentDialog({
           <div
             className={`rounded-2xl p-4 text-xs font-medium ${
               feedback.type === 'success'
-                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                : 'bg-rose-50 text-rose-800 border border-rose-200'
+                ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-500/30'
+                : 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-500/30'
             }`}
           >
             {feedback.message}
@@ -260,24 +260,24 @@ export function InvoicePaymentDialog({
         )}
 
         <form onSubmit={handlePay} className="space-y-4 py-2">
-          <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
+          <div className="rounded-2xl border border-slate-100 dark:border-white/10 bg-slate-50/80 dark:bg-slate-800/40 p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-slate-400">Concepto a liquidar</p>
-                <p className="text-sm font-bold text-slate-900">{invoice.concept}</p>
+                <p className="text-xs text-slate-400 dark:text-slate-500">Concepto a liquidar</p>
+                <p className="text-sm font-bold text-slate-900 dark:text-white">{invoice.concept}</p>
               </div>
               <div className="text-right">
-                <p className="text-xs text-slate-400">Monto</p>
-                <p className="text-base font-extrabold text-blue-700">${invoice.amount} MXN</p>
+                <p className="text-xs text-slate-400 dark:text-slate-500">Monto</p>
+                <p className="text-base font-extrabold text-blue-700 dark:text-blue-400">${invoice.amount} MXN</p>
               </div>
             </div>
-            <p className="mt-2 text-[11px] text-slate-500">
-              Vence el <span className="font-semibold text-slate-700">{invoice.dueDate}</span>
+            <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+              Vence el <span className="font-semibold text-slate-700 dark:text-slate-300">{invoice.dueDate}</span>
             </p>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700">Forma o método de pago *</label>
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Forma o método de pago *</label>
             <div className="grid grid-cols-2 gap-2">
               {(['TRANSFERENCIA', 'EFECTIVO', 'TARJETA', 'OTRO'] as const).map((method) => (
                 <button
@@ -286,8 +286,8 @@ export function InvoicePaymentDialog({
                   onClick={() => setPaymentMethod(method)}
                   className={`min-h-[44px] rounded-2xl border px-3 text-xs font-semibold transition cursor-pointer text-center ${
                     paymentMethod === method
-                      ? 'border-blue-600 bg-blue-50/70 text-blue-700 shadow-xs'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      ? 'border-blue-600 dark:border-blue-500 bg-blue-50/70 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 shadow-xs'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-750'
                   }`}
                 >
                   {method}
@@ -297,28 +297,28 @@ export function InvoicePaymentDialog({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700">
-              Folio o referencia bancaria <span className="font-normal text-slate-400">(opcional)</span>
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Folio o referencia bancaria <span className="font-normal text-slate-400 dark:text-slate-500">(opcional)</span>
             </label>
             <input
               type="text"
               value={referenceFolio}
               onChange={(e) => setReferenceFolio(e.target.value)}
               placeholder="Ej. SPEI-9847192 o Número de autorización"
-              className="flex min-h-[44px] w-full rounded-2xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 shadow-xs outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="flex min-h-[44px] w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-sm text-slate-900 dark:text-white shadow-xs outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/30"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700">
-              Nota o justificación <span className="font-normal text-slate-400">(opcional)</span>
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Nota o justificación <span className="font-normal text-slate-400 dark:text-slate-500">(opcional)</span>
             </label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ej. Recibido en efectivo en caseta o comprobante verificado"
-              className="flex min-h-[44px] w-full rounded-2xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 shadow-xs outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="flex min-h-[44px] w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-sm text-slate-900 dark:text-white shadow-xs outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/30"
             />
           </div>
 
@@ -328,7 +328,7 @@ export function InvoicePaymentDialog({
               variant="ghost"
               onClick={() => setOpen(false)}
               disabled={isPending}
-              className="min-h-[44px] rounded-2xl text-xs text-slate-500"
+              className="min-h-[44px] rounded-2xl text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             >
               Cancelar
             </Button>

@@ -171,26 +171,26 @@ export function AdminConciliationInbox({
           <div className="flex items-center gap-2">
             <Link
               href="/admin/finanzas"
-              className="liquid-pill inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold text-slate-600 bg-white/70 hover:bg-white transition-all shadow-2xs"
+              className="liquid-pill inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold text-slate-600 dark:text-slate-300 bg-white/70 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-800 transition-all shadow-2xs"
             >
               <ArrowLeft size={13} />
               Finanzas
             </Link>
-            <span className="text-xs text-slate-300">/</span>
-            <span className="text-xs font-black uppercase tracking-[0.2em] text-blue-700">
+            <span className="text-xs text-slate-300 dark:text-slate-600">/</span>
+            <span className="text-xs font-black uppercase tracking-[0.2em] text-blue-700 dark:text-blue-400">
               Conciliación IA
             </span>
           </div>
-          <h1 className="mt-2 text-2xl font-black tracking-tight text-slate-900 md:text-3xl">
+          <h1 className="mt-2 text-2xl font-black tracking-tight text-slate-900 dark:text-white md:text-3xl">
             Bandeja de Aprobación de Comprobantes
           </h1>
-          <p className="mt-1 text-xs text-slate-500 font-medium md:text-sm">
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 font-medium md:text-sm">
             {clusterName} · Valida los pagos pre-conciliados por IA y emite recibos oficiales con 1 clic.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="liquid-pill px-3.5 py-1.5 text-xs font-extrabold text-blue-800 bg-blue-500/15 border-blue-500/30 shadow-2xs">
+          <span className="liquid-pill px-3.5 py-1.5 text-xs font-extrabold text-blue-800 dark:text-blue-300 bg-blue-500/15 border-blue-500/30 shadow-2xs">
             {items.length} pendiente{items.length === 1 ? '' : 's'} por revisar
           </span>
         </div>
@@ -201,14 +201,14 @@ export function AdminConciliationInbox({
         <div
           className={`liquid-glass-elevated flex items-start gap-3 rounded-2xl p-4.5 text-sm shadow-xs ${
             feedback.type === 'success'
-              ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-950'
-              : 'border-rose-500/30 bg-rose-500/15 text-rose-950'
+              ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-950 dark:text-emerald-200'
+              : 'border-rose-500/30 bg-rose-500/15 text-rose-950 dark:text-rose-200'
           }`}
         >
           {feedback.type === 'success' ? (
-            <CheckCircle2 size={19} className="mt-0.5 shrink-0 text-emerald-600" />
+            <CheckCircle2 size={19} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
           ) : (
-            <AlertCircle size={19} className="mt-0.5 shrink-0 text-rose-600" />
+            <AlertCircle size={19} className="mt-0.5 shrink-0 text-rose-600 dark:text-rose-400" />
           )}
           <p className="font-extrabold">{feedback.message}</p>
         </div>
@@ -217,18 +217,18 @@ export function AdminConciliationInbox({
       {/* ESTADO VACÍO: TODO AL DÍA */}
       {items.length === 0 || !activeItem ? (
         <div className="liquid-glass flex flex-col items-center justify-center rounded-[2.25rem] p-10 text-center shadow-sm md:p-14">
-          <span className="grid h-18 w-18 place-items-center rounded-3xl bg-emerald-500/15 text-emerald-600 border border-emerald-500/25 shadow-xs">
+          <span className="grid h-18 w-18 place-items-center rounded-3xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 shadow-xs">
             <CheckCircle2 size={38} strokeWidth={2} />
           </span>
-          <h2 className="mt-5 text-xl font-black tracking-tight text-slate-900">
+          <h2 className="mt-5 text-xl font-black tracking-tight text-slate-900 dark:text-white">
             ¡Todo al día!
           </h2>
-          <p className="mt-1.5 max-w-md text-xs leading-relaxed font-medium text-slate-500 sm:text-sm">
+          <p className="mt-1.5 max-w-md text-xs leading-relaxed font-medium text-slate-500 dark:text-slate-400 sm:text-sm">
             No hay comprobantes bancarios pendientes por revisar en este clúster. Cuando un residente suba una transferencia SPEI aparecerá aquí lista para conciliar con asistencia de IA.
           </p>
           <Link
             href="/admin/finanzas"
-            className="mt-6 inline-flex min-h-[46px] items-center gap-2 rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 px-6 py-2.5 text-xs font-extrabold text-white shadow-sm hover:from-slate-800 hover:to-slate-700 active:scale-[0.98] transition-all"
+            className="mt-6 inline-flex min-h-[46px] items-center gap-2 rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 dark:from-slate-800 dark:to-slate-700 px-6 py-2.5 text-xs font-extrabold text-white shadow-sm hover:from-slate-800 hover:to-slate-700 active:scale-[0.98] transition-all"
           >
             <ArrowLeft size={15} />
             Volver al Panel Financiero
@@ -241,10 +241,10 @@ export function AdminConciliationInbox({
              ========================================================================= */}
           <aside className="space-y-3 lg:col-span-4 xl:col-span-3">
             <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Cola de revisión
               </span>
-              <span className="liquid-pill px-2.5 py-0.5 text-[10px] font-black bg-blue-500/15 text-blue-800 border-blue-500/25">
+              <span className="liquid-pill px-2.5 py-0.5 text-[10px] font-black bg-blue-500/15 text-blue-800 dark:text-blue-300 border-blue-500/25">
                 {items.length}
               </span>
             </div>
@@ -261,35 +261,35 @@ export function AdminConciliationInbox({
                     onClick={() => selectProof(item.proofId)}
                     className={`w-full text-left rounded-2xl p-4 transition-all active:scale-[0.99] ${
                       isSelected
-                        ? 'liquid-glass-elevated border-2 border-blue-600 bg-blue-50/70 shadow-md ring-2 ring-blue-500/20'
-                        : 'liquid-glass border border-white/60 hover:border-slate-300 hover:bg-white/80 shadow-2xs'
+                        ? 'liquid-glass-elevated border-2 border-blue-600 dark:border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 shadow-md ring-2 ring-blue-500/20'
+                        : 'liquid-glass border border-white/60 dark:border-white/10 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-white/80 dark:hover:bg-slate-800/60 shadow-2xs'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-black text-slate-900">
+                      <span className="text-sm font-black text-slate-900 dark:text-white">
                         {item.unitNumber}
                       </span>
                       <span
                         className={`liquid-pill text-[10px] font-extrabold px-2.5 py-0.5 ${
                           amountsMatch
-                            ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-800'
-                            : 'border-amber-500/30 bg-amber-500/15 text-amber-800'
+                            ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+                            : 'border-amber-500/30 bg-amber-500/15 text-amber-800 dark:text-amber-300'
                         }`}
                       >
                         ${Number(item.amountReported).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                       </span>
                     </div>
 
-                    <p className="mt-1.5 truncate text-xs font-bold text-slate-700">
+                    <p className="mt-1.5 truncate text-xs font-bold text-slate-700 dark:text-slate-300">
                       {item.invoiceConcept}
                     </p>
 
-                    <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-slate-500 pt-2 border-t border-slate-200/50">
-                      <span className="truncate font-mono font-medium text-slate-600">
+                    <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200/50 dark:border-white/10">
+                      <span className="truncate font-mono font-medium text-slate-600 dark:text-slate-400">
                         {item.referenceFolio || 'Sin clave SPEI'}
                       </span>
-                      <span className="liquid-pill inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 text-blue-800 bg-blue-500/10 border-blue-500/20 shrink-0">
-                        <Sparkles size={11} className="text-blue-600" />
+                      <span className="liquid-pill inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 text-blue-800 dark:text-blue-300 bg-blue-500/10 border-blue-500/20 shrink-0">
+                        <Sparkles size={11} className="text-blue-600 dark:text-blue-400" />
                         IA
                       </span>
                     </div>
@@ -304,13 +304,13 @@ export function AdminConciliationInbox({
              ========================================================================= */}
           <div className="grid grid-cols-1 gap-6 lg:col-span-8 xl:col-span-9 lg:grid-cols-12">
             {/* LADO IZQUIERDO: VISUALIZADOR DE IMAGEN CON ZOOM */}
-            <div className="liquid-glass-elevated flex flex-col overflow-hidden rounded-[2.25rem] shadow-sm lg:col-span-6 border border-white/80">
-              <div className="flex items-center justify-between border-b border-slate-200/60 px-5 py-3.5 bg-white/40">
+            <div className="liquid-glass-elevated flex flex-col overflow-hidden rounded-[2.25rem] shadow-sm lg:col-span-6 border border-white/80 dark:border-white/10">
+              <div className="flex items-center justify-between border-b border-slate-200/60 dark:border-white/10 px-5 py-3.5 bg-white/40 dark:bg-slate-800/40">
                 <div className="flex items-center gap-2">
-                  <span className="grid h-7 w-7 place-items-center rounded-lg bg-blue-500/15 text-blue-600">
+                  <span className="grid h-7 w-7 place-items-center rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-400">
                     <FileText size={15} />
                   </span>
-                  <span className="text-xs font-black text-slate-800">
+                  <span className="text-xs font-black text-slate-800 dark:text-slate-200">
                     Comprobante adjunto
                   </span>
                 </div>
@@ -320,7 +320,7 @@ export function AdminConciliationInbox({
                     type="button"
                     onClick={() => setZoom((z) => Math.max(0.75, Number((z - 0.25).toFixed(2))))}
                     aria-label="Alejar comprobante"
-                    className="grid h-8 w-8 place-items-center rounded-xl border border-slate-200/80 bg-white/80 text-slate-600 hover:bg-white shadow-2xs active:scale-95 transition-all"
+                    className="grid h-8 w-8 place-items-center rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 shadow-2xs active:scale-95 transition-all"
                   >
                     <ZoomOut size={14} />
                   </button>
@@ -328,7 +328,7 @@ export function AdminConciliationInbox({
                     type="button"
                     onClick={() => setZoom(1)}
                     aria-label="Restablecer zoom"
-                    className="rounded-xl border border-slate-200/80 bg-white/80 px-2.5 py-1 text-[11px] font-extrabold text-slate-700 hover:bg-white shadow-2xs active:scale-95 transition-all"
+                    className="rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 px-2.5 py-1 text-[11px] font-extrabold text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 shadow-2xs active:scale-95 transition-all"
                   >
                     {Math.round(zoom * 100)}%
                   </button>
@@ -336,7 +336,7 @@ export function AdminConciliationInbox({
                     type="button"
                     onClick={() => setZoom((z) => Math.min(2.5, Number((z + 0.25).toFixed(2))))}
                     aria-label="Acercar comprobante"
-                    className="grid h-8 w-8 place-items-center rounded-xl border border-slate-200/80 bg-white/80 text-slate-600 hover:bg-white shadow-2xs active:scale-95 transition-all"
+                    className="grid h-8 w-8 place-items-center rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 shadow-2xs active:scale-95 transition-all"
                   >
                     <ZoomIn size={14} />
                   </button>
@@ -345,7 +345,7 @@ export function AdminConciliationInbox({
                     target="_blank"
                     rel="noreferrer"
                     title="Abrir comprobante en nueva pestaña"
-                    className="ml-1 grid h-8 w-8 place-items-center rounded-xl border border-slate-200/80 bg-white/80 text-slate-600 hover:bg-white shadow-2xs active:scale-95 transition-all"
+                    className="ml-1 grid h-8 w-8 place-items-center rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 shadow-2xs active:scale-95 transition-all"
                   >
                     <ExternalLink size={14} />
                   </a>
@@ -379,72 +379,72 @@ export function AdminConciliationInbox({
             <div className="flex flex-col justify-between space-y-4 lg:col-span-6">
               <div className="space-y-4">
                 {/* DATOS EXTRAÍDOS POR IA */}
-                <div className="liquid-glass rounded-[2rem] p-5.5 shadow-sm border border-white/70">
-                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200/50">
-                    <div className="liquid-pill inline-flex items-center gap-1.5 px-3 py-1 text-xs font-black text-blue-800 bg-blue-500/15 border-blue-500/30">
-                      <Sparkles size={14} className="text-blue-600" />
+                <div className="liquid-glass rounded-[2rem] p-5.5 shadow-sm border border-white/70 dark:border-white/10">
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200/50 dark:border-white/10">
+                    <div className="liquid-pill inline-flex items-center gap-1.5 px-3 py-1 text-xs font-black text-blue-800 dark:text-blue-300 bg-blue-500/15 border-blue-500/30">
+                      <Sparkles size={14} className="text-blue-600 dark:text-blue-400" />
                       Datos Extraídos por IA
                     </div>
                     {Math.abs(
                       Number(activeItem.amountReported) - Number(activeItem.invoiceAmount)
                     ) < 0.01 ? (
-                      <span className="liquid-pill px-2.5 py-0.5 text-xs font-extrabold text-emerald-800 bg-emerald-500/15 border-emerald-500/25">
+                      <span className="liquid-pill px-2.5 py-0.5 text-xs font-extrabold text-emerald-800 dark:text-emerald-300 bg-emerald-500/15 border-emerald-500/25">
                         Monto coincide
                       </span>
                     ) : (
-                      <span className="liquid-pill px-2.5 py-0.5 text-xs font-extrabold text-amber-800 bg-amber-500/15 border-amber-500/25">
+                      <span className="liquid-pill px-2.5 py-0.5 text-xs font-extrabold text-amber-800 dark:text-amber-300 bg-amber-500/15 border-amber-500/25">
                         Diferencia de monto
                       </span>
                     )}
                   </div>
 
                   <dl className="mt-4 grid grid-cols-2 gap-3 text-xs">
-                    <div className="liquid-glass-subtle rounded-2xl p-3.5 border border-white/60">
-                      <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <div className="liquid-glass-subtle rounded-2xl p-3.5 border border-white/60 dark:border-white/10">
+                      <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         Monto transferido
                       </dt>
-                      <dd className="mt-1 text-xl font-black text-slate-900 tracking-tight">
+                      <dd className="mt-1 text-xl font-black text-slate-900 dark:text-white tracking-tight">
                         ${Number(activeItem.amountReported).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                       </dd>
                     </div>
 
-                    <div className="liquid-glass-subtle rounded-2xl p-3.5 border border-white/60">
-                      <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
-                        <Building2 size={13} className="text-slate-400" />
+                    <div className="liquid-glass-subtle rounded-2xl p-3.5 border border-white/60 dark:border-white/10">
+                      <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                        <Building2 size={13} className="text-slate-400 dark:text-slate-500" />
                         Banco emisor
                       </dt>
-                      <dd className="mt-1 text-sm font-black text-slate-900 truncate">
+                      <dd className="mt-1 text-sm font-black text-slate-900 dark:text-white truncate">
                         {activeItem.aiBank || 'No especificado'}
                       </dd>
                     </div>
 
-                    <div className="col-span-2 liquid-glass-subtle rounded-2xl p-3.5 border border-white/60">
+                    <div className="col-span-2 liquid-glass-subtle rounded-2xl p-3.5 border border-white/60 dark:border-white/10">
                       <div className="flex items-center justify-between gap-2">
-                        <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                           Clave de rastreo SPEI / Folio
                         </dt>
                         {activeItem.referenceFolio && (
                           <button
                             type="button"
                             onClick={() => copyTrackingKey(activeItem.referenceFolio!)}
-                            className="liquid-pill inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-black text-blue-700 bg-blue-500/10 border-blue-500/20 hover:bg-blue-500/20 transition-all active:scale-95"
+                            className="liquid-pill inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-black text-blue-700 dark:text-blue-300 bg-blue-500/10 border-blue-500/20 hover:bg-blue-500/20 transition-all active:scale-95"
                           >
                             {copiedKey ? <Check size={12} /> : <Copy size={12} />}
                             {copiedKey ? 'Copiada' : 'Copiar'}
                           </button>
                         )}
                       </div>
-                      <dd className="mt-1.5 break-all font-mono text-xs font-black text-slate-900">
+                      <dd className="mt-1.5 break-all font-mono text-xs font-black text-slate-900 dark:text-white">
                         {activeItem.referenceFolio || 'Sin clave SPEI'}
                       </dd>
                     </div>
 
-                    <div className="col-span-2 liquid-glass-subtle flex items-center justify-between rounded-2xl px-4 py-3 border border-white/60">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                        <Calendar size={13} className="text-slate-400" />
+                    <div className="col-span-2 liquid-glass-subtle flex items-center justify-between rounded-2xl px-4 py-3 border border-white/60 dark:border-white/10">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                        <Calendar size={13} className="text-slate-400 dark:text-slate-500" />
                         Fecha de transferencia
                       </span>
-                      <span className="text-xs font-black text-slate-900">
+                      <span className="text-xs font-black text-slate-900 dark:text-white">
                         {activeItem.aiDate || 'No registrada'}
                       </span>
                     </div>
@@ -452,49 +452,49 @@ export function AdminConciliationInbox({
                 </div>
 
                 {/* DATOS DE LA VIVIENDA Y CUOTA */}
-                <div className="liquid-glass rounded-[2rem] p-5.5 shadow-sm border border-white/70">
-                  <p className="text-xs font-black uppercase tracking-wider text-slate-500 pb-2.5 border-b border-slate-200/50">
+                <div className="liquid-glass rounded-[2rem] p-5.5 shadow-sm border border-white/70 dark:border-white/10">
+                  <p className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 pb-2.5 border-b border-slate-200/50 dark:border-white/10">
                     Vivienda y Cuota Asociada
                   </p>
 
                   <div className="mt-3.5 space-y-2.5 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-semibold flex items-center gap-1.5">
-                        <Home size={14} className="text-slate-400" />
+                      <span className="text-slate-500 dark:text-slate-400 font-semibold flex items-center gap-1.5">
+                        <Home size={14} className="text-slate-400 dark:text-slate-500" />
                         Vivienda
                       </span>
-                      <span className="font-black text-slate-900 text-sm">
+                      <span className="font-black text-slate-900 dark:text-white text-sm">
                         {activeItem.unitNumber}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-semibold flex items-center gap-1.5">
-                        <User size={14} className="text-slate-400" />
+                      <span className="text-slate-500 dark:text-slate-400 font-semibold flex items-center gap-1.5">
+                        <User size={14} className="text-slate-400 dark:text-slate-500" />
                         Residente
                       </span>
-                      <span className="font-bold text-slate-800">
+                      <span className="font-bold text-slate-800 dark:text-slate-200">
                         {activeItem.residentName}
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between border-t border-slate-200/50 pt-2.5">
-                      <span className="text-slate-500 font-semibold">Concepto</span>
-                      <span className="font-black text-slate-900">
+                    <div className="flex items-center justify-between border-t border-slate-200/50 dark:border-white/10 pt-2.5">
+                      <span className="text-slate-500 dark:text-slate-400 font-semibold">Concepto</span>
+                      <span className="font-black text-slate-900 dark:text-white">
                         {activeItem.invoiceConcept}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-semibold">Importe de la cuota</span>
-                      <span className="font-black text-slate-900 text-sm">
+                      <span className="text-slate-500 dark:text-slate-400 font-semibold">Importe de la cuota</span>
+                      <span className="font-black text-slate-900 dark:text-white text-sm">
                         ${Number(activeItem.invoiceAmount).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-semibold">Vencimiento</span>
-                      <span className="font-bold text-slate-700">
+                      <span className="text-slate-500 dark:text-slate-400 font-semibold">Vencimiento</span>
+                      <span className="font-bold text-slate-700 dark:text-slate-300">
                         {activeItem.invoiceDueDate}
                       </span>
                     </div>
@@ -531,7 +531,7 @@ export function AdminConciliationInbox({
                     setRejectionReason(QUICK_REJECTION_REASONS[0]);
                     setIsRejectDialogOpen(true);
                   }}
-                  className="min-h-[46px] w-full rounded-2xl border border-rose-300/80 bg-rose-50/80 text-xs font-black text-rose-700 hover:bg-rose-100 hover:text-rose-800 active:scale-[0.98] transition-all shadow-2xs"
+                  className="min-h-[46px] w-full rounded-2xl border border-rose-300/80 dark:border-rose-500/30 bg-rose-50/80 dark:bg-rose-950/30 text-xs font-black text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/50 hover:text-rose-800 dark:hover:text-rose-200 active:scale-[0.98] transition-all shadow-2xs"
                 >
                   <XCircle size={16} className="mr-2" />
                   Rechazar Comprobante
@@ -546,18 +546,18 @@ export function AdminConciliationInbox({
           DIÁLOGO DE MOTIVO DE RECHAZO (Liquid Glass Elevated)
          ========================================================================= */}
       <Dialog open={isRejectDialogOpen} onOpenChange={setIsRejectDialogOpen}>
-        <DialogContent className="liquid-glass-elevated rounded-[2.25rem] border border-white/80 p-6 sm:p-7 sm:max-w-md shadow-2xl">
-          <DialogHeader className="border-b border-slate-200/60 pb-3.5">
-            <DialogTitle className="text-lg font-black text-slate-900">
+        <DialogContent className="liquid-glass-elevated rounded-[2.25rem] border border-white/80 dark:border-white/10 p-6 sm:p-7 sm:max-w-md shadow-2xl">
+          <DialogHeader className="border-b border-slate-200/60 dark:border-white/10 pb-3.5">
+            <DialogTitle className="text-lg font-black text-slate-900 dark:text-white">
               Rechazar comprobante de {activeItem?.unitNumber}
             </DialogTitle>
-            <DialogDescription className="text-xs font-medium text-slate-500 mt-1">
+            <DialogDescription className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
               Selecciona o escribe el motivo. La cuota volverá a estado pendiente para que el residente pueda enviar un nuevo comprobante.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-3">
-            <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">
+            <p className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Motivos rápidos
             </p>
             <div className="flex flex-wrap gap-2">
@@ -568,8 +568,8 @@ export function AdminConciliationInbox({
                   onClick={() => setRejectionReason(preset)}
                   className={`rounded-xl border px-3.5 py-2 text-left text-xs transition-all active:scale-95 ${
                     rejectionReason === preset
-                      ? 'border-rose-500 bg-rose-50 font-black text-rose-800 shadow-2xs'
-                      : 'border-slate-200/90 bg-white/80 text-slate-700 hover:bg-white shadow-2xs'
+                      ? 'border-rose-500 dark:border-rose-500 bg-rose-50 dark:bg-rose-950/40 font-black text-rose-800 dark:text-rose-300 shadow-2xs'
+                      : 'border-slate-200/90 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 shadow-2xs'
                   }`}
                 >
                   {preset}
@@ -578,7 +578,7 @@ export function AdminConciliationInbox({
             </div>
 
             <div>
-              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-600 mb-1.5">
+              <label className="block text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                 Detalle del motivo *
               </label>
               <textarea
@@ -591,13 +591,13 @@ export function AdminConciliationInbox({
             </div>
           </div>
 
-          <DialogFooter className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end pt-3 border-t border-slate-200/60">
+          <DialogFooter className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end pt-3 border-t border-slate-200/60 dark:border-white/10">
             <Button
               type="button"
               variant="outline"
               disabled={isProcessing}
               onClick={() => setIsRejectDialogOpen(false)}
-              className="min-h-[44px] rounded-2xl text-xs font-extrabold text-slate-700"
+              className="min-h-[44px] rounded-2xl text-xs font-extrabold text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:bg-slate-100/80 dark:hover:bg-slate-800"
             >
               Cancelar
             </Button>

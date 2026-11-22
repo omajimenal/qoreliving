@@ -45,7 +45,7 @@ export function QuickAccessHero(props: QuickAccessHeroProps) {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="flex min-h-[64px] flex-1 items-center justify-center gap-3 rounded-2xl bg-white px-5 py-4 text-base font-bold text-slate-900 shadow-md transition-all hover:bg-white/95 active:scale-[0.98] liquid-pill"
+            className="flex min-h-[64px] flex-1 items-center justify-center gap-3 rounded-2xl bg-white px-5 py-4 text-base font-bold text-slate-900 shadow-md transition-all hover:bg-white/95 active:scale-[0.98] liquid-pill cursor-pointer"
           >
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-slate-100 text-slate-900">
               <QrCode size={22} strokeWidth={2} aria-hidden />
@@ -64,10 +64,10 @@ export function QuickAccessHero(props: QuickAccessHeroProps) {
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="w-[calc(100vw-1.5rem)] max-w-sm mx-auto p-4 sm:p-5 rounded-[2.5rem] overflow-hidden max-h-[92dvh] overflow-y-auto gap-3 liquid-glass-elevated border border-white/80 shadow-2xl">
+        <DialogContent className="w-[calc(100vw-1.5rem)] max-w-sm mx-auto p-4 sm:p-5 rounded-[2.5rem] overflow-hidden max-h-[92dvh] overflow-y-auto gap-3 liquid-glass-elevated border border-white/80 dark:border-white/10 shadow-2xl">
           <DialogHeader className="pr-8 text-left">
-            <DialogTitle className="text-lg font-extrabold text-slate-900">Carnet Digital</DialogTitle>
-            <DialogDescription className="text-xs text-slate-500 break-words">
+            <DialogTitle className="text-lg font-extrabold text-slate-900 dark:text-white">Carnet Digital</DialogTitle>
+            <DialogDescription className="text-xs text-slate-500 dark:text-slate-400 break-words">
               Muestra este código dinámico en el acceso de tu privada.
             </DialogDescription>
           </DialogHeader>

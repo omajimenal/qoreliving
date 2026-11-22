@@ -42,13 +42,13 @@ export default async function AdminTicketsPage() {
          ========================================================================= */}
       <header className="liquid-glass-elevated rounded-[2.25rem] p-6 sm:p-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center shadow-sm">
         <div>
-          <span className="liquid-pill px-3 py-1 text-[11px] font-bold text-blue-800 bg-blue-500/15 border-blue-500/30">
+          <span className="liquid-pill px-3 py-1 text-[11px] font-bold text-blue-800 dark:text-blue-300 bg-blue-500/15 dark:bg-blue-500/20 border-blue-500/30">
             QoreLiving · Administración
           </span>
-          <h1 className="mt-2 text-2xl md:text-3xl font-black tracking-tight text-slate-900">
+          <h1 className="mt-2 text-2xl md:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
             Incidencias Comunitarias
           </h1>
-          <p className="mt-1 text-xs md:text-sm font-medium text-slate-500">
+          <p className="mt-1 text-xs md:text-sm font-medium text-slate-500 dark:text-slate-400">
             Bandeja de mantenimiento de áreas comunes, seguimiento y cuadrillas de servicio.
           </p>
         </div>
@@ -59,58 +59,58 @@ export default async function AdminTicketsPage() {
          ========================================================================= */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         {/* ABIERTOS */}
-        <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm border border-white/70">
+        <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm border border-white/70 dark:border-white/10">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 truncate">Abiertos</p>
-            <span className="w-9 h-9 rounded-2xl bg-blue-500/15 text-blue-700 border border-blue-500/25 flex items-center justify-center shrink-0 shadow-2xs">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Abiertos</p>
+            <span className="w-9 h-9 rounded-2xl bg-blue-500/15 dark:bg-blue-500/20 text-blue-700 dark:text-blue-400 border border-blue-500/25 dark:border-blue-500/30 flex items-center justify-center shrink-0 shadow-2xs">
               <AlertCircle size={17} />
             </span>
           </div>
           <div className="mt-2">
-            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-blue-700">{openCount}</p>
-            <p className="text-[10px] sm:text-xs font-medium text-slate-400 mt-0.5 truncate">Por revisar y asignar</p>
+            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-blue-700 dark:text-blue-400">{openCount}</p>
+            <p className="text-[10px] sm:text-xs font-medium text-slate-400 dark:text-slate-500 mt-0.5 truncate">Por revisar y asignar</p>
           </div>
         </div>
 
         {/* EN PROGRESO */}
-        <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm border border-white/70">
+        <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm border border-white/70 dark:border-white/10">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 truncate">En progreso</p>
-            <span className="w-9 h-9 rounded-2xl bg-amber-500/15 text-amber-600 border border-amber-500/25 flex items-center justify-center shrink-0 shadow-2xs">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">En progreso</p>
+            <span className="w-9 h-9 rounded-2xl bg-amber-500/15 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/25 dark:border-amber-500/30 flex items-center justify-center shrink-0 shadow-2xs">
               <Clock size={17} />
             </span>
           </div>
           <div className="mt-2">
-            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-amber-700">{inProgressCount}</p>
-            <p className="text-[10px] sm:text-xs font-medium text-slate-400 mt-0.5 truncate">En atención con cuadrilla</p>
+            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-amber-700 dark:text-amber-400">{inProgressCount}</p>
+            <p className="text-[10px] sm:text-xs font-medium text-slate-400 dark:text-slate-500 mt-0.5 truncate">En atención con cuadrilla</p>
           </div>
         </div>
 
         {/* RESUELTOS */}
-        <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm border border-white/70">
+        <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm border border-white/70 dark:border-white/10">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 truncate">Resueltos</p>
-            <span className="w-9 h-9 rounded-2xl bg-emerald-500/15 text-emerald-600 border border-emerald-500/25 flex items-center justify-center shrink-0 shadow-2xs">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Resueltos</p>
+            <span className="w-9 h-9 rounded-2xl bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 dark:border-emerald-500/30 flex items-center justify-center shrink-0 shadow-2xs">
               <CheckCircle2 size={17} />
             </span>
           </div>
           <div className="mt-2">
-            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-emerald-700">{resolvedCount}</p>
-            <p className="text-[10px] sm:text-xs font-medium text-slate-400 mt-0.5 truncate">Solucionados / cerrados</p>
+            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-emerald-700 dark:text-emerald-400">{resolvedCount}</p>
+            <p className="text-[10px] sm:text-xs font-medium text-slate-400 dark:text-slate-500 mt-0.5 truncate">Solucionados / cerrados</p>
           </div>
         </div>
 
         {/* CRÍTICOS */}
-        <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm border border-white/70">
+        <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm border border-white/70 dark:border-white/10">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 truncate">Críticos</p>
-            <span className="w-9 h-9 rounded-2xl bg-rose-500/15 text-rose-600 border border-rose-500/25 flex items-center justify-center shrink-0 shadow-2xs">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Críticos</p>
+            <span className="w-9 h-9 rounded-2xl bg-rose-500/15 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/25 dark:border-rose-500/30 flex items-center justify-center shrink-0 shadow-2xs">
               <Flame size={17} />
             </span>
           </div>
           <div className="mt-2">
-            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-rose-700">{criticalCount}</p>
-            <p className="text-[10px] sm:text-xs font-medium text-slate-400 mt-0.5 truncate">Prioridad Alta / Urgente</p>
+            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-rose-700 dark:text-rose-400">{criticalCount}</p>
+            <p className="text-[10px] sm:text-xs font-medium text-slate-400 dark:text-slate-500 mt-0.5 truncate">Prioridad Alta / Urgente</p>
           </div>
         </div>
       </div>

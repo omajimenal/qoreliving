@@ -68,13 +68,13 @@ export default async function AdminComunicadosPage() {
   return (
     <main className="mx-auto max-w-5xl space-y-6 pb-16">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700">
+        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700 dark:text-blue-400">
           QoreLiving · Comunicación y Alertas
         </p>
-        <h1 className="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">
+        <h1 className="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
           Centro de Comunicados
         </h1>
-        <p className="mt-1 text-xs md:text-sm text-slate-500">
+        <p className="mt-1 text-xs md:text-sm text-slate-500 dark:text-slate-400">
           Emisión de avisos en cascada, notificaciones directas por casa y alertas Web Push para {clusterName}.
         </p>
       </header>
