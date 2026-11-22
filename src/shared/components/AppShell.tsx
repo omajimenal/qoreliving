@@ -116,11 +116,164 @@ export function AppShell({ context, children }: { context: ClusterContext; child
       ? (activeCluster?.name || 'Corporativo Inmobiliario')
       : (activeCluster?.name ?? context.clusterName ?? 'Privada Activa');
 
-  return <div className="min-h-screen w-full bg-[#F8FAFC] text-slate-900"><div className="flex min-h-screen w-full">
-    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col justify-between overflow-hidden border-r border-slate-200/70 bg-white/80 p-4 pb-6 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.06)] backdrop-blur-xl md:flex"><div className="flex min-h-0 flex-1 flex-col"><Link href={config.home as never} className="block shrink-0 rounded-2xl p-2.5 hover:bg-white/90 border border-transparent hover:border-slate-200/70 transition-all"><div className="flex items-center gap-2.5"><Image src="/images/logo/qore-icon.png" alt="Qore Living" width={36} height={36} className="h-9 w-auto object-contain shrink-0" priority /><div className="flex flex-col leading-tight min-w-0"><div className="flex items-baseline gap-1"><span className="text-base font-extrabold tracking-tight text-slate-900">Qore</span><span className="text-[11px] font-bold tracking-[0.16em] text-[#00875a] uppercase">LIVING</span></div><span className="truncate text-xs font-medium text-blue-700 mt-0.5">{clusterDisplayName}</span></div></div><div className="mt-2.5 border-t border-slate-100 pt-1.5 flex items-center justify-between"><span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">{config.label}</span></div></Link><nav className="mt-8 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1" aria-label="Menú principal">{visibleItems.map(({ href, label, icon: Icon }) => <Link href={href as never} key={href} className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm transition-colors hover:bg-slate-50 hover:text-slate-900 ${isItemActive(href) ? 'bg-blue-50 font-semibold text-blue-700' : 'text-slate-600'}`}><Icon size={18} strokeWidth={1.75} />{label}<ChevronRight className="ml-auto text-slate-300" size={15} /></Link>)}</nav></div><Card className="shrink-0 border-slate-200/70 bg-white/65 p-3 shadow-none"><p className="truncate text-sm font-semibold text-slate-900">{context.displayName}</p><Badge variant="outline" className="mt-2 border-slate-200 bg-white/80 text-[10px] text-slate-500">{context.role}</Badge></Card></aside>
-    <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto"><header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/70 backdrop-blur-xl"><div className="flex min-h-16 items-center gap-3 px-4 py-3 md:min-h-20 md:justify-between md:px-8 md:py-4"><div className="flex min-w-0 flex-1 items-center gap-3"><Button type="button" variant="ghost" size="lg" onClick={() => router.back()} className={`min-h-11 gap-1.5 px-2 text-sm font-semibold text-slate-500 hover:text-slate-900 md:hidden ${isHub || isResident ? 'hidden' : 'inline-flex'}`}><ArrowLeft className="h-4 w-4" />Volver</Button>{(isHub || isResident) && <Link href={config.home as never} className="md:hidden shrink-0 flex items-center"><Image src="/images/logo/qore-icon.png" alt="Qore Living" width={28} height={28} className="h-7 w-auto object-contain" priority /></Link>}{hasMobileDrawer && <Sheet><SheetTrigger asChild><Button type="button" variant="outline" size="icon-lg" className="border-slate-200 bg-white/70 text-slate-600" aria-label="Abrir menú"><Menu size={19} /></Button></SheetTrigger><SheetContent side="left" className="w-[min(20rem,85vw)] bg-white/90 p-0 backdrop-blur-xl"><SheetHeader className="border-b border-slate-100 text-left p-4"><div className="flex items-center gap-2.5"><Image src="/images/logo/qore-icon.png" alt="Qore Living" width={32} height={32} className="h-8 w-auto object-contain shrink-0" /><div><div className="flex items-baseline gap-1"><span className="text-base font-extrabold tracking-tight text-slate-900">Qore</span><span className="text-[11px] font-bold tracking-[0.16em] text-[#00875a] uppercase">LIVING</span></div><p className="text-xs text-blue-700">{config.label} · {clusterDisplayName}</p></div></div></SheetHeader><div className="flex flex-1 flex-col justify-between overflow-y-auto p-4"><NavigationLinks items={visibleItems} activeHref={activeItem?.href} closeOnClick /><form action={logoutAction} className="mt-6"><Button type="submit" variant="ghost" className="min-h-11 w-full justify-start gap-3 px-3 text-slate-600"><LogOut size={18} />Cerrar sesión</Button></form></div></SheetContent></Sheet>}<div className="min-w-0"><div className="hidden items-center gap-2 text-xs text-slate-500 md:flex">{breadcrumbs.map((crumb, index) => <span className="flex items-center gap-2" key={`${crumb}-${index}`}>{index > 0 && <ChevronRight size={12} />}{crumb}</span>)}</div><h1 className={`truncate text-base font-semibold text-slate-900 md:mt-1 md:block md:text-2xl ${isResident ? 'hidden' : ''}`}>{title}</h1></div></div><div className="flex shrink-0 items-center gap-2 sm:gap-3">{context.role === 'SUPERUSER' ? <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700"><Globe className="w-3.5 h-3.5 text-slate-500" /><span>Consola Global</span></div> : <div className={isResident ? 'hidden md:block' : undefined}><ClusterSwitcher activeClusterId={context.clusterId} clusters={context.assignedClusters} role={context.role} /></div>}<NotificationsPopover /><UserAccountMenu context={context} /></div></div></header><div className="w-full min-w-0 overflow-x-hidden bg-[#F8FAFC] p-4 pb-10 md:p-8">{children}</div></main>
+  return (
+    <div className="min-h-screen w-full bg-transparent text-slate-900">
+      <div className="flex min-h-screen w-full">
+        {/* Desktop Floating Liquid Glass Sidebar */}
+        <aside className="sticky top-3 hidden h-[calc(100vh-1.5rem)] w-68 shrink-0 flex-col justify-between overflow-hidden m-3 rounded-3xl liquid-glass p-4 pb-5 z-30 md:flex shadow-lg border border-white/60">
+          <div className="flex min-h-0 flex-1 flex-col">
+            <Link
+              href={config.home as never}
+              className="block shrink-0 rounded-2xl p-2.5 hover:bg-white/70 border border-white/40 hover:border-white/80 transition-all liquid-glass-subtle"
+            >
+              <div className="flex items-center gap-2.5">
+                <Image
+                  src="/images/logo/qore-icon.png"
+                  alt="Qore Living"
+                  width={36}
+                  height={36}
+                  className="h-9 w-auto object-contain shrink-0"
+                  priority
+                />
+                <div className="flex flex-col leading-tight min-w-0">
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-base font-extrabold tracking-tight text-slate-900">Qore</span>
+                    <span className="text-[11px] font-bold tracking-[0.16em] text-[#00875a] uppercase">LIVING</span>
+                  </div>
+                  <span className="truncate text-xs font-semibold text-blue-700 mt-0.5">{clusterDisplayName}</span>
+                </div>
+              </div>
+              <div className="mt-2.5 border-t border-slate-200/50 pt-1.5 flex items-center justify-between">
+                <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">{config.label}</span>
+              </div>
+            </Link>
 
-    {mobileBottomNav && <nav aria-label="Navegación móvil" className="fixed bottom-0 left-0 right-0 z-50 mx-auto flex w-full max-w-md justify-around border-t border-white/80 bg-white/70 px-6 py-2.5 text-slate-400 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur-xl md:hidden">{visibleItems.slice(0, 4).map(({ href, label, icon: Icon }) => <Button asChild key={href} variant="ghost" size="lg" className={`min-h-11 min-w-14 flex-col gap-1 rounded-xl px-2 text-[10px] ${isItemActive(href) ? 'text-[#00875a] hover:text-[#00734c] font-semibold' : 'text-slate-400 hover:text-slate-600'}`}><Link href={href as never}><Icon size={18} strokeWidth={1.75} /><span>{label}</span></Link></Button>)}</nav>}
-    <PwaInstallPrompt />
-  </div></div>;
+            <nav className="mt-6 min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1" aria-label="Menú principal">
+              {visibleItems.map(({ href, label, icon: Icon }) => {
+                const active = isItemActive(href);
+                return (
+                  <Link
+                    href={href as never}
+                    key={href}
+                    className={`flex min-h-11 items-center gap-3 rounded-2xl px-3.5 text-sm transition-all liquid-pill ${
+                      active
+                        ? 'liquid-glass-elevated font-semibold text-[#00875a] border border-white/80 shadow-xs'
+                        : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
+                    }`}
+                  >
+                    <Icon size={18} strokeWidth={active ? 2.2 : 1.75} className={active ? 'text-[#00875a]' : 'text-slate-500'} />
+                    <span>{label}</span>
+                    <ChevronRight
+                      className={`ml-auto transition-transform ${active ? 'text-[#00875a] translate-x-0.5' : 'text-slate-400/60'}`}
+                      size={15}
+                    />
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="shrink-0 rounded-2xl liquid-glass-subtle border border-white/60 p-3 shadow-none mt-3">
+            <p className="truncate text-sm font-semibold text-slate-900">{context.displayName}</p>
+            <Badge variant="outline" className="mt-1.5 border-slate-200/80 bg-white/80 text-[10px] text-slate-600 rounded-full font-medium">
+              {context.role}
+            </Badge>
+          </div>
+        </aside>
+
+        {/* Main Workspace Area */}
+        <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
+          <header className="sticky top-0 z-30 border-b border-white/60 liquid-glass backdrop-blur-2xl">
+            <div className="flex min-h-16 items-center gap-3 px-4 py-3 md:min-h-20 md:justify-between md:px-8 md:py-4">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="lg"
+                  onClick={() => router.back()}
+                  className={`min-h-10 gap-1.5 px-3 text-sm font-semibold text-slate-600 hover:text-slate-900 rounded-full liquid-glass-subtle md:hidden ${
+                    isHub || isResident ? 'hidden' : 'inline-flex'
+                  }`}
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  Volver
+                </Button>
+                {(isHub || isResident) && (
+                  <Link href={config.home as never} className="md:hidden shrink-0 flex items-center">
+                    <Image
+                      src="/images/logo/qore-icon.png"
+                      alt="Qore Living"
+                      width={28}
+                      height={28}
+                      className="h-7 w-auto object-contain"
+                      priority
+                    />
+                  </Link>
+                )}
+                <div className="min-w-0">
+                  <div className="hidden items-center gap-2 text-xs font-medium text-slate-500 md:flex">
+                    {breadcrumbs.map((crumb, index) => (
+                      <span className="flex items-center gap-2" key={`${crumb}-${index}`}>
+                        {index > 0 && <ChevronRight size={12} className="text-slate-400" />}
+                        {crumb}
+                      </span>
+                    ))}
+                  </div>
+                  <h1 className={`truncate text-base font-bold text-slate-900 md:mt-1 md:block md:text-2xl ${isResident ? 'hidden' : ''}`}>
+                    {title}
+                  </h1>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                {context.role === 'SUPERUSER' ? (
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full liquid-glass border border-white/80 text-xs font-medium text-slate-700 shadow-xs">
+                    <Globe className="w-3.5 h-3.5 text-slate-500" />
+                    <span>Consola Global</span>
+                  </div>
+                ) : (
+                  <div className={isResident ? 'hidden md:block' : undefined}>
+                    <ClusterSwitcher activeClusterId={context.clusterId} clusters={context.assignedClusters} role={context.role} />
+                  </div>
+                )}
+                <NotificationsPopover />
+                <UserAccountMenu context={context} />
+              </div>
+            </div>
+          </header>
+
+          <div className="w-full min-w-0 overflow-x-hidden p-4 pb-28 md:p-8 md:pb-12">
+            {children}
+          </div>
+        </main>
+
+        {/* Mobile PWA Floating Bottom Navigation */}
+        {mobileBottomNav && (
+          <nav
+            aria-label="Navegación móvil"
+            className="fixed bottom-3 inset-x-3 sm:inset-x-6 max-w-md mx-auto z-50 flex items-center justify-around px-3 py-1.5 rounded-full liquid-glass-elevated shadow-[0_12px_40px_rgba(15,23,42,0.12)] border border-white/80 md:hidden safe-bottom-margin"
+          >
+            {visibleItems.slice(0, 4).map(({ href, label, icon: Icon }) => {
+              const active = isItemActive(href);
+              return (
+                <Link
+                  href={href as never}
+                  key={href}
+                  className={`flex flex-col items-center justify-center gap-1 min-h-[46px] min-w-[56px] rounded-full px-2.5 py-1 transition-all liquid-pill ${
+                    active
+                      ? 'bg-[#00875a]/12 text-[#00875a] font-bold shadow-xs'
+                      : 'text-slate-500 hover:text-slate-700 active:scale-95'
+                  }`}
+                >
+                  <Icon size={19} strokeWidth={active ? 2.2 : 1.75} />
+                  <span className="text-[10px] leading-tight tracking-tight">{label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+        <PwaInstallPrompt />
+      </div>
+    </div>
+  );
 }
