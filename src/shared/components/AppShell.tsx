@@ -79,13 +79,6 @@ function getNavigationCapability(role: SessionRole, href: string): Capability | 
   return undefined;
 }
 
-function NavigationLinks({ items, activeHref, closeOnClick = false }: { items: NavItem[]; activeHref?: string; closeOnClick?: boolean }) {
-  return <nav className="space-y-1" aria-label="Menú principal">{items.map(({ href, label, icon: Icon }) => {
-    const link = <Link href={href as never} key={href} className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm transition-colors hover:bg-slate-50 hover:text-slate-900 ${activeHref === href ? 'bg-blue-50 font-semibold text-blue-700' : 'text-slate-600'}`}><Icon size={18} strokeWidth={1.75} />{label}<ChevronRight className="ml-auto text-slate-300" size={15} /></Link>;
-    return closeOnClick ? <SheetClose asChild key={href}>{link}</SheetClose> : link;
-  })}</nav>;
-}
-
 export function AppShell({ context, children }: { context: ClusterContext; children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -102,10 +95,7 @@ export function AppShell({ context, children }: { context: ClusterContext; child
   const activeItem = visibleItems.find((item) => isItemActive(item.href));
   const isHub = pathname === config.home;
   const breadcrumbs = getBreadcrumbs(pathname);
-  // En móvil todos los perfiles usan la misma experiencia de app: header compacto
-  // y navegación inferior. La sidebar queda reservada exclusivamente para desktop.
   const isResident = activeRole === 'RESIDENT_OWNER' || activeRole === 'RESIDENT_TENANT';
-  const hasMobileDrawer = false;
   const mobileBottomNav = true;
 
   const activeCluster = context.assignedClusters.find((c) => c.id === context.clusterId);
@@ -117,14 +107,14 @@ export function AppShell({ context, children }: { context: ClusterContext; child
       : (activeCluster?.name ?? context.clusterName ?? 'Privada Activa');
 
   return (
-    <div className="min-h-screen w-full bg-transparent text-slate-900">
+    <div className="min-h-screen w-full bg-transparent text-slate-900 dark:text-slate-100">
       <div className="flex min-h-screen w-full">
         {/* Desktop Floating Liquid Glass Sidebar */}
-        <aside className="sticky top-3 hidden h-[calc(100vh-1.5rem)] w-68 shrink-0 flex-col justify-between overflow-hidden m-3 rounded-3xl liquid-glass p-4 pb-5 z-30 md:flex shadow-lg border border-white/60">
+        <aside className="sticky top-3 hidden h-[calc(100vh-1.5rem)] w-68 shrink-0 flex-col justify-between overflow-hidden m-3 rounded-3xl liquid-glass p-4 pb-5 z-30 md:flex shadow-lg border border-white/60 dark:border-white/10 dark:shadow-[0_8px_32px_0_rgba(0,0,0,0.5)]">
           <div className="flex min-h-0 flex-1 flex-col">
             <Link
               href={config.home as never}
-              className="block shrink-0 rounded-2xl p-2.5 hover:bg-white/70 border border-white/40 hover:border-white/80 transition-all liquid-glass-subtle"
+              className="block shrink-0 rounded-2xl p-2.5 hover:bg-white/70 dark:hover:bg-white/10 border border-white/40 dark:border-white/10 hover:border-white/80 dark:hover:border-white/20 transition-all liquid-glass-subtle"
             >
               <div className="flex items-center gap-2.5">
                 <Image
@@ -137,14 +127,14 @@ export function AppShell({ context, children }: { context: ClusterContext; child
                 />
                 <div className="flex flex-col leading-tight min-w-0">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-base font-extrabold tracking-tight text-slate-900">Qore</span>
-                    <span className="text-[11px] font-bold tracking-[0.16em] text-[#00875a] uppercase">LIVING</span>
+                    <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">Qore</span>
+                    <span className="text-[11px] font-bold tracking-[0.16em] text-[#00875a] dark:text-emerald-400 uppercase">LIVING</span>
                   </div>
-                  <span className="truncate text-xs font-semibold text-blue-700 mt-0.5">{clusterDisplayName}</span>
+                  <span className="truncate text-xs font-semibold text-blue-700 dark:text-sky-400 mt-0.5">{clusterDisplayName}</span>
                 </div>
               </div>
-              <div className="mt-2.5 border-t border-slate-200/50 pt-1.5 flex items-center justify-between">
-                <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">{config.label}</span>
+              <div className="mt-2.5 border-t border-slate-200/50 dark:border-white/10 pt-1.5 flex items-center justify-between">
+                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{config.label}</span>
               </div>
             </Link>
 
@@ -157,14 +147,14 @@ export function AppShell({ context, children }: { context: ClusterContext; child
                     key={href}
                     className={`flex min-h-11 items-center gap-3 rounded-2xl px-3.5 text-sm transition-all liquid-pill ${
                       active
-                        ? 'liquid-glass-elevated font-semibold text-[#00875a] border border-white/80 shadow-xs'
-                        : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
+                        ? 'liquid-glass-elevated font-semibold text-[#00875a] dark:text-emerald-400 border border-white/80 dark:border-white/15 dark:bg-emerald-950/30 shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    <Icon size={18} strokeWidth={active ? 2.2 : 1.75} className={active ? 'text-[#00875a]' : 'text-slate-500'} />
+                    <Icon size={18} strokeWidth={active ? 2.2 : 1.75} className={active ? 'text-[#00875a] dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'} />
                     <span>{label}</span>
                     <ChevronRight
-                      className={`ml-auto transition-transform ${active ? 'text-[#00875a] translate-x-0.5' : 'text-slate-400/60'}`}
+                      className={`ml-auto transition-transform ${active ? 'text-[#00875a] dark:text-emerald-400 translate-x-0.5' : 'text-slate-400/60 dark:text-slate-600'}`}
                       size={15}
                     />
                   </Link>
@@ -173,9 +163,9 @@ export function AppShell({ context, children }: { context: ClusterContext; child
             </nav>
           </div>
 
-          <div className="shrink-0 rounded-2xl liquid-glass-subtle border border-white/60 p-3 shadow-none mt-3">
-            <p className="truncate text-sm font-semibold text-slate-900">{context.displayName}</p>
-            <Badge variant="outline" className="mt-1.5 border-slate-200/80 bg-white/80 text-[10px] text-slate-600 rounded-full font-medium">
+          <div className="shrink-0 rounded-2xl liquid-glass-subtle border border-white/60 dark:border-white/10 p-3 shadow-none mt-3">
+            <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{context.displayName}</p>
+            <Badge variant="outline" className="mt-1.5 border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-white/5 text-[10px] text-slate-600 dark:text-slate-300 rounded-full font-medium">
               {context.role}
             </Badge>
           </div>
@@ -183,7 +173,7 @@ export function AppShell({ context, children }: { context: ClusterContext; child
 
         {/* Main Workspace Area */}
         <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
-          <header className="sticky top-0 z-30 border-b border-white/60 liquid-glass backdrop-blur-2xl">
+          <header className="sticky top-0 z-30 border-b border-white/60 dark:border-white/10 liquid-glass backdrop-blur-2xl">
             <div className="flex min-h-16 items-center gap-3 px-4 py-3 md:min-h-20 md:justify-between md:px-8 md:py-4">
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 <Button
@@ -191,7 +181,7 @@ export function AppShell({ context, children }: { context: ClusterContext; child
                   variant="ghost"
                   size="lg"
                   onClick={() => router.back()}
-                  className={`min-h-10 gap-1.5 px-3 text-sm font-semibold text-slate-600 hover:text-slate-900 rounded-full liquid-glass-subtle md:hidden ${
+                  className={`min-h-10 gap-1.5 px-3 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-full liquid-glass-subtle md:hidden ${
                     isHub || isResident ? 'hidden' : 'inline-flex'
                   }`}
                 >
@@ -211,15 +201,15 @@ export function AppShell({ context, children }: { context: ClusterContext; child
                   </Link>
                 )}
                 <div className="min-w-0">
-                  <div className="hidden items-center gap-2 text-xs font-medium text-slate-500 md:flex">
+                  <div className="hidden items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 md:flex">
                     {breadcrumbs.map((crumb, index) => (
                       <span className="flex items-center gap-2" key={`${crumb}-${index}`}>
-                        {index > 0 && <ChevronRight size={12} className="text-slate-400" />}
+                        {index > 0 && <ChevronRight size={12} className="text-slate-400 dark:text-slate-500" />}
                         {crumb}
                       </span>
                     ))}
                   </div>
-                  <h1 className={`truncate text-base font-bold text-slate-900 md:mt-1 md:block md:text-2xl ${isResident ? 'hidden' : ''}`}>
+                  <h1 className={`truncate text-base font-bold text-slate-900 dark:text-white md:mt-1 md:block md:text-2xl ${isResident ? 'hidden' : ''}`}>
                     {title}
                   </h1>
                 </div>
@@ -227,8 +217,8 @@ export function AppShell({ context, children }: { context: ClusterContext; child
 
               <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                 {context.role === 'SUPERUSER' ? (
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full liquid-glass border border-white/80 text-xs font-medium text-slate-700 shadow-xs">
-                    <Globe className="w-3.5 h-3.5 text-slate-500" />
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full liquid-glass border border-white/80 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-slate-300 shadow-xs">
+                    <Globe className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                     <span>Consola Global</span>
                   </div>
                 ) : (
@@ -251,7 +241,7 @@ export function AppShell({ context, children }: { context: ClusterContext; child
         {mobileBottomNav && (
           <nav
             aria-label="Navegación móvil"
-            className="fixed bottom-3 inset-x-3 sm:inset-x-6 max-w-md mx-auto z-50 flex items-center justify-around px-3 py-1.5 rounded-full liquid-glass-elevated shadow-[0_12px_40px_rgba(15,23,42,0.12)] border border-white/80 md:hidden safe-bottom-margin"
+            className="fixed bottom-3 inset-x-3 sm:inset-x-6 max-w-md mx-auto z-50 flex items-center justify-around px-3 py-1.5 rounded-full liquid-glass-elevated shadow-[0_12px_40px_rgba(15,23,42,0.12)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.6)] border border-white/80 dark:border-white/10 md:hidden safe-bottom-margin"
           >
             {visibleItems.slice(0, 4).map(({ href, label, icon: Icon }) => {
               const active = isItemActive(href);
@@ -261,8 +251,8 @@ export function AppShell({ context, children }: { context: ClusterContext; child
                   key={href}
                   className={`flex flex-col items-center justify-center gap-1 min-h-[46px] min-w-[56px] rounded-full px-2.5 py-1 transition-all liquid-pill ${
                     active
-                      ? 'bg-[#00875a]/12 text-[#00875a] font-bold shadow-xs'
-                      : 'text-slate-500 hover:text-slate-700 active:scale-95'
+                      ? 'bg-[#00875a]/12 dark:bg-[#00875a]/25 text-[#00875a] dark:text-emerald-400 font-bold shadow-xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 active:scale-95'
                   }`}
                 >
                   <Icon size={19} strokeWidth={active ? 2.2 : 1.75} />

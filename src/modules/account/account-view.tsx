@@ -18,11 +18,15 @@ import {
   Building,
   Globe,
   Home,
+  Monitor,
+  Moon,
+  Sun,
+  Palette,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { changePasswordAction, logoutAction } from '@/modules/auth/actions';
+import { useTheme, type Theme } from '@/shared/components/theme-provider';
 import type { ClusterContext, SessionRole } from '@/shared/lib/cluster-context';
 
 const roleMeta: Record<
@@ -31,7 +35,7 @@ const roleMeta: Record<
 > = {
   SUPERUSER: {
     label: 'Platform Owner',
-    badge: 'border-violet-200 bg-violet-50 text-violet-700',
+    badge: 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/30 dark:bg-violet-950/40 dark:text-violet-300',
     icon: Globe,
     description:
       'Acceso global de infraestructura. Control multi-tenant de empresas desarrolladoras, licencias y métricas SaaS.',
@@ -39,7 +43,7 @@ const roleMeta: Record<
   },
   TENANT_ADMIN: {
     label: 'Tenant Admin',
-    badge: 'border-amber-200 bg-amber-50 text-amber-700',
+    badge: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-300',
     icon: Building,
     description:
       'Gestión corporativa para la desarrolladora inmobiliaria. Supervisión de desarrollos, entregas y garantías.',
@@ -47,7 +51,7 @@ const roleMeta: Record<
   },
   LOCAL_ADMIN: {
     label: 'Administrador Local',
-    badge: 'border-blue-200 bg-blue-50 text-blue-700',
+    badge: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/30 dark:bg-blue-950/40 dark:text-blue-300',
     icon: Shield,
     description:
       'Operación directa del fraccionamiento. Control de residentes, cuotas de mantenimiento, amenidades y accesos.',
@@ -55,7 +59,7 @@ const roleMeta: Record<
   },
   RESIDENT_OWNER: {
     label: 'Residente Propietario',
-    badge: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    badge: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-300',
     icon: Home,
     description:
       'Acceso habitacional. Generación de pases QR, reservación de amenidades, consulta de cuotas y reportes.',
@@ -63,7 +67,7 @@ const roleMeta: Record<
   },
   RESIDENT_TENANT: {
     label: 'Residente Inquilino',
-    badge: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    badge: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-300',
     icon: Home,
     description:
       'Acceso habitacional en calidad de arrendatario para servicios condominales autorizados.',
@@ -71,7 +75,7 @@ const roleMeta: Record<
   },
   SECURITY_GUARD: {
     label: 'Oficial de Caseta',
-    badge: 'border-orange-200 bg-orange-50 text-orange-700',
+    badge: 'border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-500/30 dark:bg-orange-950/40 dark:text-orange-300',
     icon: Shield,
     description:
       'Control de acceso vehicular y peatonal. Validación de códigos QR dinámicos y recepción de paquetería.',
@@ -79,7 +83,7 @@ const roleMeta: Record<
   },
   CLUBHOUSE_STAFF: {
     label: 'Staff Casa Club',
-    badge: 'border-purple-200 bg-purple-50 text-purple-700',
+    badge: 'border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-500/30 dark:bg-purple-950/40 dark:text-purple-300',
     icon: Sparkles,
     description:
       'Supervisión y control de amenidades, áreas comunes y validación de asistentes en eventos.',
@@ -95,6 +99,8 @@ export function AccountView({ context }: { context: ClusterContext }) {
   const [passwordSuccess, setPasswordSuccess] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [isPending, startTransition] = useTransition();
+
+  const { theme, setTheme, resolvedTheme } = useTheme();
 
   const meta = roleMeta[context.role] ?? roleMeta.LOCAL_ADMIN;
   const RoleIcon = meta.icon;
@@ -128,41 +134,125 @@ export function AccountView({ context }: { context: ClusterContext }) {
     });
   };
 
+  const themeOptions: { id: Theme; label: string; icon: typeof Monitor; note: string }[] = [
+    {
+      id: 'system',
+      label: 'Sistema',
+      icon: Monitor,
+      note: 'Detecta el modo de iOS / macOS / Windows',
+    },
+    {
+      id: 'light',
+      label: 'Claro',
+      icon: Sun,
+      note: 'Liquid Glass ambiente diurno',
+    },
+    {
+      id: 'dark',
+      label: 'Oscuro',
+      icon: Moon,
+      note: 'Obsidiana profunda con brillo esmeralda',
+    },
+  ];
+
   return (
     <div className="mx-auto max-w-4xl space-y-6 sm:space-y-8 pb-12">
       {/* Encabezado Liquid Glass */}
-      <header className="liquid-glass-elevated rounded-[2.25rem] p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <header className="liquid-glass-elevated rounded-[2.25rem] p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border border-white/80 dark:border-white/10">
         <div>
-          <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#0284C7] bg-[#0284C7]/10">
+          <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#0284C7] bg-[#0284C7]/10 dark:text-sky-400 dark:bg-sky-500/15 border border-[#0284C7]/20 dark:border-sky-500/25">
             Seguridad de Cuenta
           </span>
-          <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-            Mi Cuenta y Seguridad
+          <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            Mi Cuenta y Preferencias
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-500">
-            Gestiona tus credenciales personales, verifica tus privilegios y mantén protegida tu sesión.
+          <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            Gestiona tus credenciales personales, apariencia de la interfaz y nivel de acceso autorizado.
           </p>
         </div>
 
-        <span className="liquid-pill inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold self-start sm:self-center border border-slate-200/80 bg-white/70 text-slate-700 shadow-xs">
-          <RoleIcon size={14} className="text-[#0284C7]" />
+        <span className="liquid-pill inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold self-start sm:self-center border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 shadow-xs">
+          <RoleIcon size={14} className="text-[#0284C7] dark:text-sky-400" />
           <span>{meta.label}</span>
         </span>
       </header>
 
+      {/* SECCIÓN NUEVA: APARIENCIA DE LA INTERFAZ (DARK / LIGHT / SISTEMA) */}
+      <div className="overflow-hidden rounded-[2.25rem] liquid-glass-elevated border border-white/80 dark:border-white/10 shadow-sm">
+        <div className="border-b border-white/20 dark:border-white/10 bg-white/40 dark:bg-slate-800/40 p-6">
+          <div className="flex items-center gap-3.5">
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400">
+              <Palette size={24} />
+            </span>
+            <div>
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                Apariencia de la Interfaz
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Personaliza la estética de visualización en tu dispositivo. Compatible con iOS Liquid Glass diurno y nocturno.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="p-6 space-y-4">
+          {/* Segmented Control iOS Style */}
+          <div className="liquid-glass-subtle rounded-2xl p-1.5 flex flex-col sm:flex-row gap-2 border border-white/60 dark:border-white/10">
+            {themeOptions.map(({ id, label, icon: Icon, note }) => {
+              const active = theme === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setTheme(id)}
+                  className={`liquid-pill flex-1 flex flex-col sm:flex-row items-center justify-center gap-2.5 py-3 px-4 text-xs font-bold transition-all cursor-pointer ${
+                    active
+                      ? 'liquid-glass-elevated shadow-md text-[#00875a] dark:text-emerald-400 border border-white/90 dark:border-emerald-500/30 scale-[1.01]'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/40 dark:hover:bg-white/5'
+                  }`}
+                  aria-pressed={active}
+                >
+                  <Icon
+                    size={18}
+                    strokeWidth={active ? 2.2 : 1.75}
+                    className={active ? 'text-[#00875a] dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'}
+                  />
+                  <span>{label}</span>
+                  {id === 'system' && (
+                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-200/60 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+                      Auto
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1 pt-1">
+            <span>
+              Modo activo: <strong className="font-semibold text-slate-800 dark:text-slate-200 capitalize">{resolvedTheme === 'dark' ? 'Oscuro' : 'Claro'}</strong>
+              {theme === 'system' && ' (Sincronizado con tu sistema operativo)'}
+            </span>
+            <span className="text-[11px] text-slate-400 dark:text-slate-500">
+              Preferencias guardadas localmente
+            </span>
+          </div>
+        </div>
+      </div>
+
       {/* Tarjeta 1: Perfil y Nivel de Acceso */}
-      <div className="overflow-hidden rounded-[2.25rem] liquid-glass-elevated">
-        <div className="border-b border-white/20 bg-white/40 p-6">
+      <div className="overflow-hidden rounded-[2.25rem] liquid-glass-elevated border border-white/80 dark:border-white/10 shadow-sm">
+        <div className="border-b border-white/20 dark:border-white/10 bg-white/40 dark:bg-slate-800/40 p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#0284C7]/10 text-[#0284C7]">
+              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#0284C7]/10 text-[#0284C7] dark:bg-sky-500/20 dark:text-sky-400">
                 <User size={24} />
               </span>
               <div>
-                <h3 className="text-lg font-bold text-slate-900">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                   {context.displayName}
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   {context.email}
                 </p>
               </div>
@@ -177,44 +267,44 @@ export function AccountView({ context }: { context: ClusterContext }) {
 
         <div className="grid gap-6 p-6 sm:grid-cols-2">
           <div className="space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               Rol del Sistema
             </p>
-            <p className="text-sm font-bold text-slate-800">{meta.label}</p>
-            <p className="text-xs text-slate-500 leading-relaxed">{meta.description}</p>
+            <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{meta.label}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{meta.description}</p>
           </div>
 
           <div className="space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               Alcance de Autorización
             </p>
-            <p className="text-sm font-bold text-slate-800">{meta.scope}</p>
-            <p className="text-xs text-slate-500 leading-relaxed">
+            <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{meta.scope}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
               {context.role === 'SUPERUSER'
                 ? 'Esta cuenta no está acotada a una privada local; administra la plataforma de forma integral.'
                 : 'Tus permisos operan estrictamente dentro de la entidad y clúster correspondientes.'}
             </p>
           </div>
 
-          <div className="space-y-1 sm:col-span-2 rounded-2xl liquid-glass-subtle p-4">
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-              <Shield size={15} className="text-[#0284C7]" />
+          <div className="space-y-1 sm:col-span-2 rounded-2xl liquid-glass-subtle p-4 border border-white/60 dark:border-white/10">
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <Shield size={15} className="text-[#0284C7] dark:text-sky-400" />
               Identificador Único de Usuario (UUID)
             </div>
-            <p className="mt-1 font-mono text-xs text-slate-500 select-all">{context.userId}</p>
+            <p className="mt-1 font-mono text-xs text-slate-500 dark:text-slate-400 select-all">{context.userId}</p>
           </div>
         </div>
       </div>
 
       {/* Tarjeta 2: Cambio de Contraseña */}
-      <div className="rounded-[2.25rem] liquid-glass p-6 sm:p-7">
+      <div className="rounded-[2.25rem] liquid-glass p-6 sm:p-7 border border-white/70 dark:border-white/10 shadow-sm">
         <div className="flex items-center gap-3 mb-6">
-          <span className="grid h-10 w-10 place-items-center rounded-2xl bg-amber-500/10 text-amber-600">
+          <span className="grid h-10 w-10 place-items-center rounded-2xl bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400">
             <KeyRound size={20} />
           </span>
           <div>
-            <h3 className="text-lg font-bold text-slate-900">Actualizar Contraseña</h3>
-            <p className="text-xs text-slate-500">
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Actualizar Contraseña</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Modifica tu clave de acceso. Se recomienda usar al menos 8 caracteres con números y símbolos.
             </p>
           </div>
@@ -223,21 +313,21 @@ export function AccountView({ context }: { context: ClusterContext }) {
         <div>
           <form onSubmit={handlePasswordSubmit} className="space-y-4 max-w-xl">
             {passwordSuccess && (
-              <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800 animate-in fade-in">
-                <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+              <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 p-4 text-xs font-semibold text-emerald-800 dark:text-emerald-200 animate-in fade-in">
+                <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                 {passwordSuccess}
               </div>
             )}
 
             {passwordError && (
-              <div className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-800 animate-in fade-in">
-                <ShieldAlert size={16} className="text-rose-600 shrink-0" />
+              <div className="flex items-center gap-2 rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-950/40 p-4 text-xs font-semibold text-rose-800 dark:text-rose-200 animate-in fade-in">
+                <ShieldAlert size={16} className="text-rose-600 dark:text-rose-400 shrink-0" />
                 {passwordError}
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                 Contraseña Actual <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
@@ -246,12 +336,12 @@ export function AccountView({ context }: { context: ClusterContext }) {
                   type={showCurrent ? 'text' : 'password'}
                   name="currentPassword"
                   placeholder="Tu contraseña actual"
-                  className="liquid-input h-11 w-full px-3.5 pr-10 text-sm text-slate-900"
+                  className="liquid-input h-11 w-full px-3.5 pr-10 text-sm text-slate-900 dark:text-slate-100"
                 />
                 <button
                   type="button"
                   onClick={() => setShowCurrent(!showCurrent)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
                 >
                   {showCurrent ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -260,7 +350,7 @@ export function AccountView({ context }: { context: ClusterContext }) {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                   Nueva Contraseña <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
@@ -270,12 +360,12 @@ export function AccountView({ context }: { context: ClusterContext }) {
                     type={showNew ? 'text' : 'password'}
                     name="newPassword"
                     placeholder="Mínimo 8 caracteres"
-                    className="liquid-input h-11 w-full px-3.5 pr-10 text-sm text-slate-900"
+                    className="liquid-input h-11 w-full px-3.5 pr-10 text-sm text-slate-900 dark:text-slate-100"
                   />
                   <button
                     type="button"
                     onClick={() => setShowNew(!showNew)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
                   >
                     {showNew ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
@@ -283,7 +373,7 @@ export function AccountView({ context }: { context: ClusterContext }) {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                   Confirmar Contraseña <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
@@ -293,12 +383,12 @@ export function AccountView({ context }: { context: ClusterContext }) {
                     type={showConfirm ? 'text' : 'password'}
                     name="confirmPassword"
                     placeholder="Repite la contraseña"
-                    className="liquid-input h-11 w-full px-3.5 pr-10 text-sm text-slate-900"
+                    className="liquid-input h-11 w-full px-3.5 pr-10 text-sm text-slate-900 dark:text-slate-100"
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirm(!showConfirm)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
                   >
                     {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
@@ -310,7 +400,7 @@ export function AccountView({ context }: { context: ClusterContext }) {
               <Button
                 type="submit"
                 disabled={isPending}
-                className="liquid-pill h-11 bg-[#0284C7] px-6 font-semibold text-white shadow-sm hover:bg-[#0369A1] active:scale-[0.98] transition-all cursor-pointer"
+                className="liquid-pill h-11 bg-[#0284C7] dark:bg-sky-600 px-6 font-semibold text-white shadow-sm hover:bg-[#0369A1] dark:hover:bg-sky-500 active:scale-[0.98] transition-all cursor-pointer"
               >
                 {isPending ? 'Guardando...' : 'Actualizar Contraseña'}
               </Button>
@@ -320,14 +410,14 @@ export function AccountView({ context }: { context: ClusterContext }) {
       </div>
 
       {/* Tarjeta 3: Seguridad de Sesión Activa */}
-      <div className="rounded-[2.25rem] liquid-glass p-6 sm:p-7 space-y-4">
+      <div className="rounded-[2.25rem] liquid-glass p-6 sm:p-7 space-y-4 border border-white/70 dark:border-white/10 shadow-sm">
         <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-2xl bg-violet-500/10 text-violet-600">
+          <span className="grid h-10 w-10 place-items-center rounded-2xl bg-violet-500/10 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400">
             <Lock size={20} />
           </span>
           <div>
-            <h3 className="text-lg font-bold text-slate-900">Sesión y Mecanismos de Autenticación</h3>
-            <p className="text-xs text-slate-500">
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Sesión y Mecanismos de Autenticación</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Detalles sobre la política de seguridad y protección criptográfica activa.
             </p>
           </div>
@@ -335,36 +425,36 @@ export function AccountView({ context }: { context: ClusterContext }) {
 
         <div className="space-y-4 pt-2">
           <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl liquid-glass-subtle p-4">
-              <p className="text-xs text-slate-400 font-medium">Algoritmo de Token</p>
-              <p className="mt-1 text-sm font-bold text-slate-800">JWT HS256</p>
-              <p className="mt-1 text-[11px] text-slate-400">Firmado con clave simétrica protegida.</p>
+            <div className="rounded-2xl liquid-glass-subtle p-4 border border-white/60 dark:border-white/10">
+              <p className="text-xs text-slate-400 dark:text-slate-500 font-medium">Algoritmo de Token</p>
+              <p className="mt-1 text-sm font-bold text-slate-800 dark:text-slate-200">JWT HS256</p>
+              <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">Firmado con clave simétrica protegida.</p>
             </div>
 
-            <div className="rounded-2xl liquid-glass-subtle p-4">
-              <p className="text-xs text-slate-400 font-medium">Almacenamiento</p>
-              <p className="mt-1 text-sm font-bold text-slate-800">HttpOnly + SameSite</p>
-              <p className="mt-1 text-[11px] text-slate-400">Inmune a ataques XSS por script.</p>
+            <div className="rounded-2xl liquid-glass-subtle p-4 border border-white/60 dark:border-white/10">
+              <p className="text-xs text-slate-400 dark:text-slate-500 font-medium">Almacenamiento</p>
+              <p className="mt-1 text-sm font-bold text-slate-800 dark:text-slate-200">HttpOnly + SameSite</p>
+              <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">Inmune a ataques XSS por script.</p>
             </div>
 
-            <div className="rounded-2xl liquid-glass-subtle p-4">
-              <p className="text-xs text-slate-400 font-medium">Caducidad de Sesión</p>
-              <p className="mt-1 text-sm font-bold text-slate-800">8 Horas</p>
-              <p className="mt-1 text-[11px] text-slate-400">Renovación tras reautenticación.</p>
+            <div className="rounded-2xl liquid-glass-subtle p-4 border border-white/60 dark:border-white/10">
+              <p className="text-xs text-slate-400 dark:text-slate-500 font-medium">Caducidad de Sesión</p>
+              <p className="mt-1 text-sm font-bold text-slate-800 dark:text-slate-200">8 Horas</p>
+              <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">Renovación tras reautenticación.</p>
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-200/60 pt-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-200/60 dark:border-white/10 pt-4">
             <div>
-              <p className="text-sm font-bold text-slate-800">¿Deseas cerrar tu sesión activa?</p>
-              <p className="text-xs text-slate-400">Esto invalidará el token en este navegador.</p>
+              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">¿Deseas cerrar tu sesión activa?</p>
+              <p className="text-xs text-slate-400 dark:text-slate-500">Esto invalidará el token en este navegador.</p>
             </div>
 
             <form action={logoutAction}>
               <Button
                 type="submit"
                 variant="outline"
-                className="liquid-pill h-11 border-rose-200/80 bg-rose-50/50 text-rose-600 hover:bg-rose-100/60 hover:text-rose-700 font-semibold gap-2 cursor-pointer"
+                className="liquid-pill h-11 border-rose-200/80 dark:border-rose-500/30 bg-rose-50/50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100/60 dark:hover:bg-rose-900/60 font-semibold gap-2 cursor-pointer"
               >
                 <LogOut size={16} />
                 Cerrar Sesión

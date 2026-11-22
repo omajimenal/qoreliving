@@ -39,7 +39,7 @@ export default function LoginPage({ searchParams }: { searchParams?: { error?: s
     // Manejo defensivo: evita pantalla blanca (500) en caso de fallo de red o timeout
     console.error('Error defensivo en inicialización de /login:', err);
     return (
-      <main className="min-h-screen bg-white">
+      <main className="min-h-screen bg-transparent">
         <LoginClient
           isForbidden={false}
           errorMessage="El servicio se encuentra temporalmente en mantenimiento. Puedes reintentar en unos momentos."
