@@ -107,35 +107,45 @@ export function AdminTicketBoard({
   return (
     <section className="liquid-glass rounded-[2.25rem] p-6 sm:p-7 shadow-sm border border-white/70 dark:border-white/10 space-y-5">
       {/* FILTROS SEGMENTADOS */}
-      <div className="flex flex-wrap items-center gap-3 pb-2">
-        <div className="flex items-center gap-2">
-          <Filter size={15} className="text-slate-400 dark:text-slate-500" />
-          <span className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Filtros:</span>
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-2">
+        <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-full bg-slate-200/70 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 backdrop-blur-xl">
+          {[
+            { value: 'ALL', label: 'Todos' },
+            { value: 'OPEN', label: 'Abiertos' },
+            { value: 'IN_PROGRESS', label: 'En progreso' },
+            { value: 'RESOLVED', label: 'Resueltos' },
+            { value: 'CLOSED', label: 'Cerrados' },
+          ].map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              onClick={() => setStatusFilter(tab.value)}
+              className={`min-h-[36px] rounded-full px-3.5 text-xs transition-all ${
+                statusFilter === tab.value
+                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-semibold'
+                  : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-medium'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
-        <select
-          value={statusFilter}
-          onChange={(event) => setStatusFilter(event.target.value)}
-          className="liquid-input rounded-2xl min-h-[42px] px-3.5 text-xs font-bold text-slate-800 dark:text-white shadow-2xs"
-        >
-          <option value="ALL">Todos los estados</option>
-          <option value="OPEN">Abierto</option>
-          <option value="IN_PROGRESS">En progreso</option>
-          <option value="RESOLVED">Resuelto</option>
-          <option value="CLOSED">Cerrado</option>
-        </select>
-
-        <select
-          value={priorityFilter}
-          onChange={(event) => setPriorityFilter(event.target.value)}
-          className="liquid-input rounded-2xl min-h-[42px] px-3.5 text-xs font-bold text-slate-800 dark:text-white shadow-2xs"
-        >
-          <option value="ALL">Todas las prioridades</option>
-          <option value="LOW">Baja</option>
-          <option value="MEDIUM">Media</option>
-          <option value="HIGH">Alta</option>
-          <option value="URGENT">Urgente</option>
-        </select>
+        <div className="flex items-center gap-2">
+          <Filter size={14} className="text-slate-400 dark:text-slate-500 shrink-0" />
+          <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Prioridad:</span>
+          <select
+            value={priorityFilter}
+            onChange={(event) => setPriorityFilter(event.target.value)}
+            className="liquid-input rounded-2xl min-h-[38px] px-3.5 text-xs font-bold text-slate-800 dark:text-white shadow-2xs"
+          >
+            <option value="ALL" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">Todas las prioridades</option>
+            <option value="LOW" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">Baja</option>
+            <option value="MEDIUM" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">Media</option>
+            <option value="HIGH" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">Alta</option>
+            <option value="URGENT" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">Urgente</option>
+          </select>
+        </div>
       </div>
 
       {message && (

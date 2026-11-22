@@ -116,7 +116,7 @@ export function ResidentsView({
         {/* TOTAL */}
         <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm transition hover:shadow-md border border-white/70 dark:border-white/10">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-tight">Total Fraccionamiento</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-tight">Total Clúster</p>
             <span className="w-9 h-9 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/25 flex items-center justify-center shrink-0 shadow-2xs">
               <Home size={17} />
             </span>
@@ -130,7 +130,7 @@ export function ResidentsView({
         {/* HABITADAS */}
         <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm transition hover:shadow-md border border-white/70 dark:border-white/10">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Casas Habitadas</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-tight">Casas Habitadas</p>
             <span className="w-9 h-9 rounded-2xl bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/25 flex items-center justify-center shrink-0 shadow-2xs">
               <Users size={17} />
             </span>
@@ -144,7 +144,7 @@ export function ResidentsView({
         {/* DESHABITADAS */}
         <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm transition hover:shadow-md border border-white/70 dark:border-white/10">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Deshabitadas</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-tight">Deshabitadas</p>
             <span className="w-9 h-9 rounded-2xl bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300/60 dark:border-slate-700 flex items-center justify-center shrink-0 shadow-2xs">
               <Home size={17} />
             </span>
@@ -158,7 +158,7 @@ export function ResidentsView({
         {/* AL CORRIENTE */}
         <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm transition hover:shadow-md border border-white/70 dark:border-white/10">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Al corriente</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-tight">Al corriente</p>
             <span className="w-9 h-9 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 flex items-center justify-center shrink-0 shadow-2xs">
               <CheckCircle2 size={17} />
             </span>
@@ -174,7 +174,7 @@ export function ResidentsView({
         {/* CON ADEUDO */}
         <div className="col-span-2 lg:col-span-1 liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm transition hover:shadow-md border border-white/70 dark:border-white/10">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Con adeudo</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-tight">Con adeudo</p>
             <span className="w-9 h-9 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25 flex items-center justify-center shrink-0 shadow-2xs">
               <AlertTriangle size={17} />
             </span>
@@ -265,7 +265,7 @@ export function ResidentsView({
       {/* =========================================================================
           LIST OF HOUSES / RESIDENTS
          ========================================================================= */}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-stretch">
         {filtered.map((item) => {
           const isOccupied = item.isOccupied;
           const isSolvent = item.solvencyStatus === 'SOLVENT';
@@ -275,13 +275,13 @@ export function ResidentsView({
             <Link
               key={item.unitId}
               href={`/admin/residentes/${item.unitId}`}
-              className={`group block rounded-[2.25rem] p-5.5 transition-all duration-200 hover:-translate-y-1 hover:shadow-lg cursor-pointer ${
+              className={`group h-full flex flex-col justify-between p-5 rounded-[1.75rem] transition-all duration-200 hover:-translate-y-1 hover:shadow-lg cursor-pointer ${
                 isOccupied
                   ? 'liquid-glass border border-white/70 dark:border-white/10 hover:border-blue-400 dark:hover:border-blue-500'
                   : 'liquid-glass-subtle border border-white/50 dark:border-white/10 hover:border-slate-300 dark:hover:border-slate-600'
               }`}
             >
-              <div>
+              <div className="space-y-4">
                 {/* TOP BAR */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
@@ -344,7 +344,7 @@ export function ResidentsView({
 
                 {/* HABITANTE INFO */}
                 <div
-                  className={`mt-4 rounded-2xl p-3.5 space-y-2 border ${
+                  className={`rounded-2xl p-3.5 space-y-2 border ${
                     isOccupied
                       ? 'liquid-glass-subtle border-white/60 dark:border-white/10'
                       : 'border-dashed border-slate-300/70 dark:border-slate-700 bg-white/40 dark:bg-slate-800/40'
@@ -401,50 +401,50 @@ export function ResidentsView({
                     </p>
                   )}
                 </div>
-
-                {/* ACCIÓN DE ADMINISTRACIÓN: GESTIÓN DE CUENTA Y CONTRASEÑA */}
-                {isOccupied && item.residentId && currentUserRole && (
-                  <div
-                    className="mt-3 pt-2.5 border-t border-slate-200/50 dark:border-white/10 flex flex-wrap items-center justify-end gap-1.5"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                    }}
-                  >
-                    <UserStatusActionDialog
-                      targetUserId={item.residentId}
-                      targetUserName={`${item.firstName} ${item.lastName}`}
-                      targetUserEmail={item.email}
-                      targetUserRole={item.occupantType || 'RESIDENT_OWNER'}
-                      targetIsActive={item.isActive ?? true}
-                      clusterId={item.clusterId}
-                      currentUserRole={currentUserRole}
-                      currentUserClusterId={currentUserClusterId}
-                      showStatusBadge={false}
-                      triggerVariant="ghost"
-                      triggerSize="sm"
-                      triggerClassName={`h-8 px-2.5 text-[11px] font-bold rounded-xl ${
-                        item.isActive === false
-                          ? 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/20'
-                          : 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-300 border border-rose-500/20'
-                      }`}
-                    />
-                    <ResetPasswordDialog
-                      targetUserId={item.residentId}
-                      targetUserName={`${item.firstName} ${item.lastName}`}
-                      targetUserEmail={item.email}
-                      targetUserRole={item.occupantType || 'RESIDENT_OWNER'}
-                      clusterId={item.clusterId}
-                      currentUserRole={currentUserRole}
-                      currentUserClusterId={currentUserClusterId}
-                      triggerVariant="ghost"
-                      triggerSize="sm"
-                      triggerLabel="Restablecer Acceso"
-                      triggerClassName="h-8 px-2.5 text-[11px] font-bold rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/20"
-                    />
-                  </div>
-                )}
               </div>
+
+              {/* ACCIÓN DE ADMINISTRACIÓN: GESTIÓN DE CUENTA Y CONTRASEÑA */}
+              {isOccupied && item.residentId && currentUserRole && (
+                <div
+                  className="mt-4 pt-3 border-t border-slate-200/50 dark:border-white/10 flex flex-wrap items-center justify-end gap-1.5"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                >
+                  <UserStatusActionDialog
+                    targetUserId={item.residentId}
+                    targetUserName={`${item.firstName} ${item.lastName}`}
+                    targetUserEmail={item.email}
+                    targetUserRole={item.occupantType || 'RESIDENT_OWNER'}
+                    targetIsActive={item.isActive ?? true}
+                    clusterId={item.clusterId}
+                    currentUserRole={currentUserRole}
+                    currentUserClusterId={currentUserClusterId}
+                    showStatusBadge={false}
+                    triggerVariant="ghost"
+                    triggerSize="sm"
+                    triggerClassName={`h-8 px-2.5 text-[11px] font-bold rounded-xl transition-colors ${
+                      item.isActive === false
+                        ? 'bg-slate-100/80 hover:bg-emerald-50 text-slate-700 hover:text-emerald-600 border border-slate-200/80 dark:bg-white/5 dark:hover:bg-emerald-500/15 dark:text-slate-200 dark:hover:text-emerald-300 dark:border-white/10'
+                        : 'bg-slate-100/80 hover:bg-rose-50 text-slate-700 hover:text-rose-600 border border-slate-200/80 dark:bg-white/5 dark:hover:bg-rose-500/15 dark:text-slate-200 dark:hover:text-rose-300 dark:border-white/10'
+                    }`}
+                  />
+                  <ResetPasswordDialog
+                    targetUserId={item.residentId}
+                    targetUserName={`${item.firstName} ${item.lastName}`}
+                    targetUserEmail={item.email}
+                    targetUserRole={item.occupantType || 'RESIDENT_OWNER'}
+                    clusterId={item.clusterId}
+                    currentUserRole={currentUserRole}
+                    currentUserClusterId={currentUserClusterId}
+                    triggerVariant="ghost"
+                    triggerSize="sm"
+                    triggerLabel="Restablecer Acceso"
+                    triggerClassName="h-8 px-2.5 text-[11px] font-bold rounded-xl transition-colors bg-amber-50/90 hover:bg-amber-100 text-amber-700 border border-amber-200/80 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/25"
+                  />
+                </div>
+              )}
             </Link>
           );
         })}
