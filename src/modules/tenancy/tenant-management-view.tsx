@@ -69,62 +69,62 @@ export function TenantManagementView({ initialTenants }: { initialTenants: Tenan
   return (
     <div className="space-y-6">
       {/* STAT CARDS: GRID 2x2 EN MÓVIL, 3 COLS EN DESKTOP */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3 md:gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
         <div
           onClick={() => setFilterStatus('ALL')}
-          className={`cursor-pointer p-3 sm:p-4 rounded-xl border bg-white shadow-sm flex flex-col justify-between transition ${
-            filterStatus === 'ALL' ? 'border-[#0284C7] ring-1 ring-[#0284C7]/20' : 'border-slate-200/80 hover:border-slate-300'
+          className={`cursor-pointer p-4 sm:p-5 rounded-[2rem] liquid-glass-elevated shadow-sm flex flex-col justify-between min-h-[110px] transition ${
+            filterStatus === 'ALL' ? 'border-[#0284C7] ring-1 ring-[#0284C7]/20' : 'hover:border-slate-300'
           }`}
         >
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Total Empresas</p>
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-sky-50 text-[#0284C7] flex items-center justify-center shrink-0">
-              <Building2 size={15} />
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 truncate">Total Empresas</p>
+            <span className="w-8 h-8 rounded-xl bg-sky-500/10 text-[#0284C7] flex items-center justify-center shrink-0">
+              <Building2 size={16} />
             </span>
           </div>
           <div>
-            <p className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 mt-1">{tenantsList.length}</p>
-            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Clientes SaaS registrados</p>
+            <p className="text-2xl font-bold tracking-tight text-slate-900 mt-2">{tenantsList.length}</p>
+            <p className="text-xs text-slate-400 mt-0.5 truncate">Clientes SaaS registrados</p>
           </div>
         </div>
 
         <div
           onClick={() => setFilterStatus('ACTIVE')}
-          className={`cursor-pointer p-3 sm:p-4 rounded-xl border bg-white shadow-sm flex flex-col justify-between transition ${
-            filterStatus === 'ACTIVE' ? 'border-emerald-500 ring-1 ring-emerald-500/20' : 'border-slate-200/80 hover:border-slate-300'
+          className={`cursor-pointer p-4 sm:p-5 rounded-[2rem] liquid-glass-elevated shadow-sm flex flex-col justify-between min-h-[110px] transition ${
+            filterStatus === 'ACTIVE' ? 'border-emerald-500 ring-1 ring-emerald-500/20' : 'hover:border-slate-300'
           }`}
         >
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Empresas Activas</p>
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <CheckCircle2 size={15} />
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 truncate">Empresas Activas</p>
+            <span className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
+              <CheckCircle2 size={16} />
             </span>
           </div>
           <div>
-            <p className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-700 mt-1">
+            <p className="text-2xl font-bold tracking-tight text-emerald-700 mt-2">
               {tenantsList.filter((t) => t.isActive).length}
             </p>
-            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Servicio y pago al corriente</p>
+            <p className="text-xs text-slate-400 mt-0.5 truncate">Servicio y pago al corriente</p>
           </div>
         </div>
 
         <div
           onClick={() => setFilterStatus('SUSPENDED')}
-          className={`cursor-pointer col-span-2 md:col-span-1 p-3 sm:p-4 rounded-xl border bg-white shadow-sm flex flex-col justify-between transition ${
-            filterStatus === 'SUSPENDED' ? 'border-rose-500 ring-1 ring-rose-500/20' : 'border-slate-200/80 hover:border-slate-300'
+          className={`cursor-pointer col-span-2 md:col-span-1 p-4 sm:p-5 rounded-[2rem] liquid-glass-elevated shadow-sm flex flex-col justify-between min-h-[110px] transition ${
+            filterStatus === 'SUSPENDED' ? 'border-rose-500 ring-1 ring-rose-500/20' : 'hover:border-slate-300'
           }`}
         >
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Suspendidas</p>
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-              <ShieldAlert size={15} />
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 truncate">Suspendidas</p>
+            <span className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center shrink-0">
+              <ShieldAlert size={16} />
             </span>
           </div>
           <div>
-            <p className="text-xl sm:text-2xl font-bold tracking-tight text-rose-700 mt-1">
+            <p className="text-2xl font-bold tracking-tight text-rose-700 mt-2">
               {tenantsList.filter((t) => !t.isActive).length}
             </p>
-            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Acceso pausado por mora</p>
+            <p className="text-xs text-slate-400 mt-0.5 truncate">Acceso pausado por mora</p>
           </div>
         </div>
       </div>
@@ -139,15 +139,15 @@ export function TenantManagementView({ initialTenants }: { initialTenants: Tenan
               placeholder="Buscar por nombre, razón social o RFC..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="h-11 w-full rounded-2xl border border-slate-200/90 bg-white pl-10 pr-4 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20"
+              className="liquid-input h-11 w-full pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400"
             />
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-2xl border border-slate-200/90 bg-white p-1 shadow-sm text-xs font-semibold">
+          <div className="flex items-center gap-1.5 rounded-2xl border border-slate-200/80 bg-white/70 p-1 shadow-sm text-xs font-semibold">
             <button
               type="button"
               onClick={() => setFilterStatus('ALL')}
-              className={`rounded-xl px-3 py-1.5 transition ${
+              className={`liquid-pill px-3 py-1.5 transition ${
                 filterStatus === 'ALL'
                   ? 'bg-slate-900 text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -158,7 +158,7 @@ export function TenantManagementView({ initialTenants }: { initialTenants: Tenan
             <button
               type="button"
               onClick={() => setFilterStatus('ACTIVE')}
-              className={`rounded-xl px-3 py-1.5 transition ${
+              className={`liquid-pill px-3 py-1.5 transition ${
                 filterStatus === 'ACTIVE'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -169,7 +169,7 @@ export function TenantManagementView({ initialTenants }: { initialTenants: Tenan
             <button
               type="button"
               onClick={() => setFilterStatus('SUSPENDED')}
-              className={`rounded-xl px-3 py-1.5 transition ${
+              className={`liquid-pill px-3 py-1.5 transition ${
                 filterStatus === 'SUSPENDED'
                   ? 'bg-rose-600 text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -182,7 +182,7 @@ export function TenantManagementView({ initialTenants }: { initialTenants: Tenan
 
         <Button
           onClick={() => setModalOpen(true)}
-          className="h-11 rounded-2xl bg-[#0284C7] px-4 font-semibold text-white shadow-sm hover:bg-[#0369A1]"
+          className="liquid-pill h-11 bg-[#0284C7] px-5 font-semibold text-white shadow-sm hover:bg-[#0369A1] active:scale-[0.99] cursor-pointer"
         >
           <Plus size={18} className="mr-1.5" />
           Dar de Alta Tenant
@@ -190,10 +190,10 @@ export function TenantManagementView({ initialTenants }: { initialTenants: Tenan
       </div>
 
       {/* Tabla de Tenants */}
-      <Card className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-[2.25rem] liquid-glass shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[840px] text-left text-sm">
-            <thead className="border-b border-slate-100 bg-slate-50/75 text-xs font-bold uppercase tracking-wider text-slate-500">
+            <thead className="border-b border-white/20 bg-white/40 text-xs font-bold uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="px-6 py-4">Empresa / Razón Social</th>
                 <th className="px-6 py-4">RFC</th>
@@ -210,7 +210,7 @@ export function TenantManagementView({ initialTenants }: { initialTenants: Tenan
                   <tr
                     key={tenant.id}
                     className={`transition ${
-                      isSuspended ? 'bg-rose-50/20 hover:bg-rose-50/40' : 'hover:bg-slate-50/60'
+                      isSuspended ? 'bg-rose-50/20 hover:bg-rose-50/40' : 'hover:bg-white/40'
                     }`}
                   >
                     <td className="px-6 py-4">
@@ -219,7 +219,7 @@ export function TenantManagementView({ initialTenants }: { initialTenants: Tenan
                           className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${
                             isSuspended
                               ? 'bg-rose-100 text-rose-700'
-                              : 'bg-sky-50 text-[#0284C7]'
+                              : 'bg-sky-500/10 text-[#0284C7]'
                           }`}
                         >
                           <Building2 size={20} />
@@ -232,7 +232,7 @@ export function TenantManagementView({ initialTenants }: { initialTenants: Tenan
                     </td>
 
                     <td className="px-6 py-4">
-                      <span className="font-mono text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">
+                      <span className="font-mono text-xs font-semibold text-slate-600 bg-white/70 px-2.5 py-1 rounded-lg border border-slate-200/60">
                         {tenant.taxId}
                       </span>
                     </td>
@@ -253,11 +253,11 @@ export function TenantManagementView({ initialTenants }: { initialTenants: Tenan
 
                     <td className="px-6 py-4 text-center">
                       {tenant.isActive ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 shadow-xs">
+                        <span className="liquid-pill inline-flex items-center gap-1.5 border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-700 shadow-xs">
                           <CheckCircle2 size={13} className="text-emerald-600" /> Activo
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700 shadow-xs">
+                        <span className="liquid-pill inline-flex items-center gap-1.5 border border-rose-500/20 bg-rose-500/10 px-3 py-1 text-xs font-bold text-rose-700 shadow-xs">
                           <ShieldAlert size={13} className="text-rose-600" /> Suspendido
                         </span>
                       )}
@@ -272,7 +272,7 @@ export function TenantManagementView({ initialTenants }: { initialTenants: Tenan
                             size="sm"
                             disabled={pending}
                             onClick={() => handleToggleStatus(tenant.id, tenant.isActive)}
-                            className="h-9 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 hover:text-rose-800 text-xs font-semibold"
+                            className="liquid-pill h-9 border border-rose-200/80 text-rose-700 hover:bg-rose-50 hover:text-rose-800 text-xs font-semibold cursor-pointer"
                             title="Suspender acceso temporalmente al tenant y sus clústeres"
                           >
                             <PauseCircle size={15} className="mr-1" />
@@ -285,7 +285,7 @@ export function TenantManagementView({ initialTenants }: { initialTenants: Tenan
                             size="sm"
                             disabled={pending}
                             onClick={() => handleToggleStatus(tenant.id, tenant.isActive)}
-                            className="h-9 rounded-xl border border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 text-xs font-semibold"
+                            className="liquid-pill h-9 border border-emerald-200/80 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 text-xs font-semibold cursor-pointer"
                             title="Reactivar el servicio para este tenant"
                           >
                             <PlayCircle size={15} className="mr-1" />
@@ -295,7 +295,7 @@ export function TenantManagementView({ initialTenants }: { initialTenants: Tenan
 
                         <Link
                           href="/superuser/desarrollos"
-                          className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200/90 bg-white px-3 text-xs font-semibold text-slate-700 shadow-xs hover:border-[#0284C7] hover:text-[#0284C7]"
+                          className="liquid-pill inline-flex h-9 items-center gap-1 border border-slate-200/80 bg-white/80 px-3 text-xs font-semibold text-slate-700 shadow-xs hover:border-[#0284C7] hover:text-[#0284C7]"
                         >
                           Estructura <ArrowUpRight size={13} />
                         </Link>
@@ -315,7 +315,7 @@ export function TenantManagementView({ initialTenants }: { initialTenants: Tenan
             </div>
           )}
         </div>
-      </Card>
+      </div>
 
       {/* Modal: Alta de Nuevo Tenant */}
       {modalOpen && (

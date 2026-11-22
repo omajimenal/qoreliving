@@ -110,12 +110,12 @@ export function GuardParcels({
       <form
         ref={formRef}
         onSubmit={receive}
-        className="w-full space-y-4 rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm flex flex-col justify-between"
+        className="w-full space-y-4 liquid-glass rounded-[2.25rem] p-6 sm:p-7 flex flex-col justify-between"
       >
         <div className="space-y-4">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-              <Package size={18} />
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600">
+              <Package size={20} />
             </span>
             <div>
               <h3 className="text-base font-bold text-slate-900">
@@ -128,13 +128,13 @@ export function GuardParcels({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Casa / Unidad de destino *
             </label>
             <select
               required
               name="unitId"
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 p-3 text-base md:text-sm font-medium text-slate-900 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-100 min-h-[44px]"
+              className="liquid-input w-full p-3 text-base md:text-sm font-medium text-slate-900 min-h-[44px]"
             >
               <option value="">Selecciona una casa</option>
               {units.map((unit) => (
@@ -146,24 +146,24 @@ export function GuardParcels({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Empresa de paquetería *
             </label>
             <input
               required
               name="courierCompany"
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 p-3 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-100 min-h-[44px]"
+              className="liquid-input w-full p-3 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 min-h-[44px]"
               placeholder="Ej. DHL, Amazon, FedEx, Mercado Libre…"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Número de guía / referencia (opcional)
             </label>
             <input
               name="trackingReference"
-              className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 p-3 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-100 min-h-[44px]"
+              className="liquid-input w-full p-3 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 min-h-[44px]"
               placeholder="Ej. MX193820491"
             />
           </div>
@@ -172,14 +172,14 @@ export function GuardParcels({
         <Button
           type="submit"
           disabled={registering}
-          className="w-full min-h-[48px] rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-xs active:scale-[0.98] transition-all cursor-pointer mt-2"
+          className="liquid-pill w-full min-h-[48px] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-xs active:scale-[0.98] transition-all cursor-pointer mt-3"
         >
           {registering ? 'Registrando paquete…' : 'Registrar y Generar PIN'}
         </Button>
       </form>
 
       {/* 2. Lista y Despacho por PIN */}
-      <section className="w-full rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+      <section className="w-full liquid-glass rounded-[2.25rem] p-6 sm:p-7 flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between mb-4">
             <div>
@@ -190,7 +190,7 @@ export function GuardParcels({
                 Pide el PIN de 4 dígitos al residente para entregar.
               </p>
             </div>
-            <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
+            <span className="liquid-pill inline-flex items-center bg-slate-900/5 px-3 py-1 text-xs font-bold text-slate-700">
               {pendingParcels.length} en espera
             </span>
           </div>
@@ -200,7 +200,7 @@ export function GuardParcels({
               <form
                 onSubmit={deliver}
                 key={parcel.id}
-                className="w-full rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-3"
+                className="w-full liquid-glass-subtle rounded-2xl p-4 space-y-3"
               >
                 <input type="hidden" name="parcelId" value={parcel.id} />
                 <div className="flex items-center justify-between gap-3">
@@ -219,7 +219,7 @@ export function GuardParcels({
                     pattern="[0-9]{4,6}"
                     inputMode="numeric"
                     maxLength={6}
-                    className="w-24 rounded-xl border border-slate-200 bg-white p-2 text-center text-base font-bold tracking-widest text-slate-900 focus:border-emerald-500 focus:outline-none min-h-[44px]"
+                    className="liquid-input w-24 p-2 text-center text-base font-bold tracking-widest text-slate-900 min-h-[44px]"
                     placeholder="PIN"
                   />
                 </div>
@@ -227,7 +227,7 @@ export function GuardParcels({
                 <Button
                   type="submit"
                   disabled={deliveringId === parcel.id}
-                  className="w-full min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs active:scale-[0.98] transition-all cursor-pointer"
+                  className="liquid-pill w-full min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs active:scale-[0.98] transition-all cursor-pointer"
                 >
                   {deliveringId === parcel.id
                     ? 'Validando PIN…'

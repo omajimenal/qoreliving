@@ -27,11 +27,11 @@ export default async function TenantConfiguracionPage() {
   return (
     <AppShell context={context}>
       <section className="mx-auto max-w-4xl space-y-6 pb-16">
-        <header>
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700">
-            QoreLiving · Tenant & Empresa
-          </p>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+        <header className="liquid-glass-elevated rounded-[2.25rem] p-6">
+          <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-500/10">
+            Tenant & Empresa
+          </span>
+          <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
             Configuración de la Desarrolladora
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-500">
@@ -41,9 +41,9 @@ export default async function TenantConfiguracionPage() {
 
         <div className="grid gap-5 sm:grid-cols-2">
           {/* Tarjeta Perfil Fiscal */}
-          <Card className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm">
+          <div className="rounded-[2.25rem] liquid-glass-elevated p-6 shadow-sm">
             <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600">
                 <Building2 size={22} />
               </span>
               <div>
@@ -56,7 +56,7 @@ export default async function TenantConfiguracionPage() {
               </div>
             </div>
 
-            <div className="mt-5 space-y-3 border-t border-slate-100 pt-4 text-xs">
+            <div className="mt-5 space-y-3 border-t border-slate-200/60 pt-4 text-xs">
               <div className="flex justify-between">
                 <span className="text-slate-500">Nombre Comercial:</span>
                 <span className="font-semibold text-slate-900">
@@ -71,17 +71,17 @@ export default async function TenantConfiguracionPage() {
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-slate-500">Estatus Operativo:</span>
-                <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+                <span className="liquid-pill px-2.5 py-0.5 border border-emerald-500/20 bg-emerald-500/10 text-emerald-700 text-[11px] font-bold">
                   ✓ {tenantData?.isActive ? 'Activo' : 'Activo'}
-                </Badge>
+                </span>
               </div>
             </div>
-          </Card>
+          </div>
 
           {/* Tarjeta de Cuenta Corporativa */}
-          <Card className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm">
+          <div className="rounded-[2.25rem] liquid-glass-elevated p-6 shadow-sm">
             <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600">
                 <UserCheck size={22} />
               </span>
               <div>
@@ -94,16 +94,16 @@ export default async function TenantConfiguracionPage() {
               </div>
             </div>
 
-            <div className="mt-5 space-y-3 border-t border-slate-100 pt-4 text-xs">
+            <div className="mt-5 space-y-3 border-t border-slate-200/60 pt-4 text-xs">
               <div className="flex justify-between">
                 <span className="text-slate-500">Correo Electrónico:</span>
                 <span className="font-semibold text-slate-900">{context.email}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Rol Corporativo:</span>
-                <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700 text-[11px] font-bold">
+                <span className="liquid-pill px-2.5 py-0.5 border border-blue-500/20 bg-blue-500/10 text-blue-700 text-[11px] font-bold">
                   {context.role}
-                </Badge>
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Privadas Administradas:</span>
@@ -112,31 +112,31 @@ export default async function TenantConfiguracionPage() {
                 </span>
               </div>
             </div>
-          </Card>
+          </div>
         </div>
 
         {/* Módulos Habilitados */}
-        <Card className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+        <div className="rounded-[2.25rem] liquid-glass p-6 sm:p-7 shadow-sm">
           <div className="flex items-center gap-2.5 mb-4">
             <Sparkles size={20} className="text-amber-500" />
             <h3 className="text-base font-bold text-slate-900">Módulos Corporativos Habilitados</h3>
           </div>
           <div className="grid gap-3 sm:grid-cols-3 text-xs">
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 flex items-center gap-2">
+            <div className="rounded-2xl liquid-glass-subtle p-3.5 flex items-center gap-2.5">
               <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
               <div>
                 <p className="font-bold text-slate-800">Desarrollos y Clústeres</p>
                 <p className="text-[11px] text-slate-500">Estructura multiclúster</p>
               </div>
             </div>
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 flex items-center gap-2">
+            <div className="rounded-2xl liquid-glass-subtle p-3.5 flex items-center gap-2.5">
               <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
               <div>
                 <p className="font-bold text-slate-800">Administradores Locales</p>
                 <p className="text-[11px] text-slate-500">Asignación multimanual</p>
               </div>
             </div>
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 flex items-center gap-2">
+            <div className="rounded-2xl liquid-glass-subtle p-3.5 flex items-center gap-2.5">
               <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
               <div>
                 <p className="font-bold text-slate-800">Garantías y Postventa</p>
@@ -144,7 +144,7 @@ export default async function TenantConfiguracionPage() {
               </div>
             </div>
           </div>
-        </Card>
+        </div>
       </section>
     </AppShell>
   );

@@ -17,12 +17,14 @@ export default async function TenantAdministradoresPage() {
   return (
     <AppShell context={context}>
       <section className="mx-auto max-w-6xl space-y-6 pb-12">
-        <header className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+        <header className="liquid-glass-elevated rounded-[2.25rem] p-6 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-700">
-              QoreLiving · Tenant & Multitenancy
-            </p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl">
+            <div className="flex items-center gap-2">
+              <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-500/10">
+                Tenant & Multitenancy
+              </span>
+            </div>
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl">
               Administración Multiclúster
             </h1>
             <p className="mt-1 text-xs text-slate-500 md:text-sm">

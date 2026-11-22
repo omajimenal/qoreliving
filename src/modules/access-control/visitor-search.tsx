@@ -56,14 +56,14 @@ export function VisitorSearch() {
             required
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2.5 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 min-h-[44px] transition-all"
+            className="liquid-input w-full pl-10 pr-4 py-2.5 text-base md:text-sm font-medium text-slate-900 placeholder:text-slate-400 min-h-[44px]"
             placeholder="Buscar por nombre, placa o casa..."
           />
         </div>
         <Button
           type="submit"
           disabled={loading || !query.trim()}
-          className="min-h-[44px] rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-6 shadow-xs active:scale-[0.98] transition-all"
+          className="liquid-pill min-h-[44px] bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-6 shadow-xs active:scale-[0.98] transition-all cursor-pointer"
         >
           {loading ? 'Buscando...' : 'Buscar'}
         </Button>
@@ -89,14 +89,14 @@ export function VisitorSearch() {
           return (
             <article
               key={`${pass.visitorName}-${pass.validUntil.toISOString()}`}
-              className="w-full rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:border-slate-300 transition-colors"
+              className="w-full liquid-glass-subtle rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:border-slate-300 transition-colors"
             >
               <div className="flex items-start gap-3">
                 <span
                   className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                     isVehicle
-                      ? 'bg-blue-50 text-blue-700'
-                      : 'bg-emerald-50 text-emerald-700'
+                      ? 'bg-blue-500/10 text-blue-700'
+                      : 'bg-emerald-500/10 text-emerald-700'
                   }`}
                 >
                   {isVehicle ? <Car size={18} /> : <User size={18} />}
@@ -108,7 +108,7 @@ export function VisitorSearch() {
                     </p>
                     <Badge
                       variant="outline"
-                      className="border-slate-200 bg-slate-50 text-slate-700 text-[11px] font-bold"
+                      className="border-slate-200 bg-white/70 text-slate-700 text-[11px] font-bold"
                     >
                       {unitNumber}
                     </Badge>
@@ -124,10 +124,10 @@ export function VisitorSearch() {
 
               <div className="self-end sm:self-center">
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                  className={`inline-flex items-center gap-1 liquid-pill px-3 py-1 text-[11px] font-bold ${
                     pass.status === 'ACTIVE'
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      : 'bg-rose-50 text-rose-700 border border-rose-200'
+                      ? 'bg-emerald-500/10 text-emerald-700 border border-emerald-500/20'
+                      : 'bg-rose-500/10 text-rose-700 border border-rose-500/20'
                   }`}
                 >
                   <CheckCircle2 size={13} />

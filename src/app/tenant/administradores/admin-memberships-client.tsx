@@ -213,25 +213,19 @@ export function AdminMembershipsClient({
             placeholder="Buscar por nombre, correo o rol..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full min-h-[44px] rounded-2xl border border-slate-200/80 bg-white/80 pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-400 shadow-sm backdrop-blur-xl focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            className="liquid-input w-full min-h-[44px] pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-400"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <Badge
-            variant="outline"
-            className="min-h-[38px] rounded-xl border-slate-200/80 bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-sm"
-          >
+          <span className="liquid-pill min-h-[38px] px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white/70 border border-slate-200/80 shadow-xs inline-flex items-center">
             <Users size={14} className="mr-1.5 text-blue-600" />
             {administrators.length} Administradores
-          </Badge>
-          <Badge
-            variant="outline"
-            className="min-h-[38px] rounded-xl border-slate-200/80 bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-sm"
-          >
+          </span>
+          <span className="liquid-pill min-h-[38px] px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white/70 border border-slate-200/80 shadow-xs inline-flex items-center">
             <Building2 size={14} className="mr-1.5 text-emerald-600" />
             {availableClusters.length} Privadas
-          </Badge>
+          </span>
 
           <Button
             type="button"
@@ -247,7 +241,7 @@ export function AdminMembershipsClient({
               setCreateSuccess('');
               setIsCreateOpen(true);
             }}
-            className="min-h-[44px] rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 shadow-sm flex items-center gap-2 active:scale-[0.98] transition-all cursor-pointer shrink-0"
+            className="liquid-pill min-h-[44px] bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 shadow-sm flex items-center gap-2 active:scale-[0.98] transition-all cursor-pointer shrink-0"
           >
             <UserPlus size={16} />
             <span>+ Nuevo Administrador</span>
@@ -281,15 +275,15 @@ export function AdminMembershipsClient({
           );
 
           return (
-            <Card
+            <div
               key={admin.id}
-              className="flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all hover:border-slate-300 hover:shadow-md"
+              className="flex flex-col justify-between rounded-[2rem] liquid-glass p-5 transition-all hover:border-slate-300 hover:shadow-md"
             >
               <div className="space-y-4">
                 {/* CABECERA USUARIO */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-50 font-bold text-blue-700">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-500/10 font-bold text-blue-700">
                       {admin.fullName.slice(0, 2).toUpperCase()}
                     </span>
                     <div className="min-w-0">
@@ -301,24 +295,18 @@ export function AdminMembershipsClient({
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     {admin.isActive === false && (
-                      <Badge
-                        variant="outline"
-                        className="rounded-xl border-slate-300 bg-slate-100 text-[11px] font-semibold text-slate-500"
-                      >
+                      <span className="liquid-pill px-2.5 py-0.5 border border-slate-300 bg-slate-100 text-[11px] font-semibold text-slate-500">
                         Inactivo
-                      </Badge>
+                      </span>
                     )}
-                    <Badge
-                      variant="outline"
-                      className="rounded-xl border-slate-200 bg-slate-50/80 text-[11px] font-semibold text-slate-700"
-                    >
+                    <span className="liquid-pill px-2.5 py-0.5 border border-slate-200 bg-white/70 text-[11px] font-semibold text-slate-700">
                       {getRoleLabel(admin.role)}
-                    </Badge>
+                    </span>
                   </div>
                 </div>
 
                 {/* CLÚSTERES ASIGNADOS */}
-                <div className="space-y-2 pt-1 border-t border-slate-100">
+                <div className="space-y-2 pt-1 border-t border-slate-200/60">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-slate-500">Privadas asignadas:</span>
                     <span className="font-bold text-slate-900">
@@ -331,7 +319,7 @@ export function AdminMembershipsClient({
                       assignedClusters.map((cluster) => (
                         <span
                           key={cluster.id}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700"
+                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200/70 bg-white/60 px-2.5 py-1 text-[11px] font-medium text-slate-700"
                         >
                           <Building2 size={12} className="text-emerald-600 shrink-0" />
                           <span className="truncate max-w-[150px]">{cluster.name}</span>
@@ -347,7 +335,7 @@ export function AdminMembershipsClient({
               </div>
 
               {/* ACCIÓN: EDITAR ASIGNACIONES, ESTADO Y RESETEAR CONTRASEÑA */}
-              <div className="mt-5 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
+              <div className="mt-5 pt-3 border-t border-slate-200/60 flex flex-wrap items-center justify-end gap-2">
                 {currentUserRole && (
                   <>
                     <UserStatusActionDialog
@@ -383,7 +371,7 @@ export function AdminMembershipsClient({
                       triggerVariant="outline"
                       triggerSize="sm"
                       triggerLabel="Restablecer clave"
-                      triggerClassName="min-h-[40px] rounded-xl border-slate-200 text-xs font-semibold text-slate-700 hover:border-amber-400 hover:bg-amber-50 hover:text-amber-800"
+                      triggerClassName="liquid-pill min-h-[40px] border-slate-200 text-xs font-semibold text-slate-700 hover:border-amber-400 hover:bg-amber-50 hover:text-amber-800"
                     />
                   </>
                 )}
@@ -391,13 +379,13 @@ export function AdminMembershipsClient({
                   type="button"
                   onClick={() => handleOpenAssignModal(admin)}
                   variant="outline"
-                  className="min-h-[40px] rounded-xl border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-blue-700"
+                  className="liquid-pill min-h-[40px] border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-blue-700 cursor-pointer"
                 >
                   <FolderSync size={14} className="mr-1.5 text-blue-600" />
                   Gestionar Privadas
                 </Button>
               </div>
-            </Card>
+            </div>
           );
         })}
 

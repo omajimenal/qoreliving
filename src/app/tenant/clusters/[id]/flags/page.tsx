@@ -42,10 +42,10 @@ export default async function TenantClusterFlagsPage({
           </Link>
         </div>
 
-        <header className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-sm">
+        <header className="liquid-glass-elevated rounded-[2.25rem] p-6 sm:p-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-start gap-4">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-blue-50 text-blue-700">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-blue-500/10 text-blue-700">
                 <Sliders size={22} />
               </span>
               <div>
@@ -62,7 +62,7 @@ export default async function TenantClusterFlagsPage({
             </div>
 
             <div className="self-start sm:self-center">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+              <span className="liquid-pill inline-flex items-center gap-1.5 px-3.5 py-1 text-xs font-bold text-emerald-700 bg-emerald-500/10 border border-emerald-500/20">
                 <Flag size={13} />
                 <span>Feature Flags</span>
               </span>

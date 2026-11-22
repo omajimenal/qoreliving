@@ -129,46 +129,53 @@ export function AccountView({ context }: { context: ClusterContext }) {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 pb-12">
-      {/* Encabezado */}
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#0284C7]">
-          QoreLiving · Seguridad de Cuenta
-        </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
-          Mi Cuenta y Seguridad
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Gestiona tus credenciales personales, verifica tus privilegios y mantén protegida tu sesión.
-        </p>
+    <div className="mx-auto max-w-4xl space-y-6 sm:space-y-8 pb-12">
+      {/* Encabezado Liquid Glass */}
+      <header className="liquid-glass-elevated rounded-[2.25rem] p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#0284C7] bg-[#0284C7]/10">
+            Seguridad de Cuenta
+          </span>
+          <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+            Mi Cuenta y Seguridad
+          </h1>
+          <p className="mt-1 text-xs sm:text-sm text-slate-500">
+            Gestiona tus credenciales personales, verifica tus privilegios y mantén protegida tu sesión.
+          </p>
+        </div>
+
+        <span className="liquid-pill inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold self-start sm:self-center border border-slate-200/80 bg-white/70 text-slate-700 shadow-xs">
+          <RoleIcon size={14} className="text-[#0284C7]" />
+          <span>{meta.label}</span>
+        </span>
       </header>
 
       {/* Tarjeta 1: Perfil y Nivel de Acceso */}
-      <Card className="overflow-hidden rounded-3xl border-slate-200/80 bg-white shadow-sm">
-        <CardHeader className="border-b border-slate-100 bg-slate-50/50 pb-5">
+      <div className="overflow-hidden rounded-[2.25rem] liquid-glass-elevated">
+        <div className="border-b border-white/20 bg-white/40 p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#0284C7]/10 text-[#0284C7]">
                 <User size={24} />
               </span>
               <div>
-                <CardTitle className="text-lg font-bold text-slate-900">
+                <h3 className="text-lg font-bold text-slate-900">
                   {context.displayName}
-                </CardTitle>
-                <CardDescription className="text-xs text-slate-500">
+                </h3>
+                <p className="text-xs text-slate-500">
                   {context.email}
-                </CardDescription>
+                </p>
               </div>
             </div>
 
-            <Badge variant="outline" className={`px-3 py-1 font-semibold text-xs ${meta.badge}`}>
-              <RoleIcon size={13} className="mr-1.5" />
+            <span className={`liquid-pill px-3 py-1 font-semibold text-xs inline-flex items-center gap-1.5 ${meta.badge}`}>
+              <RoleIcon size={13} />
               {meta.label}
-            </Badge>
+            </span>
           </div>
-        </CardHeader>
+        </div>
 
-        <CardContent className="grid gap-6 p-6 sm:grid-cols-2">
+        <div className="grid gap-6 p-6 sm:grid-cols-2">
           <div className="space-y-1">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
               Rol del Sistema
@@ -189,64 +196,62 @@ export function AccountView({ context }: { context: ClusterContext }) {
             </p>
           </div>
 
-          <div className="space-y-1 sm:col-span-2 rounded-2xl border border-slate-100 bg-slate-50/60 p-4">
+          <div className="space-y-1 sm:col-span-2 rounded-2xl liquid-glass-subtle p-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
               <Shield size={15} className="text-[#0284C7]" />
               Identificador Único de Usuario (UUID)
             </div>
             <p className="mt-1 font-mono text-xs text-slate-500 select-all">{context.userId}</p>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Tarjeta 2: Cambio de Contraseña */}
-      <Card className="rounded-3xl border-slate-200/80 bg-white shadow-sm">
-        <CardHeader>
-          <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-amber-600">
-              <KeyRound size={20} />
-            </span>
-            <div>
-              <CardTitle className="text-lg">Actualizar Contraseña</CardTitle>
-              <CardDescription>
-                Modifica tu clave de acceso. Se recomienda usar al menos 8 caracteres con números y símbolos.
-              </CardDescription>
-            </div>
+      <div className="rounded-[2.25rem] liquid-glass p-6 sm:p-7">
+        <div className="flex items-center gap-3 mb-6">
+          <span className="grid h-10 w-10 place-items-center rounded-2xl bg-amber-500/10 text-amber-600">
+            <KeyRound size={20} />
+          </span>
+          <div>
+            <h3 className="text-lg font-bold text-slate-900">Actualizar Contraseña</h3>
+            <p className="text-xs text-slate-500">
+              Modifica tu clave de acceso. Se recomienda usar al menos 8 caracteres con números y símbolos.
+            </p>
           </div>
-        </CardHeader>
+        </div>
 
-        <CardContent>
+        <div>
           <form onSubmit={handlePasswordSubmit} className="space-y-4 max-w-xl">
             {passwordSuccess && (
-              <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800">
+              <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800 animate-in fade-in">
                 <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
                 {passwordSuccess}
               </div>
             )}
 
             {passwordError && (
-              <div className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-800">
+              <div className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-800 animate-in fade-in">
                 <ShieldAlert size={16} className="text-rose-600 shrink-0" />
                 {passwordError}
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
                 Contraseña Actual <span className="text-rose-500">*</span>
               </label>
-              <div className="relative mt-1.5">
+              <div className="relative">
                 <input
                   required
                   type={showCurrent ? 'text' : 'password'}
                   name="currentPassword"
                   placeholder="Tu contraseña actual"
-                  className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-3.5 pr-10 text-sm text-slate-900 shadow-sm focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20"
+                  className="liquid-input h-11 w-full px-3.5 pr-10 text-sm text-slate-900"
                 />
                 <button
                   type="button"
                   onClick={() => setShowCurrent(!showCurrent)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
                 >
                   {showCurrent ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -255,22 +260,22 @@ export function AccountView({ context }: { context: ClusterContext }) {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
                   Nueva Contraseña <span className="text-rose-500">*</span>
                 </label>
-                <div className="relative mt-1.5">
+                <div className="relative">
                   <input
                     required
                     minLength={8}
                     type={showNew ? 'text' : 'password'}
                     name="newPassword"
                     placeholder="Mínimo 8 caracteres"
-                    className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-3.5 pr-10 text-sm text-slate-900 shadow-sm focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20"
+                    className="liquid-input h-11 w-full px-3.5 pr-10 text-sm text-slate-900"
                   />
                   <button
                     type="button"
                     onClick={() => setShowNew(!showNew)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
                   >
                     {showNew ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
@@ -278,22 +283,22 @@ export function AccountView({ context }: { context: ClusterContext }) {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
                   Confirmar Contraseña <span className="text-rose-500">*</span>
                 </label>
-                <div className="relative mt-1.5">
+                <div className="relative">
                   <input
                     required
                     minLength={8}
                     type={showConfirm ? 'text' : 'password'}
                     name="confirmPassword"
                     placeholder="Repite la contraseña"
-                    className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-3.5 pr-10 text-sm text-slate-900 shadow-sm focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20"
+                    className="liquid-input h-11 w-full px-3.5 pr-10 text-sm text-slate-900"
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirm(!showConfirm)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
                   >
                     {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
@@ -305,53 +310,51 @@ export function AccountView({ context }: { context: ClusterContext }) {
               <Button
                 type="submit"
                 disabled={isPending}
-                className="h-11 rounded-2xl bg-[#0284C7] px-6 font-semibold text-white shadow-sm hover:bg-[#0369A1]"
+                className="liquid-pill h-11 bg-[#0284C7] px-6 font-semibold text-white shadow-sm hover:bg-[#0369A1] active:scale-[0.98] transition-all cursor-pointer"
               >
                 {isPending ? 'Guardando...' : 'Actualizar Contraseña'}
               </Button>
             </div>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Tarjeta 3: Seguridad de Sesión Activa */}
-      <Card className="rounded-3xl border-slate-200/80 bg-white shadow-sm">
-        <CardHeader>
-          <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-violet-50 text-violet-600">
-              <Lock size={20} />
-            </span>
-            <div>
-              <CardTitle className="text-lg">Sesión y Mecanismos de Autenticación</CardTitle>
-              <CardDescription>
-                Detalles sobre la política de seguridad y protección criptográfica activa.
-              </CardDescription>
-            </div>
+      <div className="rounded-[2.25rem] liquid-glass p-6 sm:p-7 space-y-4">
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 place-items-center rounded-2xl bg-violet-500/10 text-violet-600">
+            <Lock size={20} />
+          </span>
+          <div>
+            <h3 className="text-lg font-bold text-slate-900">Sesión y Mecanismos de Autenticación</h3>
+            <p className="text-xs text-slate-500">
+              Detalles sobre la política de seguridad y protección criptográfica activa.
+            </p>
           </div>
-        </CardHeader>
+        </div>
 
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+        <div className="space-y-4 pt-2">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl liquid-glass-subtle p-4">
               <p className="text-xs text-slate-400 font-medium">Algoritmo de Token</p>
               <p className="mt-1 text-sm font-bold text-slate-800">JWT HS256</p>
               <p className="mt-1 text-[11px] text-slate-400">Firmado con clave simétrica protegida.</p>
             </div>
 
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+            <div className="rounded-2xl liquid-glass-subtle p-4">
               <p className="text-xs text-slate-400 font-medium">Almacenamiento</p>
               <p className="mt-1 text-sm font-bold text-slate-800">HttpOnly + SameSite</p>
               <p className="mt-1 text-[11px] text-slate-400">Inmune a ataques XSS por script.</p>
             </div>
 
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+            <div className="rounded-2xl liquid-glass-subtle p-4">
               <p className="text-xs text-slate-400 font-medium">Caducidad de Sesión</p>
               <p className="mt-1 text-sm font-bold text-slate-800">8 Horas</p>
               <p className="mt-1 text-[11px] text-slate-400">Renovación tras reautenticación.</p>
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-slate-100 pt-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-200/60 pt-4">
             <div>
               <p className="text-sm font-bold text-slate-800">¿Deseas cerrar tu sesión activa?</p>
               <p className="text-xs text-slate-400">Esto invalidará el token en este navegador.</p>
@@ -361,15 +364,15 @@ export function AccountView({ context }: { context: ClusterContext }) {
               <Button
                 type="submit"
                 variant="outline"
-                className="h-11 rounded-2xl border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700 font-semibold gap-2"
+                className="liquid-pill h-11 border-rose-200/80 bg-rose-50/50 text-rose-600 hover:bg-rose-100/60 hover:text-rose-700 font-semibold gap-2 cursor-pointer"
               >
                 <LogOut size={16} />
                 Cerrar Sesión
               </Button>
             </form>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

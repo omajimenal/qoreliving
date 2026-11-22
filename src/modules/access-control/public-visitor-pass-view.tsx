@@ -128,65 +128,69 @@ export function PublicVisitorPassView({
   });
 
   return (
-    <main className="min-h-screen bg-slate-100 p-4 py-8 flex items-center justify-center">
-      <div className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl">
-        <div className="bg-gradient-to-r from-slate-900 to-slate-800 p-6 text-white">
+    <main className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 p-4 py-8 flex items-center justify-center relative overflow-hidden">
+      {/* Specular glows in background */}
+      <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-blue-500/10 blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
+
+      <div className="w-full max-w-md overflow-hidden rounded-[2.5rem] liquid-glass-elevated bg-white/95 backdrop-blur-2xl shadow-2xl border border-white/40 relative z-10">
+        <div className="bg-gradient-to-r from-slate-950 via-slate-900 to-slate-800 p-6 sm:p-7 text-white">
           <div className="flex items-start justify-between">
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-sky-400">
-                QoreLiving · Control de Acceso
+              <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-sky-300 bg-sky-400/10 border border-sky-400/20">
+                Pase Digital de Acceso
               </span>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
+              <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-white">
                 Pase de Visitante
               </h1>
-              <p className="mt-0.5 text-xs text-slate-300">
+              <p className="mt-1 text-xs text-slate-300">
                 {pass.developmentName} · {pass.clusterName}
               </p>
             </div>
-            <Badge className="border-emerald-400/30 bg-emerald-500/20 text-emerald-300">
-              <ShieldCheck size={14} className="mr-1" />
+            <span className="liquid-pill inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold text-emerald-300 bg-emerald-500/20 border border-emerald-400/30">
+              <ShieldCheck size={14} />
               Autorizado
-            </Badge>
+            </span>
           </div>
         </div>
 
-        <div className="p-6">
-          <div className="border-b border-slate-100 pb-4">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Visitante
+        <div className="p-6 sm:p-7">
+          <div className="border-b border-slate-200/60 pb-4">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Visitante Autorizado
             </span>
-            <p className="mt-1 text-2xl font-bold text-slate-900">{pass.visitorName}</p>
+            <p className="mt-1 text-2xl font-extrabold text-slate-900">{pass.visitorName}</p>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 border-b border-slate-100 py-4 text-sm">
+          <div className="grid grid-cols-2 gap-4 border-b border-slate-200/60 py-4 text-sm">
             <div>
-              <span className="flex items-center gap-1.5 text-xs font-medium text-slate-400">
-                <Home size={14} /> Destino
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+                <Home size={14} className="text-blue-600" /> Destino
               </span>
-              <p className="mt-1 font-semibold text-slate-900">{pass.unitNumber}</p>
+              <p className="mt-1 font-bold text-slate-900">{pass.unitNumber}</p>
             </div>
             <div>
-              <span className="flex items-center gap-1.5 text-xs font-medium text-slate-400">
-                <User size={14} /> Anfitrión
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+                <User size={14} className="text-emerald-600" /> Anfitrión
               </span>
-              <p className="mt-1 font-semibold text-slate-900">{pass.hostName}</p>
+              <p className="mt-1 font-bold text-slate-900">{pass.hostName}</p>
             </div>
             <div>
-              <span className="flex items-center gap-1.5 text-xs font-medium text-slate-400">
-                {pass.accessType === 'VEHICLE' ? <Car size={14} /> : <UserCheck size={14} />}
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+                {pass.accessType === 'VEHICLE' ? <Car size={14} className="text-indigo-600" /> : <UserCheck size={14} className="text-indigo-600" />}
                 Acceso
               </span>
-              <p className="mt-1 font-semibold text-slate-900">
+              <p className="mt-1 font-bold text-slate-900">
                 {pass.accessType === 'VEHICLE'
                   ? `Vehicular (${pass.vehiclePlates || 'N/A'})`
                   : 'Peatonal'}
               </p>
             </div>
             <div>
-              <span className="flex items-center gap-1.5 text-xs font-medium text-slate-400">
-                <Clock size={14} /> Vigencia
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+                <Clock size={14} className="text-amber-600" /> Vigencia
               </span>
-              <p className="mt-1 font-semibold text-slate-900">{validUntilStr}</p>
+              <p className="mt-1 font-bold text-slate-900">{validUntilStr}</p>
             </div>
           </div>
 
@@ -200,10 +204,10 @@ export function PublicVisitorPassView({
                 includeMargin
               />
             </div>
-            <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-slate-100 px-3.5 py-1 font-mono text-xs font-semibold text-slate-700">
+            <div className="mt-3.5 inline-flex items-center gap-2 liquid-pill bg-slate-100 px-4 py-1 font-mono text-xs font-semibold text-slate-700">
               <span>ID Pase: #{pass.passId.slice(-8).toUpperCase()}</span>
             </div>
-            <p className="mt-2 text-xs font-semibold text-slate-700">
+            <p className="mt-2.5 text-xs font-semibold text-slate-700">
               Muestra este código al personal de seguridad en caseta
             </p>
             <p className="mt-0.5 text-[11px] text-slate-400">
@@ -214,7 +218,7 @@ export function PublicVisitorPassView({
           <Button
             type="button"
             onClick={downloadPass}
-            className="h-12 w-full rounded-2xl bg-emerald-600 font-semibold text-white shadow-sm hover:bg-emerald-700"
+            className="liquid-pill h-12 w-full bg-emerald-600 font-bold text-sm text-white shadow-md hover:bg-emerald-700 active:scale-[0.98] transition-all cursor-pointer"
           >
             <Download size={18} className="mr-2" />
             Descargar Imagen del Pase

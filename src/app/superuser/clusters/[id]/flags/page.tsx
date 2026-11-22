@@ -24,9 +24,9 @@ export default async function ClusterFlagsPage({ params }: { params: { id: strin
       >
         <ArrowLeft size={16} /> Volver a desarrollos
       </Link>
-      <header className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-sm">
+      <header className="liquid-glass-elevated rounded-[2.25rem] p-6 sm:p-8">
         <div className="flex items-start gap-4">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-violet-50 text-violet-700">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-violet-500/10 text-violet-700">
             <Flag size={22} />
           </span>
           <div>

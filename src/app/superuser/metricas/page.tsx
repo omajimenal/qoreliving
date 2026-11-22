@@ -78,15 +78,17 @@ export default async function PlatformMetricsPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#F8FAFC] pb-16 pt-4 text-slate-900">
-      <div className="mx-auto max-w-7xl px-4 md:px-8">
+    <main className="min-h-screen pb-16 pt-4 text-slate-900">
+      <div className="mx-auto max-w-7xl px-4 md:px-8 space-y-6">
         {/* Cabecera del Platform Owner */}
-        <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div className="liquid-glass-elevated rounded-[2.25rem] p-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0284C7]">
-              QoreLiving · Platform Owner Console
-            </p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl">
+            <div className="flex items-center gap-2">
+              <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#0284C7] bg-[#0284C7]/10">
+                Platform Owner Console
+              </span>
+            </div>
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl">
               Consola Central de la Plataforma
             </h1>
             <p className="mt-1 text-xs md:text-sm text-slate-500">
@@ -97,7 +99,7 @@ export default async function PlatformMetricsPage() {
           <div className="flex items-center gap-2">
             <Link
               href="/superuser/desarrollos"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-200/90 bg-white px-4 text-xs md:text-sm font-semibold text-slate-700 shadow-sm transition hover:border-[#0284C7] hover:text-[#0284C7]"
+              className="liquid-pill inline-flex min-h-[44px] items-center gap-2 border border-slate-200/80 bg-white/80 px-5 text-xs md:text-sm font-semibold text-slate-700 shadow-sm transition hover:border-[#0284C7] hover:text-[#0284C7] active:scale-[0.99]"
             >
               <Flag size={16} />
               Desarrollos y Clústeres
@@ -106,23 +108,23 @@ export default async function PlatformMetricsPage() {
         </div>
 
         {/* KPIs de Negocio SaaS - GRID 2x2 HÍBRIDO (TILES EN MÓVIL, CARDS EN DESKTOP) */}
-        <section className="mb-10 grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
+        <section className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
           {cards.map((card) => {
             const Icon = card.icon;
             return (
               <div
                 key={card.label}
-                className="rounded-2xl border border-slate-200/80 bg-white shadow-sm hover:shadow-md hover:border-[#0284C7]/40 active:scale-95 transition-all flex flex-col items-center justify-center text-center p-4 min-h-[135px] md:items-start md:text-left md:p-6 md:justify-between md:min-h-[160px] group"
+                className="rounded-[2rem] liquid-glass-elevated p-4.5 sm:p-5 shadow-sm hover:border-[#0284C7]/40 hover:shadow-lg active:scale-[0.98] transition-all flex flex-col items-center justify-center text-center min-h-[135px] md:items-start md:text-left md:justify-between md:min-h-[160px] group cursor-pointer"
               >
                 <div className="flex flex-col items-center md:items-start w-full">
-                  <div className="flex items-center justify-between w-full mb-1 md:mb-3">
+                  <div className="flex items-center justify-between w-full mb-1.5 md:mb-3">
                     <span
-                      className={`w-11 h-11 md:w-10 md:h-10 rounded-2xl md:rounded-xl flex items-center justify-center shrink-0 ${card.tone}`}
+                      className={`w-11 h-11 md:w-10 md:h-10 rounded-2xl md:rounded-xl flex items-center justify-center shrink-0 ${card.tone} transition-transform group-hover:scale-105`}
                     >
                       <Icon size={20} strokeWidth={1.8} />
                     </span>
                     <span
-                      className={`hidden md:inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${card.badgeTone}`}
+                      className={`hidden md:inline-flex liquid-pill px-2.5 py-0.5 text-[10px] font-bold ${card.badgeTone}`}
                     >
                       {card.badge}
                     </span>
@@ -133,12 +135,12 @@ export default async function PlatformMetricsPage() {
                     <span className="hidden md:inline">{card.label}</span>
                   </h2>
 
-                  <p className="hidden md:block text-sm text-slate-500 mt-1 leading-relaxed">
+                  <p className="hidden md:block text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed">
                     {card.note}
                   </p>
                 </div>
 
-                <div className="w-full mt-auto pt-1 md:pt-3 md:border-t md:border-slate-100 flex items-center justify-center md:justify-between">
+                <div className="w-full mt-auto pt-1 md:pt-3 md:border-t md:border-slate-200/50 flex items-center justify-center md:justify-between">
                   <span className="text-xs md:text-sm font-semibold text-slate-800">
                     <span className="md:hidden">{card.valueMobile}</span>
                     <span className="hidden md:inline">{card.value}</span>
@@ -153,7 +155,7 @@ export default async function PlatformMetricsPage() {
         </section>
 
         {/* Sección Principal: Gestión de Tenants (Altas, Bajas y Suspensión) */}
-        <section className="space-y-4">
+        <section className="space-y-4 pt-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
               <h2 className="text-xl font-bold tracking-tight text-slate-900">
@@ -169,10 +171,10 @@ export default async function PlatformMetricsPage() {
         </section>
 
         {/* Panel de Infraestructura y Licenciamiento */}
-        <section className="mt-10 grid gap-6 md:grid-cols-3">
-          <Card className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+        <section className="pt-6 grid gap-5 md:grid-cols-3">
+          <div className="rounded-[2.25rem] liquid-glass p-6 shadow-sm">
             <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-sky-50 text-[#0284C7]">
+              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-sky-500/10 text-[#0284C7]">
                 <Server size={20} />
               </span>
               <div>
@@ -187,11 +189,11 @@ export default async function PlatformMetricsPage() {
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
               Operando con 0 latencia crítica
             </div>
-          </Card>
+          </div>
 
-          <Card className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+          <div className="rounded-[2.25rem] liquid-glass p-6 shadow-sm">
             <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-emerald-50 text-emerald-700">
+              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-emerald-500/10 text-emerald-700">
                 <CreditCard size={20} />
               </span>
               <div>
@@ -205,11 +207,11 @@ export default async function PlatformMetricsPage() {
             <div className="mt-4 text-xs font-semibold text-slate-700">
               Próximo corte: 1ro de Noviembre 2026
             </div>
-          </Card>
+          </div>
 
-          <Card className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+          <div className="rounded-[2.25rem] liquid-glass p-6 shadow-sm">
             <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-violet-50 text-violet-700">
+              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-violet-500/10 text-violet-700">
                 <Globe2 size={20} />
               </span>
               <div>
@@ -223,7 +225,7 @@ export default async function PlatformMetricsPage() {
             <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-violet-700">
               <Sparkles size={14} /> Red en expansión
             </div>
-          </Card>
+          </div>
         </section>
       </div>
     </main>

@@ -102,10 +102,10 @@ export function ChangePasswordClient({
           <QoreLogo variant="light" size="md" layout="horizontal" />
         </div>
 
-        {/* TARJETA PRINCIPAL */}
-        <div className="rounded-3xl border border-slate-700/60 bg-white p-6 sm:p-8 shadow-2xl shadow-black/40">
+        {/* TARJETA PRINCIPAL LIQUID GLASS */}
+        <div className="rounded-[2.5rem] liquid-glass-elevated bg-white/95 p-6 sm:p-8 shadow-2xl backdrop-blur-2xl">
           <div className="text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-800 border border-amber-200/70">
+            <span className="liquid-pill inline-flex items-center gap-1.5 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-800 bg-amber-500/10 border border-amber-500/20">
               <ShieldAlert size={13} className="text-amber-600" />
               Seguridad de Cuenta
             </span>
@@ -117,7 +117,7 @@ export function ChangePasswordClient({
             </p>
           </div>
 
-          <div className="mt-4 rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-center">
+          <div className="mt-4 rounded-2xl bg-slate-100/70 border border-slate-200/80 p-3 text-center">
             <p className="text-xs font-medium text-slate-700 truncate">
               Usuario: <span className="font-bold text-slate-900">{userDisplayName}</span>{' '}
               <span className="text-slate-500">({userEmail})</span>
@@ -160,7 +160,7 @@ export function ChangePasswordClient({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Mínimo 8 caracteres, mayúscula y símbolo"
-                  className="w-full pl-11 pr-11 py-3 text-base md:text-sm bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#00875a] focus:ring-4 focus:ring-emerald-100 transition-all shadow-xs min-h-[44px]"
+                  className="liquid-input w-full pl-11 pr-11 py-3 text-base md:text-sm text-slate-900 placeholder:text-slate-400 min-h-[44px]"
                 />
                 <button
                   type="button"
@@ -189,7 +189,7 @@ export function ChangePasswordClient({
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Repite tu nueva contraseña"
-                  className="w-full pl-11 pr-11 py-3 text-base md:text-sm bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#00875a] focus:ring-4 focus:ring-emerald-100 transition-all shadow-xs min-h-[44px]"
+                  className="liquid-input w-full pl-11 pr-11 py-3 text-base md:text-sm text-slate-900 placeholder:text-slate-400 min-h-[44px]"
                 />
                 <button
                   type="button"
@@ -281,7 +281,7 @@ export function ChangePasswordClient({
             <Button
               type="submit"
               disabled={isSubmitting || success || !isFormValid}
-              className="w-full min-h-[48px] rounded-xl bg-[#00875a] hover:bg-[#00734c] text-white font-bold text-sm shadow-md transition-all active:scale-[0.99] disabled:opacity-50 mt-4 cursor-pointer flex items-center justify-center gap-2"
+              className="liquid-pill w-full min-h-[48px] bg-[#00875a] hover:bg-[#00734c] text-white font-bold text-sm shadow-md transition-all active:scale-[0.99] disabled:opacity-50 mt-4 cursor-pointer flex items-center justify-center gap-2"
             >
               {isSubmitting ? (
                 <>

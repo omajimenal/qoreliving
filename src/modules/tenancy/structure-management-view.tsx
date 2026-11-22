@@ -231,43 +231,43 @@ export function StructureManagementView({
   return (
     <div className="space-y-6">
       {/* STAT CARDS: GRID 2x2 EN MÓVIL, 3 COLS EN DESKTOP */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3 md:gap-4">
-        <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
+        <div className="p-4 sm:p-5 rounded-[2rem] liquid-glass-elevated shadow-sm flex flex-col justify-between min-h-[110px]">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Empresas B2B</p>
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-sky-50 text-[#0284C7] flex items-center justify-center shrink-0">
-              <Building2 size={15} />
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 truncate">Empresas B2B</p>
+            <span className="w-8 h-8 rounded-xl bg-sky-500/10 text-[#0284C7] flex items-center justify-center shrink-0">
+              <Building2 size={16} />
             </span>
           </div>
           <div>
-            <p className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 mt-1">{tenants.length}</p>
-            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Tenants registrados</p>
+            <p className="text-2xl font-bold tracking-tight text-slate-900 mt-2">{tenants.length}</p>
+            <p className="text-xs text-slate-400 mt-0.5 truncate">Tenants registrados</p>
           </div>
         </div>
 
-        <div className="p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+        <div className="p-4 sm:p-5 rounded-[2rem] liquid-glass-elevated shadow-sm flex flex-col justify-between min-h-[110px]">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Desarrollos</p>
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <MapPin size={15} />
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 truncate">Desarrollos</p>
+            <span className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
+              <MapPin size={16} />
             </span>
           </div>
           <div>
-            <p className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-700 mt-1">{totalDevelopmentsCount}</p>
-            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Proyectos inmobiliarios</p>
+            <p className="text-2xl font-bold tracking-tight text-emerald-700 mt-2">{totalDevelopmentsCount}</p>
+            <p className="text-xs text-slate-400 mt-0.5 truncate">Proyectos inmobiliarios</p>
           </div>
         </div>
 
-        <div className="col-span-2 md:col-span-1 p-3 sm:p-4 rounded-xl border border-slate-200/80 bg-white shadow-sm flex flex-col justify-between">
+        <div className="col-span-2 md:col-span-1 p-4 sm:p-5 rounded-[2rem] liquid-glass-elevated shadow-sm flex flex-col justify-between min-h-[110px]">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Privadas / Clústeres</p>
-            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
-              <Layers size={15} />
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 truncate">Privadas / Clústeres</p>
+            <span className="w-8 h-8 rounded-xl bg-violet-500/10 text-violet-600 flex items-center justify-center shrink-0">
+              <Layers size={16} />
             </span>
           </div>
           <div>
-            <p className="text-xl sm:text-2xl font-bold tracking-tight text-violet-700 mt-1">{totalClustersCount}</p>
-            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 truncate">Comunidades activas</p>
+            <p className="text-2xl font-bold tracking-tight text-violet-700 mt-2">{totalClustersCount}</p>
+            <p className="text-xs text-slate-400 mt-0.5 truncate">Comunidades activas</p>
           </div>
         </div>
       </div>
@@ -285,7 +285,7 @@ export function StructureManagementView({
               placeholder="Buscar por desarrollo, privada, ciudad o empresa..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="h-11 w-full rounded-2xl border border-slate-200/90 bg-white pl-10 pr-4 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20"
+              className="liquid-input h-11 w-full pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400"
             />
           </div>
         </div>
@@ -294,7 +294,7 @@ export function StructureManagementView({
         <div className="flex items-center gap-2.5">
           <Button
             onClick={() => openCreateDevelopment()}
-            className="h-11 rounded-2xl bg-[#0284C7] px-4 font-semibold text-white shadow-sm hover:bg-[#0369A1] active:scale-[0.99]"
+            className="liquid-pill h-11 bg-[#0284C7] px-5 font-semibold text-white shadow-sm hover:bg-[#0369A1] active:scale-[0.99] cursor-pointer"
           >
             <Plus size={18} className="mr-1.5" />
             Nuevo Desarrollo
@@ -302,7 +302,7 @@ export function StructureManagementView({
 
           <Button
             onClick={() => openCreateCluster()}
-            className="h-11 rounded-2xl bg-emerald-600 px-4 font-semibold text-white shadow-sm hover:bg-emerald-700 active:scale-[0.99]"
+            className="liquid-pill h-11 bg-emerald-600 px-5 font-semibold text-white shadow-sm hover:bg-emerald-700 active:scale-[0.99] cursor-pointer"
           >
             <Layers size={18} className="mr-1.5" />
             Nueva Privada / Clúster
@@ -322,10 +322,10 @@ export function StructureManagementView({
         {filteredTenants.map((tenantGroup) => (
           <div
             key={tenantGroup.id}
-            className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-sm transition hover:shadow-md"
+            className="overflow-hidden rounded-[2.25rem] liquid-glass transition hover:shadow-md"
           >
             {/* Cabecera del Tenant */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 bg-slate-50/80 px-6 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/20 bg-white/40 px-6 py-4">
               <div className="flex items-center gap-3.5">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[#0284C7]/10 text-[#0284C7]">
                   <Building2 size={20} />
@@ -335,9 +335,9 @@ export function StructureManagementView({
                     <h3 className="text-base font-bold text-slate-900">
                       {tenantGroup.tradeName}
                     </h3>
-                    <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700 text-[10px] font-bold">
+                    <span className="liquid-pill px-2.5 py-0.5 border border-emerald-500/20 bg-emerald-500/10 text-emerald-700 text-[10px] font-bold">
                       Activo
-                    </Badge>
+                    </span>
                   </div>
                   <p className="text-xs text-slate-500">
                     {tenantGroup.legalName} · RFC: <span className="font-mono">{tenantGroup.taxId}</span>
@@ -350,7 +350,7 @@ export function StructureManagementView({
                 variant="ghost"
                 size="sm"
                 onClick={() => openCreateDevelopment(tenantGroup.id)}
-                className="h-9 rounded-xl border border-sky-200 text-[#0284C7] hover:bg-sky-50 text-xs font-semibold"
+                className="liquid-pill h-9 border border-sky-200/80 text-[#0284C7] hover:bg-sky-50 text-xs font-semibold cursor-pointer"
               >
                 <Plus size={14} className="mr-1" />
                 Agregar Desarrollo a {tenantGroup.tradeName.split(' ')[0]}
@@ -362,13 +362,13 @@ export function StructureManagementView({
               {tenantGroup.developments.length > 0 ? (
                 <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
                   {tenantGroup.developments.map((dev) => (
-                    <Card
+                    <div
                       key={dev.id}
-                      className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs transition hover:border-[#0284C7]/40"
+                      className="flex flex-col justify-between overflow-hidden rounded-2xl liquid-glass-subtle transition hover:border-[#0284C7]/40"
                     >
                       <div>
                         {/* Cabecera del Desarrollo */}
-                        <div className="border-b border-slate-100 bg-slate-50/40 p-4">
+                        <div className="border-b border-slate-200/50 bg-white/40 p-4">
                           <div className="flex items-start justify-between gap-2">
                             <div>
                               <h4 className="font-bold text-slate-900">{dev.name}</h4>
@@ -377,7 +377,7 @@ export function StructureManagementView({
                                 {dev.locationCity}, {dev.locationState}
                               </p>
                             </div>
-                            <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                            <span className="liquid-pill px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 bg-white/80">
                               {dev.clusters.length} privada{dev.clusters.length === 1 ? '' : 's'}
                             </span>
                           </div>
@@ -389,7 +389,7 @@ export function StructureManagementView({
                             dev.clusters.map((cluster) => (
                               <div
                                 key={cluster.id}
-                                className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/50 p-2.5 transition hover:bg-slate-100/60"
+                                className="flex items-center justify-between rounded-xl border border-white/40 bg-white/60 p-2.5 transition hover:bg-white/80"
                               >
                                 <div className="min-w-0 pr-2">
                                   <p className="truncate text-xs font-bold text-slate-800">
@@ -402,7 +402,7 @@ export function StructureManagementView({
 
                                 <Link
                                   href={`${flagsBasePath}/${cluster.id}/flags`}
-                                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#0284C7] hover:text-[#0284C7] shadow-2xs"
+                                  className="liquid-pill inline-flex shrink-0 items-center gap-1 border border-slate-200/80 bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#0284C7] hover:text-[#0284C7] shadow-2xs"
                                   title="Configurar Feature Flags para esta privada"
                                 >
                                   <Flag size={11} />
@@ -419,17 +419,17 @@ export function StructureManagementView({
                       </div>
 
                       {/* Botón contextual: Agregar Privada a este desarrollo específico */}
-                      <div className="border-t border-slate-100 p-3 bg-slate-50/30">
+                      <div className="border-t border-slate-200/50 p-3 bg-white/20">
                         <button
                           type="button"
                           onClick={() => openCreateCluster(dev.id)}
-                          className="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/40 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100/60"
+                          className="liquid-pill flex h-9 w-full items-center justify-center gap-1.5 border border-dashed border-emerald-400/60 bg-emerald-500/10 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-500/20 cursor-pointer"
                         >
                           <Plus size={14} />
                           Agregar Privada a {dev.name}
                         </button>
                       </div>
-                    </Card>
+                    </div>
                   ))}
                 </div>
               ) : (

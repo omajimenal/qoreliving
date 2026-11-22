@@ -9,5 +9,109 @@ export function WarrantyConsole({ tickets, adminId }: { tickets: WarrantyItem[];
   const [message, setMessage] = useState(''); const [notes, setNotes] = useState<Record<string, string>>({}); const [filter, setFilter] = useState('ALL');
   const visible = tickets.filter((ticket) => filter === 'ALL' || ticket.status === filter);
   async function update(event: FormEvent<HTMLFormElement>, ticket: WarrantyItem) { event.preventDefault(); const status = String(new FormData(event.currentTarget).get('status')) as 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED'; const result = await updateTicketStatus({ ticketId: ticket.id, newStatus: status, technicianNotes: notes[ticket.id], updatedBy: adminId }); setMessage(result.message); if (result.ok) window.setTimeout(() => window.location.reload(), 400); }
-  return <section className="rounded-2xl border border-slate-700 bg-slate-900 p-6"><div className="flex items-center justify-between"><p className="text-sm text-slate-400">{visible.length} folios visibles</p><select value={filter} onChange={(event) => setFilter(event.target.value)} className="rounded-lg bg-slate-800 p-2 text-sm"><option value="ALL">Todos</option><option value="OPEN">Abiertos</option><option value="IN_PROGRESS">En proceso</option><option value="RESOLVED">Resueltos</option><option value="CLOSED">Cerrados</option></select></div>{message && <p className="mt-4 text-sm text-sky-300">{message}</p>}<div className="mt-5 overflow-x-auto"><table className="w-full min-w-[950px] text-left text-sm"><thead className="text-slate-400"><tr><th className="p-3">Folio</th><th className="p-3">Casa / Clúster</th><th className="p-3">Problema</th><th className="p-3">Prioridad</th><th className="p-3">Estado</th><th className="p-3">Seguimiento</th></tr></thead><tbody>{visible.map((ticket) => <tr className="border-t border-slate-800 align-top" key={ticket.id}><td className="p-3 font-mono text-xs text-amber-300">{ticket.folio}</td><td className="p-3">{ticket.unitNumber}<br /><span className="text-xs text-slate-500">{ticket.clusterName}</span></td><td className="max-w-xs p-3"><p className="font-semibold">{ticket.title}</p><p className="mt-1 text-xs text-slate-400">{ticket.description}</p></td><td className="p-3">{ticket.priority}</td><td className="p-3">{ticket.status}</td><td className="p-3"><textarea value={notes[ticket.id] ?? ''} onChange={(event) => setNotes((current) => ({ ...current, [ticket.id]: event.target.value }))} className="min-h-16 w-56 rounded-lg bg-slate-800 p-2 text-xs" placeholder="Cuadrilla / avance" /><form onSubmit={(event) => void update(event, ticket)} className="mt-2 flex gap-2"><select name="status" defaultValue={ticket.status === 'OPEN' ? 'IN_PROGRESS' : ticket.status} className="rounded bg-slate-800 p-2 text-xs"><option value="IN_PROGRESS">En proceso</option><option value="RESOLVED">Resuelto</option><option value="CLOSED">Cerrar</option></select><button className="rounded bg-sky-500 px-2 py-1 text-xs font-semibold text-slate-950">Guardar</button></form></td></tr>)}</tbody></table></div>{visible.length === 0 && <p className="mt-4 text-slate-400">No hay garantías con este filtro.</p>}</section>;
+  return (
+    <section className="rounded-[2.25rem] liquid-glass p-6 sm:p-7 space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <p className="text-sm font-bold text-slate-800">{visible.length} folios visibles</p>
+        <select
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+          className="liquid-input rounded-2xl p-2.5 text-xs font-semibold text-slate-800"
+        >
+          <option value="ALL">Todos los estatus</option>
+          <option value="OPEN">Abiertos</option>
+          <option value="IN_PROGRESS">En proceso</option>
+          <option value="RESOLVED">Resueltos</option>
+          <option value="CLOSED">Cerrados</option>
+        </select>
+      </div>
+
+      {message && (
+        <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-800">
+          {message}
+        </div>
+      )}
+
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[950px] text-left text-sm">
+          <thead className="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-200/60 pb-3">
+            <tr>
+              <th className="p-3">Folio</th>
+              <th className="p-3">Casa / Clúster</th>
+              <th className="p-3">Problema</th>
+              <th className="p-3">Prioridad</th>
+              <th className="p-3">Estado</th>
+              <th className="p-3">Seguimiento</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {visible.map((ticket) => (
+              <tr className="align-top hover:bg-white/40 transition-colors" key={ticket.id}>
+                <td className="p-3 font-mono text-xs font-bold text-amber-600">{ticket.folio}</td>
+                <td className="p-3 font-medium text-slate-900">
+                  {ticket.unitNumber}
+                  <br />
+                  <span className="text-xs text-slate-500">{ticket.clusterName}</span>
+                </td>
+                <td className="max-w-xs p-3">
+                  <p className="font-bold text-slate-900">{ticket.title}</p>
+                  <p className="mt-1 text-xs text-slate-500 leading-relaxed">{ticket.description}</p>
+                </td>
+                <td className="p-3">
+                  <span className="liquid-pill px-2.5 py-0.5 text-[10px] font-bold bg-slate-100 text-slate-700">
+                    {ticket.priority}
+                  </span>
+                </td>
+                <td className="p-3">
+                  <span
+                    className={`liquid-pill px-2.5 py-0.5 text-[10px] font-bold ${
+                      ticket.status === 'CLOSED'
+                        ? 'bg-slate-100 text-slate-600'
+                        : ticket.status === 'RESOLVED'
+                        ? 'bg-emerald-500/10 text-emerald-700'
+                        : ticket.status === 'IN_PROGRESS'
+                        ? 'bg-blue-500/10 text-blue-700'
+                        : 'bg-amber-500/10 text-amber-700'
+                    }`}
+                  >
+                    {ticket.status}
+                  </span>
+                </td>
+                <td className="p-3 space-y-2">
+                  <textarea
+                    value={notes[ticket.id] ?? ''}
+                    onChange={(event) =>
+                      setNotes((current) => ({ ...current, [ticket.id]: event.target.value }))
+                    }
+                    className="liquid-input min-h-16 w-56 p-2 text-xs text-slate-800"
+                    placeholder="Cuadrilla / avance..."
+                  />
+                  <form onSubmit={(event) => void update(event, ticket)} className="flex gap-2">
+                    <select
+                      name="status"
+                      defaultValue={ticket.status === 'OPEN' ? 'IN_PROGRESS' : ticket.status}
+                      className="liquid-input p-1.5 text-xs text-slate-800"
+                    >
+                      <option value="IN_PROGRESS">En proceso</option>
+                      <option value="RESOLVED">Resuelto</option>
+                      <option value="CLOSED">Cerrar</option>
+                    </select>
+                    <button className="liquid-pill bg-sky-600 hover:bg-sky-700 px-3 py-1 text-xs font-bold text-white shadow-xs cursor-pointer">
+                      Guardar
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {visible.length === 0 && (
+        <p className="py-6 text-center text-xs text-slate-400">
+          No hay garantías con este filtro.
+        </p>
+      )}
+    </section>
+  );
 }
