@@ -52,36 +52,36 @@ function getCategoryIcon(category: string) {
   if (cat.includes('COBRANZA') || cat.includes('FINANZA') || cat.includes('ADEUDO')) {
     return {
       icon: DollarSign,
-      bg: 'bg-emerald-50 text-emerald-600',
+      bg: 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400',
     };
   }
   if (cat.includes('URGENTE') || cat.includes('CRITIC')) {
     return {
       icon: AlertTriangle,
-      bg: 'bg-rose-50 text-rose-600',
+      bg: 'bg-rose-50 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400',
     };
   }
   if (cat.includes('MANTENIMIENTO') || cat.includes('OBRA') || cat.includes('AGUA')) {
     return {
       icon: Wrench,
-      bg: 'bg-sky-50 text-sky-600',
+      bg: 'bg-sky-50 dark:bg-sky-500/20 text-sky-600 dark:text-sky-400',
     };
   }
   if (cat.includes('PAQUET') || cat.includes('ENTREGA')) {
     return {
       icon: Package,
-      bg: 'bg-amber-50 text-amber-600',
+      bg: 'bg-amber-50 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400',
     };
   }
   if (cat.includes('SEGURIDAD') || cat.includes('ACCESO')) {
     return {
       icon: ShieldCheck,
-      bg: 'bg-blue-50 text-blue-600',
+      bg: 'bg-blue-50 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400',
     };
   }
   return {
     icon: Megaphone,
-    bg: 'bg-indigo-50 text-indigo-600',
+    bg: 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400',
   };
 }
 
@@ -173,11 +173,11 @@ export function NotificationsPopover() {
           aria-label={`Notificaciones ${
             unreadCount > 0 ? `(${unreadCount} no leídas)` : ''
           }`}
-          className="relative flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-2xl border border-slate-200/80 bg-white/80 text-slate-600 shadow-[0_4px_16px_rgba(15,23,42,0.04)] backdrop-blur-xl transition hover:border-blue-300 hover:text-blue-600 hover:bg-white active:scale-95"
+          className="relative flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-slate-900/75 text-slate-600 dark:text-slate-200 shadow-[0_4px_16px_rgba(15,23,42,0.04)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.3)] backdrop-blur-xl transition hover:border-blue-300 dark:hover:border-white/20 hover:text-blue-600 dark:hover:text-white hover:bg-white dark:hover:bg-slate-800/80 active:scale-95 cursor-pointer"
         >
           <Bell size={18} />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-extrabold text-white shadow-sm ring-2 ring-white">
+            <span className="absolute -top-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-extrabold text-white shadow-sm ring-2 ring-white dark:ring-slate-900">
               {unreadCount > 99 ? '99+' : unreadCount}
             </span>
           )}
@@ -187,16 +187,16 @@ export function NotificationsPopover() {
       <DropdownMenuContent
         align="end"
         sideOffset={8}
-        className="w-[92vw] sm:w-[400px] max-h-[82vh] p-0 flex flex-col rounded-3xl bg-white border border-slate-200/90 shadow-2xl overflow-hidden"
+        className="w-[92vw] sm:w-[400px] max-h-[82vh] p-0 flex flex-col rounded-3xl bg-white dark:bg-slate-900/95 border border-slate-200/90 dark:border-white/10 shadow-2xl overflow-hidden backdrop-blur-xl text-slate-900 dark:text-slate-100"
       >
         {/* ENCABEZADO */}
-        <div className="flex items-center justify-between border-b border-slate-100 p-4 bg-slate-50/50">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/10 p-4 bg-slate-50/50 dark:bg-white/[0.04]">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-bold text-slate-900">
+            <span className="text-sm font-bold text-slate-900 dark:text-white">
               Notificaciones
             </span>
             {unreadCount > 0 && (
-              <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+              <span className="rounded-full bg-blue-50 dark:bg-blue-500/20 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:text-blue-300">
                 {unreadCount} nuevas
               </span>
             )}
@@ -206,7 +206,7 @@ export function NotificationsPopover() {
               type="button"
               onClick={handleMarkAllAsRead}
               disabled={isPending}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-blue-600 transition"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition"
             >
               <CheckCheck size={14} />
               <span>Marcar todas</span>
@@ -216,12 +216,12 @@ export function NotificationsPopover() {
 
         {/* MINI BANNER: ACTIVAR NOTIFICACIONES PUSH NATIVAS */}
         {isSupported && !isSubscribed && (
-          <div className="border-b border-blue-100 bg-blue-50/70 p-3 sm:p-3.5 flex items-center justify-between gap-3">
+          <div className="border-b border-blue-100 dark:border-blue-500/20 bg-blue-50/70 dark:bg-blue-500/10 p-3 sm:p-3.5 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
                 <BellRing size={15} />
               </span>
-              <p className="text-[11px] font-medium text-slate-700 leading-tight">
+              <p className="text-[11px] font-medium text-slate-700 dark:text-slate-300 leading-tight">
                 Activa las alertas en tu celular para no perderte avisos importantes.
               </p>
             </div>
@@ -238,21 +238,21 @@ export function NotificationsPopover() {
         )}
 
         {/* LISTADO DE NOTIFICACIONES */}
-        <div className="flex-1 overflow-y-auto divide-y divide-slate-100 overscroll-contain max-h-[50vh]">
+        <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-white/10 overscroll-contain max-h-[50vh]">
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-10 text-slate-400 gap-2">
-              <Loader2 size={24} className="animate-spin text-blue-600" />
+            <div className="flex flex-col items-center justify-center py-10 text-slate-400 dark:text-slate-500 gap-2">
+              <Loader2 size={24} className="animate-spin text-blue-600 dark:text-blue-400" />
               <p className="text-xs">Cargando avisos...</p>
             </div>
           ) : notifications.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center p-6">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 mb-2">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-white/10 text-slate-400 dark:text-slate-500 mb-2">
                 <Bell size={20} />
               </div>
-              <p className="text-xs font-bold text-slate-700">
+              <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
                 Estás al día
               </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
                 No tienes notificaciones pendientes en este momento.
               </p>
             </div>
@@ -263,8 +263,8 @@ export function NotificationsPopover() {
                 <div
                   key={item.id}
                   onClick={() => handleNotificationClick(item)}
-                  className={`group relative flex items-start gap-3 p-3.5 transition-colors cursor-pointer hover:bg-slate-50/80 ${
-                    !item.isRead ? 'bg-blue-50/30 font-medium' : 'bg-white'
+                  className={`group relative flex items-start gap-3 p-3.5 transition-colors cursor-pointer hover:bg-slate-50/80 dark:hover:bg-white/[0.06] ${
+                    !item.isRead ? 'bg-blue-50/30 dark:bg-blue-500/[0.08] font-medium' : 'bg-transparent'
                   }`}
                 >
                   {/* ÍCONO CATEGORÍA */}
@@ -277,20 +277,20 @@ export function NotificationsPopover() {
                   {/* CONTENIDO */}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1.5">
-                      <p className="truncate text-xs font-bold text-slate-900 leading-snug">
+                      <p className="truncate text-xs font-bold text-slate-900 dark:text-white leading-snug">
                         {item.title}
                       </p>
-                      <span className="shrink-0 text-[10px] text-slate-400 whitespace-nowrap">
+                      <span className="shrink-0 text-[10px] text-slate-400 dark:text-slate-500 whitespace-nowrap">
                         {formatRelativeTime(item.createdAt)}
                       </span>
                     </div>
 
-                    <p className="mt-0.5 text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                    <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
                       {item.message}
                     </p>
 
                     <div className="mt-1.5 flex items-center justify-between">
-                      <span className="inline-block rounded-md bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600 uppercase tracking-wider">
+                      <span className="inline-block rounded-md bg-slate-100 dark:bg-white/10 px-1.5 py-0.5 text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
                         {item.category}
                       </span>
 
@@ -299,7 +299,7 @@ export function NotificationsPopover() {
                           type="button"
                           onClick={(e) => handleMarkAsRead(item.id, e)}
                           title="Marcar como leída"
-                          className="flex h-6 w-6 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition"
+                          className="flex h-6 w-6 items-center justify-center rounded-lg text-slate-400 dark:text-slate-500 hover:bg-slate-200 dark:hover:bg-white/10 hover:text-slate-700 dark:hover:text-slate-200 transition"
                         >
                           <Check size={13} />
                         </button>
@@ -309,7 +309,7 @@ export function NotificationsPopover() {
 
                   {/* INDICADOR NO LEÍDO */}
                   {!item.isRead && (
-                    <span className="absolute left-1.5 top-1/2 -translate-y-1/2 h-2 w-2 rounded-full bg-blue-600" />
+                    <span className="absolute left-1.5 top-1/2 -translate-y-1/2 h-2 w-2 rounded-full bg-blue-600 dark:bg-blue-500" />
                   )}
                 </div>
               );
