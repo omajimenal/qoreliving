@@ -87,14 +87,14 @@ export default async function AdminFinancePage() {
       <header className="liquid-glass-elevated rounded-[2.25rem] p-6 sm:p-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <span className="liquid-pill px-3 py-1 text-[11px] font-bold text-blue-800 bg-blue-500/15 border-blue-500/30">
+            <span className="liquid-pill px-3 py-1 text-[11px] font-bold text-blue-800 dark:text-blue-300 bg-blue-500/15 border-blue-500/30">
               QoreLiving · Finanzas
             </span>
           </div>
-          <h1 className="mt-2.5 text-2xl md:text-3xl font-black tracking-tight text-slate-900">
+          <h1 className="mt-2.5 text-2xl md:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
             Administración financiera
           </h1>
-          <p className="mt-1 text-xs md:text-sm font-medium text-slate-500">
+          <p className="mt-1 text-xs md:text-sm font-medium text-slate-500 dark:text-slate-400">
             {cluster[0]?.name ?? 'Clúster activo'} · Control de recaudación, balances y auditoría contable.
           </p>
         </div>
@@ -115,64 +115,64 @@ export default async function AdminFinancePage() {
         {/* RECAUDADO */}
         <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm transition hover:shadow-md">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 truncate">Recaudado</p>
-            <span className="w-9 h-9 rounded-2xl bg-emerald-500/15 text-emerald-600 border border-emerald-500/25 flex items-center justify-center shrink-0 shadow-2xs">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Recaudado</p>
+            <span className="w-9 h-9 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 flex items-center justify-center shrink-0 shadow-2xs">
               <CheckCircle2 size={17} />
             </span>
           </div>
           <div className="mt-2">
-            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-emerald-700">
+            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-emerald-700 dark:text-emerald-400">
               ${collected.toLocaleString('es-MX', { minimumFractionDigits: 0 })}
             </p>
-            <p className="text-[10px] sm:text-xs font-medium text-slate-400 mt-0.5 truncate">Cuotas pagadas del mes</p>
+            <p className="text-[10px] sm:text-xs font-medium text-slate-400 dark:text-slate-500 mt-0.5 truncate">Cuotas pagadas del mes</p>
           </div>
         </div>
 
         {/* POR COBRAR */}
         <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm transition hover:shadow-md">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 truncate">Por cobrar</p>
-            <span className="w-9 h-9 rounded-2xl bg-rose-500/15 text-rose-600 border border-rose-500/25 flex items-center justify-center shrink-0 shadow-2xs">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Por cobrar</p>
+            <span className="w-9 h-9 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25 flex items-center justify-center shrink-0 shadow-2xs">
               <AlertTriangle size={17} />
             </span>
           </div>
           <div className="mt-2">
-            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-rose-700">
+            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-rose-700 dark:text-rose-400">
               ${overdue.toLocaleString('es-MX', { minimumFractionDigits: 0 })}
             </p>
-            <p className="text-[10px] sm:text-xs font-medium text-slate-400 mt-0.5 truncate">Saldo pendiente / rezago</p>
+            <p className="text-[10px] sm:text-xs font-medium text-slate-400 dark:text-slate-500 mt-0.5 truncate">Saldo pendiente / rezago</p>
           </div>
         </div>
 
         {/* EGRESOS */}
         <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm transition hover:shadow-md">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 truncate">Egresos</p>
-            <span className="w-9 h-9 rounded-2xl bg-amber-500/15 text-amber-600 border border-amber-500/25 flex items-center justify-center shrink-0 shadow-2xs">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Egresos</p>
+            <span className="w-9 h-9 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 flex items-center justify-center shrink-0 shadow-2xs">
               <ArrowUpRight size={17} />
             </span>
           </div>
           <div className="mt-2">
-            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-amber-700">
+            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-amber-700 dark:text-amber-400">
               ${egresos.toLocaleString('es-MX', { minimumFractionDigits: 0 })}
             </p>
-            <p className="text-[10px] sm:text-xs font-medium text-slate-400 mt-0.5 truncate">Gastos y mantenimiento</p>
+            <p className="text-[10px] sm:text-xs font-medium text-slate-400 dark:text-slate-500 mt-0.5 truncate">Gastos y mantenimiento</p>
           </div>
         </div>
 
         {/* SALDO EN CAJA */}
         <div className="liquid-glass-elevated rounded-[2rem] p-4.5 sm:p-5 flex flex-col justify-between shadow-sm transition hover:shadow-md">
           <div className="flex items-center justify-between gap-1.5">
-            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 truncate">Saldo en caja</p>
-            <span className="w-9 h-9 rounded-2xl bg-blue-500/15 text-blue-700 border border-blue-500/25 flex items-center justify-center shrink-0 shadow-2xs">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">Saldo en caja</p>
+            <span className="w-9 h-9 rounded-2xl bg-blue-500/15 text-blue-700 dark:text-blue-400 border border-blue-500/25 flex items-center justify-center shrink-0 shadow-2xs">
               <Wallet size={17} />
             </span>
           </div>
           <div className="mt-2">
-            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900">
+            <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
               ${saldoCaja.toLocaleString('es-MX', { minimumFractionDigits: 0 })}
             </p>
-            <p className="text-[10px] sm:text-xs font-medium text-slate-400 mt-0.5 truncate">Fondo de reserva activo</p>
+            <p className="text-[10px] sm:text-xs font-medium text-slate-400 dark:text-slate-500 mt-0.5 truncate">Fondo de reserva activo</p>
           </div>
         </div>
       </div>
@@ -184,15 +184,15 @@ export default async function AdminFinancePage() {
           REGISTRO RÁPIDO DE PAGO MANUAL
          ========================================================================= */}
       <section className="liquid-glass-elevated rounded-[2.25rem] p-6 md:p-8 shadow-sm">
-        <div className="pb-4 border-b border-slate-200/50">
-          <h2 className="text-lg md:text-xl font-black text-slate-900">Registro rápido de pago</h2>
-          <p className="mt-1 text-xs md:text-sm font-medium text-slate-500">
+        <div className="pb-4 border-b border-slate-200/50 dark:border-white/10">
+          <h2 className="text-lg md:text-xl font-black text-slate-900 dark:text-white">Registro rápido de pago</h2>
+          <p className="mt-1 text-xs md:text-sm font-medium text-slate-500 dark:text-slate-400">
             La operación actualiza la cuota, el saldo, el recibo foliado y la bitácora en una sola transacción atómica.
           </p>
         </div>
 
         <form action={savePayment} className="mt-6 grid gap-4.5 md:grid-cols-2">
-          <label className="text-xs font-extrabold text-slate-700">
+          <label className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
             Unidad / Casa *
             <select
               required
@@ -211,7 +211,7 @@ export default async function AdminFinancePage() {
             </select>
           </label>
 
-          <label className="text-xs font-extrabold text-slate-700">
+          <label className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
             Concepto *
             <input
               required
@@ -221,7 +221,7 @@ export default async function AdminFinancePage() {
             />
           </label>
 
-          <label className="text-xs font-extrabold text-slate-700">
+          <label className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
             Monto ($ MXN) *
             <input
               required
@@ -232,7 +232,7 @@ export default async function AdminFinancePage() {
             />
           </label>
 
-          <label className="text-xs font-extrabold text-slate-700">
+          <label className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
             Método de pago *
             <select
               required
@@ -247,7 +247,7 @@ export default async function AdminFinancePage() {
             </select>
           </label>
 
-          <label className="text-xs font-extrabold text-slate-700">
+          <label className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
             Referencia / Folio bancario
             <input
               className="liquid-input mt-1.5 w-full rounded-2xl p-3 text-sm text-slate-900 shadow-2xs font-mono"
@@ -257,7 +257,7 @@ export default async function AdminFinancePage() {
             />
           </label>
 
-          <label className="text-xs font-extrabold text-slate-700 md:col-span-2">
+          <label className="text-xs font-extrabold text-slate-700 dark:text-slate-300 md:col-span-2">
             Motivo / Justificación obligatoria *
             <textarea
               required
@@ -279,16 +279,16 @@ export default async function AdminFinancePage() {
           HISTORIAL DE AUDITORÍA
          ========================================================================= */}
       <section className="liquid-glass rounded-[2.25rem] p-6 md:p-8 shadow-sm">
-        <div className="pb-4 border-b border-slate-200/50">
-          <h2 className="text-lg md:text-xl font-black text-slate-900">Historial de Auditoría</h2>
-          <p className="mt-1 text-xs md:text-sm font-medium text-slate-500">
+        <div className="pb-4 border-b border-slate-200/50 dark:border-white/10">
+          <h2 className="text-lg md:text-xl font-black text-slate-900 dark:text-white">Historial de Auditoría</h2>
+          <p className="mt-1 text-xs md:text-sm font-medium text-slate-500 dark:text-slate-400">
             Registro inmutable de movimientos financieros, reversiones y conciliaciones manuales.
           </p>
         </div>
 
         <div className="mt-5 overflow-x-auto">
           <table className="w-full min-w-[780px] text-left text-sm">
-            <thead className="border-b border-slate-200/60 bg-white/40 text-xs font-extrabold uppercase tracking-wider text-slate-500">
+            <thead className="border-b border-slate-200/60 dark:border-white/10 bg-white/40 dark:bg-slate-800/40 text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               <tr>
                 <th className="p-3.5">Fecha</th>
                 <th className="p-3.5">Casa</th>
@@ -299,31 +299,31 @@ export default async function AdminFinancePage() {
                 <th className="p-3.5">Recibo</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100/80">
+            <tbody className="divide-y divide-slate-100/80 dark:divide-slate-800/60">
               {auditRows.map(({ audit, unit, admin }) => (
-                <tr className="hover:bg-white/60 transition-colors align-top" key={audit.id}>
-                  <td className="p-3.5 whitespace-nowrap text-xs font-medium text-slate-500">
+                <tr className="hover:bg-white/60 dark:hover:bg-slate-800/40 transition-colors align-top" key={audit.id}>
+                  <td className="p-3.5 whitespace-nowrap text-xs font-medium text-slate-500 dark:text-slate-400">
                     {audit.createdAt ? new Date(audit.createdAt).toLocaleDateString('es-MX') : '-'}
                   </td>
-                  <td className="p-3.5 font-extrabold text-slate-900">{unit.unitNumber}</td>
-                  <td className="p-3.5 font-medium text-slate-700">
+                  <td className="p-3.5 font-extrabold text-slate-900 dark:text-white">{unit.unitNumber}</td>
+                  <td className="p-3.5 font-medium text-slate-700 dark:text-slate-300">
                     {admin.firstName} {admin.lastName}
                   </td>
-                  <td className="p-3.5 font-black text-emerald-700">${audit.amount} MXN</td>
+                  <td className="p-3.5 font-black text-emerald-700 dark:text-emerald-400">${audit.amount} MXN</td>
                   <td className="p-3.5 whitespace-nowrap text-xs">
-                    <span className="liquid-pill px-2.5 py-1 text-[11px] font-bold bg-slate-100 text-slate-700 border-slate-200">
+                    <span className="liquid-pill px-2.5 py-1 text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700">
                       {audit.previousStatus} → {audit.newStatus}
                     </span>
                   </td>
-                  <td className="max-w-xs p-3.5 text-xs text-slate-500 truncate">{audit.reason}</td>
-                  <td className="p-3.5 font-mono text-xs font-bold text-blue-700">{audit.receiptFolio}</td>
+                  <td className="max-w-xs p-3.5 text-xs text-slate-500 dark:text-slate-400 truncate">{audit.reason}</td>
+                  <td className="p-3.5 font-mono text-xs font-bold text-blue-700 dark:text-blue-400">{audit.receiptFolio}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         {auditRows.length === 0 && (
-          <p className="mt-5 text-xs text-slate-400 font-medium text-center py-4">Aún no existen movimientos auditados en este clúster.</p>
+          <p className="mt-5 text-xs text-slate-400 dark:text-slate-500 font-medium text-center py-4">Aún no existen movimientos auditados en este clúster.</p>
         )}
       </section>
     </main>

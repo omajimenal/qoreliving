@@ -144,23 +144,23 @@ export function MassImportDialog() {
       <DialogTrigger asChild>
         <Button
           variant="outline"
-          className="min-h-[44px] gap-2 rounded-2xl border-blue-200/80 bg-blue-50/50 px-4 font-semibold text-blue-700 shadow-sm transition hover:bg-blue-100 hover:text-blue-800"
+          className="min-h-[44px] gap-2 rounded-2xl border-blue-200/80 dark:border-blue-500/30 bg-blue-50/50 dark:bg-blue-500/15 px-4 font-semibold text-blue-700 dark:text-blue-300 shadow-sm transition hover:bg-blue-100 dark:hover:bg-blue-500/25 hover:text-blue-800 dark:hover:text-white"
         >
           <UploadCloud className="h-4 w-4" />
           <span>Carga Masiva</span>
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="max-w-lg rounded-3xl bg-white p-6 shadow-xl sm:max-w-xl">
+      <DialogContent className="max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-white/10 p-6 shadow-xl sm:max-w-xl">
         <DialogHeader className="gap-1.5">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-700">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
             <FileSpreadsheet className="h-4 w-4" />
             <span>Gestión de Padrón Residencial</span>
           </div>
-          <DialogTitle className="text-xl font-bold tracking-tight text-slate-900">
+          <DialogTitle className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
             Importación Masiva de Viviendas y Residentes
           </DialogTitle>
-          <DialogDescription className="text-sm text-slate-500">
+          <DialogDescription className="text-sm text-slate-500 dark:text-slate-400">
             Carga el padrón de casas, propietarios, números de contacto y saldos de regularización desde Excel o CSV.
           </DialogDescription>
         </DialogHeader>
@@ -168,20 +168,20 @@ export function MassImportDialog() {
         {/* CONTENIDO PRINCIPAL */}
         <div className="mt-2 space-y-4">
           {/* BANNER DESCARGA DE PLANTILLA */}
-          <div className="flex items-center justify-between rounded-2xl border border-blue-100 bg-blue-50/60 p-3.5 text-sm text-blue-900">
+          <div className="flex items-center justify-between rounded-2xl border border-blue-100 dark:border-blue-500/30 bg-blue-50/60 dark:bg-blue-950/40 p-3.5 text-sm text-blue-900 dark:text-blue-200">
             <div className="flex items-center gap-2.5">
               <div className="grid h-8 w-8 place-items-center rounded-xl bg-blue-600 text-white">
                 <FileSpreadsheet className="h-4 w-4" />
               </div>
               <div>
-                <p className="font-semibold text-slate-900">¿No tienes la plantilla oficial?</p>
-                <p className="text-xs text-slate-500">Descárgala con cabeceras y ejemplos prellenados.</p>
+                <p className="font-semibold text-slate-900 dark:text-white">¿No tienes la plantilla oficial?</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Descárgala con cabeceras y ejemplos prellenados.</p>
               </div>
             </div>
             <a
               href="/api/admin/unidades/plantilla"
               download="plantilla_padron_qoreliving.csv"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-semibold text-blue-700 shadow-xs ring-1 ring-blue-200 transition hover:bg-blue-50"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white dark:bg-slate-800 px-3 text-xs font-semibold text-blue-700 dark:text-blue-300 shadow-xs ring-1 ring-blue-200 dark:ring-blue-700 transition hover:bg-blue-50 dark:hover:bg-slate-700"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Plantilla CSV</span>
@@ -191,43 +191,43 @@ export function MassImportDialog() {
           {/* VISTA DE RESULTADO FINAL */}
           {result ? (
             <div className="space-y-4 py-2">
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-emerald-950">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/40 p-4 text-emerald-950 dark:text-emerald-200">
                 <div className="flex items-start gap-3">
-                  <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" />
+                  <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   <div>
-                    <h4 className="font-bold text-emerald-900">
+                    <h4 className="font-bold text-emerald-900 dark:text-emerald-200">
                       ¡Importación Atómica Exitosa!
                     </h4>
-                    <p className="mt-0.5 text-xs text-emerald-700">
+                    <p className="mt-0.5 text-xs text-emerald-700 dark:text-emerald-300">
                       El padrón ha sido sincronizado en PostgreSQL y conciliado en tiempo real.
                     </p>
                   </div>
                 </div>
 
                 <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-xl bg-white/80 p-2.5 shadow-2xs">
-                    <p className="text-xs font-medium text-slate-500">Procesadas</p>
-                    <p className="text-lg font-black text-slate-900">{result.totalProcesados}</p>
+                  <div className="rounded-xl bg-white/80 dark:bg-slate-800/80 p-2.5 shadow-2xs">
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Procesadas</p>
+                    <p className="text-lg font-black text-slate-900 dark:text-white">{result.totalProcesados}</p>
                   </div>
-                  <div className="rounded-xl bg-white/80 p-2.5 shadow-2xs">
-                    <p className="text-xs font-medium text-emerald-700">Nuevas</p>
-                    <p className="text-lg font-black text-emerald-700">+{result.creados}</p>
+                  <div className="rounded-xl bg-white/80 dark:bg-slate-800/80 p-2.5 shadow-2xs">
+                    <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">Nuevas</p>
+                    <p className="text-lg font-black text-emerald-700 dark:text-emerald-400">+{result.creados}</p>
                   </div>
-                  <div className="rounded-xl bg-white/80 p-2.5 shadow-2xs">
-                    <p className="text-xs font-medium text-blue-700">Actualizadas</p>
-                    <p className="text-lg font-black text-blue-700">{result.actualizados}</p>
+                  <div className="rounded-xl bg-white/80 dark:bg-slate-800/80 p-2.5 shadow-2xs">
+                    <p className="text-xs font-medium text-blue-700 dark:text-blue-400">Actualizadas</p>
+                    <p className="text-lg font-black text-blue-700 dark:text-blue-400">{result.actualizados}</p>
                   </div>
                 </div>
               </div>
 
               {/* ERRORES O AVISOS SI EXISTIERON */}
               {result.errores && result.errores.length > 0 && (
-                <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs text-amber-900">
-                  <div className="flex items-center gap-1.5 font-semibold text-amber-800">
+                <div className="rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/40 p-3.5 text-xs text-amber-900 dark:text-amber-200">
+                  <div className="flex items-center gap-1.5 font-semibold text-amber-800 dark:text-amber-300">
                     <AlertCircle className="h-4 w-4" />
                     <span>Avisos durante la carga ({result.errores.length})</span>
                   </div>
-                  <ul className="mt-2 max-h-28 list-disc space-y-1 overflow-y-auto pl-4 text-amber-700">
+                  <ul className="mt-2 max-h-28 list-disc space-y-1 overflow-y-auto pl-4 text-amber-700 dark:text-amber-300">
                     {result.errores.map((err, idx) => (
                       <li key={idx}>{err}</li>
                     ))}
@@ -246,8 +246,8 @@ export function MassImportDialog() {
                 className={cn(
                   'group relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition-all',
                   isDragging
-                    ? 'border-blue-500 bg-blue-50/50 ring-4 ring-blue-50'
-                    : 'border-slate-200 bg-slate-50/40 hover:border-blue-300 hover:bg-slate-50/80'
+                    ? 'border-blue-500 bg-blue-50/50 dark:bg-blue-950/40 ring-4 ring-blue-50 dark:ring-blue-900/30'
+                    : 'border-slate-200 dark:border-slate-700 bg-slate-50/40 dark:bg-slate-800/40 hover:border-blue-300 dark:hover:border-blue-500 hover:bg-slate-50/80 dark:hover:bg-slate-800/70'
                 )}
               >
                 <input
@@ -258,30 +258,30 @@ export function MassImportDialog() {
                   className="hidden"
                 />
 
-                <div className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-100/70 text-blue-600 transition group-hover:scale-105">
+                <div className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-100/70 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 transition group-hover:scale-105">
                   <UploadCloud className="h-6 w-6" />
                 </div>
 
-                <p className="mt-3 text-sm font-semibold text-slate-800">
-                  Arrastra tu archivo aquí o <span className="text-blue-600 underline">haz clic para examinar</span>
+                <p className="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-200">
+                  Arrastra tu archivo aquí o <span className="text-blue-600 dark:text-blue-400 underline">haz clic para examinar</span>
                 </p>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
                   Formatos soportados: Excel (.xlsx, .xls) o CSV (.csv) hasta 10 MB
                 </p>
               </div>
 
               {/* ARCHIVO SELECCIONADO */}
               {file && (
-                <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
+                <div className="flex items-center justify-between rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 shadow-2xs">
                   <div className="flex items-center gap-3">
-                    <div className="grid h-9 w-9 place-items-center rounded-xl bg-slate-100 text-slate-700">
+                    <div className="grid h-9 w-9 place-items-center rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
                       <FileText className="h-5 w-5" />
                     </div>
                     <div className="text-left">
-                      <p className="max-w-[260px] truncate text-sm font-semibold text-slate-900">
+                      <p className="max-w-[260px] truncate text-sm font-semibold text-slate-900 dark:text-white">
                         {file.name}
                       </p>
-                      <p className="text-xs text-slate-400">{formatFileSize(file.size)}</p>
+                      <p className="text-xs text-slate-400 dark:text-slate-500">{formatFileSize(file.size)}</p>
                     </div>
                   </div>
                   <Button
@@ -292,7 +292,7 @@ export function MassImportDialog() {
                       e.stopPropagation();
                       setFile(null);
                     }}
-                    className="h-8 w-8 rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                    className="h-8 w-8 rounded-full text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-600 dark:hover:text-slate-300"
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -301,7 +301,7 @@ export function MassImportDialog() {
 
               {/* MENSAJE DE ERROR */}
               {errorMsg && (
-                <div className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+                <div className="flex items-center gap-2 rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs text-rose-700 dark:text-rose-300">
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span>{errorMsg}</span>
                 </div>
@@ -326,7 +326,7 @@ export function MassImportDialog() {
                 variant="ghost"
                 onClick={() => handleOpenChange(false)}
                 disabled={isUploading}
-                className="min-h-[44px] rounded-2xl"
+                className="min-h-[44px] rounded-2xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               >
                 Cancelar
               </Button>

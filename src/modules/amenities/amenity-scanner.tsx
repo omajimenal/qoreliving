@@ -172,16 +172,16 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* COLUMNA IZQUIERDA: LECTOR CÁMARA Y BUSCADOR (7 COLS) */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="liquid-glass-elevated rounded-[2.25rem] shadow-sm overflow-hidden border border-white/80">
-            <div className="p-5 border-b border-slate-200/60 flex items-center justify-between bg-white/40">
+          <div className="liquid-glass-elevated rounded-[2.25rem] shadow-sm overflow-hidden border border-white/80 dark:border-white/10">
+            <div className="p-5 border-b border-slate-200/60 dark:border-white/10 flex items-center justify-between bg-white/40 dark:bg-slate-800/40">
               <div>
-                <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
-                  <span className="grid h-8 w-8 place-items-center rounded-xl bg-blue-500/15 text-blue-600 border border-blue-500/25">
+                <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+                  <span className="grid h-8 w-8 place-items-center rounded-xl bg-blue-500/15 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/25 dark:border-blue-500/30">
                     <QrCode size={18} />
                   </span>
                   <span>Escáner de Acceso Casa Club</span>
                 </h2>
-                <p className="text-xs text-slate-500 font-medium mt-0.5">{clusterName}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">{clusterName}</p>
               </div>
 
               <Button
@@ -252,20 +252,20 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
                 <div className="relative flex-1">
                   <Search
                     size={16}
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500"
                   />
                   <input
                     type="text"
                     value={manualInput}
                     onChange={(e) => setManualInput(e.target.value)}
                     placeholder="Número de casa (ej. Casa 02, 2) o código..."
-                    className="liquid-input w-full rounded-2xl pl-10 pr-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 placeholder:text-slate-400 min-h-[46px]"
+                    className="liquid-input w-full rounded-2xl pl-10 pr-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 min-h-[46px]"
                   />
                 </div>
                 <Button
                   type="submit"
                   disabled={loading || !manualInput.trim()}
-                  className="min-h-[46px] rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 hover:from-slate-800 hover:to-slate-700 text-white font-black text-xs px-5 shadow-xs shrink-0 active:scale-95 transition-all"
+                  className="min-h-[46px] rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 dark:from-blue-600 dark:to-indigo-600 hover:from-slate-800 hover:to-slate-700 dark:hover:from-blue-700 dark:hover:to-indigo-700 text-white font-black text-xs px-5 shadow-xs shrink-0 active:scale-95 transition-all"
                 >
                   {loading ? (
                     <RefreshCw size={15} className="animate-spin" />
@@ -285,10 +285,10 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
               className={cn(
                 'liquid-glass-elevated rounded-[2.25rem] border-2 shadow-lg overflow-hidden transition-all animate-in fade-in zoom-in-95',
                 result.valid
-                  ? 'border-emerald-500/80'
+                  ? 'border-emerald-500/80 dark:border-emerald-500/60'
                   : !result.isSolvent
-                  ? 'border-rose-500/80'
-                  : 'border-amber-500/80'
+                  ? 'border-rose-500/80 dark:border-rose-500/60'
+                  : 'border-amber-500/80 dark:border-amber-500/60'
               )}
             >
               {/* Cabecera del resultado */}
@@ -330,15 +330,15 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
               </div>
 
               {/* Cuerpo del resultado */}
-              <div className="p-6 space-y-4 bg-white/70">
+              <div className="p-6 space-y-4 bg-white/70 dark:bg-slate-900/90">
                 {/* Badges de estatus */}
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={cn(
                       'liquid-pill text-xs font-black px-3 py-1',
                       result.isSolvent
-                        ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-800'
-                        : 'border-rose-500/30 bg-rose-500/15 text-rose-800'
+                        ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+                        : 'border-rose-500/30 bg-rose-500/15 text-rose-800 dark:text-rose-300'
                     )}
                   >
                     {result.isSolvent
@@ -352,8 +352,8 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
                     className={cn(
                       'liquid-pill text-xs font-black px-3 py-1',
                       result.hasReservation
-                        ? 'border-blue-500/30 bg-blue-500/15 text-blue-800'
-                        : 'border-amber-500/30 bg-amber-500/15 text-amber-800'
+                        ? 'border-blue-500/30 bg-blue-500/15 text-blue-800 dark:text-blue-300'
+                        : 'border-amber-500/30 bg-amber-500/15 text-amber-800 dark:text-amber-300'
                     )}
                   >
                     {result.hasReservation
@@ -364,17 +364,17 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
 
                 {/* Detalles de la reservación (si aplica) */}
                 {result.hasReservation && result.reservationDetails && (
-                  <div className="liquid-glass-subtle rounded-2xl p-4 space-y-2 text-xs border border-white/60">
-                    <p className="font-black text-slate-900 text-sm">
+                  <div className="liquid-glass-subtle rounded-2xl p-4 space-y-2 text-xs border border-white/60 dark:border-white/10">
+                    <p className="font-black text-slate-900 dark:text-white text-sm">
                       {result.reservationDetails.amenityName}
                     </p>
-                    <div className="grid grid-cols-2 gap-2 text-slate-600">
+                    <div className="grid grid-cols-2 gap-2 text-slate-600 dark:text-slate-300">
                       <span className="flex items-center gap-1.5 font-bold">
-                        <Clock size={14} className="text-blue-600" />
+                        <Clock size={14} className="text-blue-600 dark:text-blue-400" />
                         {result.reservationDetails.start_time} - {result.reservationDetails.end_time} hrs
                       </span>
                       <span className="flex items-center gap-1.5 font-bold">
-                        <Users size={14} className="text-blue-600" />
+                        <Users size={14} className="text-blue-600 dark:text-blue-400" />
                         Aforo: {result.reservationDetails.guests || 'N/A'} pers.
                       </span>
                     </div>
@@ -382,13 +382,13 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
                 )}
 
                 {/* Mensaje detallado */}
-                <p className="text-xs text-slate-600 font-medium leading-relaxed">
+                <p className="text-xs text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
                   {result.message}
                 </p>
 
                 {/* Feedback de check-in */}
                 {feedbackMsg && (
-                  <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/15 p-3.5 text-xs font-black text-emerald-900 flex items-center gap-2">
+                  <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/15 dark:bg-emerald-500/20 p-3.5 text-xs font-black text-emerald-900 dark:text-emerald-300 flex items-center gap-2">
                     <Check size={16} className="text-emerald-600 shrink-0" />
                     <span>{feedbackMsg}</span>
                   </div>
@@ -417,7 +417,7 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
                       disabled={checkInLoading}
                       onClick={() => void handleCheckIn(true)}
                       variant="outline"
-                      className="w-full min-h-[48px] rounded-2xl border-amber-300/80 bg-amber-50/70 text-amber-800 hover:bg-amber-100 font-black text-xs shadow-2xs flex items-center justify-center gap-2 active:scale-95 transition-all"
+                      className="w-full min-h-[48px] rounded-2xl border-amber-300/80 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-500/25 font-black text-xs shadow-2xs flex items-center justify-center gap-2 active:scale-95 transition-all"
                     >
                       <User size={16} />
                       <span>Permitir Ingreso Libre / Walk-in</span>
@@ -425,7 +425,7 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
                   )}
 
                   {checkInDone && (
-                    <div className="w-full rounded-2xl bg-emerald-500/15 p-3.5 text-center text-xs font-black text-emerald-900 border border-emerald-500/25">
+                    <div className="w-full rounded-2xl bg-emerald-500/15 dark:bg-emerald-500/20 p-3.5 text-center text-xs font-black text-emerald-900 dark:text-emerald-300 border border-emerald-500/25 dark:border-emerald-500/30">
                       ✓ Ingreso confirmado en bitácora
                     </div>
                   )}
@@ -434,7 +434,7 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
                     type="button"
                     variant="ghost"
                     onClick={resetScanner}
-                    className="w-full min-h-[42px] text-xs font-extrabold text-slate-500 hover:text-slate-900 rounded-xl"
+                    className="w-full min-h-[42px] text-xs font-extrabold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-xl"
                   >
                     Escanear siguiente
                   </Button>
@@ -442,14 +442,14 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
               </div>
             </div>
           ) : (
-            <div className="liquid-glass rounded-[2.25rem] border border-dashed border-slate-300 p-8 text-center shadow-xs h-full flex flex-col items-center justify-center min-h-[280px]">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-500/15 text-blue-600 mb-3 border border-blue-500/25 shadow-2xs">
+            <div className="liquid-glass rounded-[2.25rem] border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center shadow-xs h-full flex flex-col items-center justify-center min-h-[280px]">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-500/15 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 mb-3 border border-blue-500/25 dark:border-blue-500/30 shadow-2xs">
                 <QrCode size={26} />
               </div>
-              <h3 className="text-base font-black text-slate-900">
+              <h3 className="text-base font-black text-slate-900 dark:text-white">
                 Esperando escaneo o búsqueda
               </h3>
-              <p className="mt-1 text-xs text-slate-400 max-w-xs font-medium">
+              <p className="mt-1 text-xs text-slate-400 dark:text-slate-500 max-w-xs font-medium">
                 Apunta la cámara al carnet QR del residente o ingresa su número de casa para consultar reservaciones y solvencia.
               </p>
             </div>
@@ -460,47 +460,47 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
       {/* =========================================================================
           BITÁCORA DE INGRESOS DE HOY
          ========================================================================= */}
-      <div className="liquid-glass rounded-[2.25rem] shadow-sm overflow-hidden border border-white/70">
-        <div className="p-5 border-b border-slate-200/60 flex items-center justify-between bg-white/40">
+      <div className="liquid-glass rounded-[2.25rem] shadow-sm overflow-hidden border border-white/70 dark:border-white/10">
+        <div className="p-5 border-b border-slate-200/60 dark:border-white/10 flex items-center justify-between bg-white/40 dark:bg-slate-800/40">
           <div className="flex items-center gap-2.5">
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-blue-500/15 text-blue-600 border border-blue-500/25">
+            <span className="grid h-8 w-8 place-items-center rounded-xl bg-blue-500/15 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/25 dark:border-blue-500/30">
               <History size={17} />
             </span>
-            <h3 className="font-black text-base text-slate-900">
+            <h3 className="font-black text-base text-slate-900 dark:text-white">
               Bitácora de Check-in de Hoy ({checkIns.length})
             </h3>
           </div>
-          <span className="liquid-pill px-3 py-1 text-xs font-extrabold text-slate-600 bg-white/70 border-slate-200">Casa Club</span>
+          <span className="liquid-pill px-3 py-1 text-xs font-extrabold text-slate-600 dark:text-slate-300 bg-white/70 dark:bg-slate-800/70 border-slate-200 dark:border-white/10">Casa Club</span>
         </div>
 
         <div>
           {checkIns.length === 0 ? (
-            <div className="p-8 text-center text-xs font-medium text-slate-400">
+            <div className="p-8 text-center text-xs font-medium text-slate-400 dark:text-slate-500">
               Aún no se registran ingresos a Casa Club en el turno de hoy.
             </div>
           ) : (
-            <div className="divide-y divide-slate-100/80">
+            <div className="divide-y divide-slate-100/80 dark:divide-white/5">
               {checkIns.map((item) => (
                 <div
                   key={item.id}
-                  className="p-4 flex items-center justify-between gap-3 hover:bg-white/60 transition-colors"
+                  className="p-4 flex items-center justify-between gap-3 hover:bg-white/60 dark:hover:bg-slate-800/40 transition-colors"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-2xl bg-emerald-500/15 text-emerald-700 flex items-center justify-center font-black text-xs shrink-0 border border-emerald-500/25">
+                    <div className="h-10 w-10 rounded-2xl bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-black text-xs shrink-0 border border-emerald-500/25 dark:border-emerald-500/30">
                       <Home size={16} />
                     </div>
                     <div>
-                      <p className="text-sm font-black text-slate-900">
-                        {item.unitNumber} · <span className="font-bold text-slate-700">{item.residentName}</span>
+                      <p className="text-sm font-black text-slate-900 dark:text-white">
+                        {item.unitNumber} · <span className="font-bold text-slate-700 dark:text-slate-300">{item.residentName}</span>
                       </p>
-                      <p className="text-xs text-slate-500 font-medium">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                         {item.amenityName} {item.notes ? `(${item.notes})` : ''}
                       </p>
                     </div>
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className="liquid-pill inline-flex items-center gap-1 text-xs font-extrabold text-slate-700 bg-white/70 px-2.5 py-1 border-slate-200">
+                    <span className="liquid-pill inline-flex items-center gap-1 text-xs font-extrabold text-slate-700 dark:text-slate-300 bg-white/70 dark:bg-slate-800/70 px-2.5 py-1 border-slate-200 dark:border-white/10">
                       <Clock size={12} />
                       {new Date(item.checkedInAt).toLocaleTimeString('es-MX', {
                         hour: '2-digit',
