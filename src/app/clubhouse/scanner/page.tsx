@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
-import { AppShell } from '@/shared/components/AppShell';
 import { getTodayAmenityCheckIns } from '@/modules/amenities/actions';
 import { AmenityScanner } from '@/modules/amenities/amenity-scanner';
 
@@ -24,8 +23,7 @@ export default async function ClubhouseScannerPage() {
   const initialCheckIns = await getTodayAmenityCheckIns();
 
   return (
-    <AppShell context={context}>
-      <main className="mx-auto max-w-5xl space-y-6 pb-12">
+    <main className="mx-auto max-w-5xl space-y-6 pb-12">
         <header className="liquid-glass-elevated rounded-[2.25rem] p-6">
           <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300 bg-blue-500/10 dark:bg-blue-500/20">
             Casa Club · Validación
@@ -40,7 +38,6 @@ export default async function ClubhouseScannerPage() {
 
         <AmenityScanner clusterName={clusterName} initialCheckIns={initialCheckIns} />
       </main>
-    </AppShell>
   );
 }
 

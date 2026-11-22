@@ -5,7 +5,6 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
 import { parcels, units } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
-import { AppShell } from '@/shared/components/AppShell';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,8 +48,7 @@ export default async function SecurityHubPage() {
   const pendingParcels = Number(parcelMetric[0]?.count ?? 0);
 
   return (
-    <AppShell context={context}>
-      <section className="mx-auto max-w-lg md:max-w-4xl space-y-4 sm:space-y-6 pb-12">
+    <section className="mx-auto max-w-lg md:max-w-4xl space-y-4 sm:space-y-6 pb-12">
         {/* ENCABEZADO LIQUID GLASS */}
         <header className="liquid-glass-elevated rounded-[2.25rem] p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
@@ -196,6 +194,5 @@ export default async function SecurityHubPage() {
           </div>
         </div>
       </section>
-    </AppShell>
   );
 }

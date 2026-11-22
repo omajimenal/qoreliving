@@ -4,7 +4,6 @@ import { ArrowLeft, Flag, Sliders } from 'lucide-react';
 import { getClusterForPlatform } from '@/modules/tenancy/actions';
 import { FeatureFlagsMatrix } from '@/shared/components/superuser/feature-flags-matrix';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
-import { AppShell } from '@/shared/components/AppShell';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,8 +29,7 @@ export default async function TenantClusterFlagsPage({
   };
 
   return (
-    <AppShell context={context}>
-      <section className="mx-auto max-w-4xl space-y-6 pb-16">
+    <section className="mx-auto max-w-4xl space-y-6 pb-16">
         <div>
           <Link
             href="/tenant/clusters"
@@ -72,6 +70,5 @@ export default async function TenantClusterFlagsPage({
 
         <FeatureFlagsMatrix clusterId={cluster.id} initialFlags={initialFlags} />
       </section>
-    </AppShell>
   );
 }

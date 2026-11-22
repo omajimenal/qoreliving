@@ -7,7 +7,6 @@ import { getGuardParcels } from '@/modules/access-control/parcels';
 import { units } from '@/shared/db/schema';
 import { db } from '@/shared/db/client';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
-import { AppShell } from '@/shared/components/AppShell';
 import { Package, ShieldCheck } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -52,8 +51,7 @@ export default async function SecurityBoothPage() {
   }));
 
   return (
-    <AppShell context={context}>
-      <main className="mx-auto max-w-6xl space-y-6 pb-16">
+    <main className="mx-auto max-w-6xl space-y-6 pb-16">
         <header className="liquid-glass-elevated rounded-[2.25rem] p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -129,6 +127,5 @@ export default async function SecurityBoothPage() {
           />
         </section>
       </main>
-    </AppShell>
   );
 }

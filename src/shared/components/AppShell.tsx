@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowLeft, BarChart3, Building2, CalendarDays, ChevronRight, Flag, Globe, Home, LayoutDashboard, LogOut, Megaphone, Menu, Package, QrCode, Settings2, ShieldCheck, Sparkles, Ticket, Users, Wallet } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, BarChart3, Building2, CalendarDays, ChevronRight, Flag, Globe, Home, LayoutDashboard, LayoutGrid, LogOut, Megaphone, Menu, Package, QrCode, Settings2, ShieldCheck, Sparkles, Ticket, Users, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
@@ -82,6 +83,7 @@ function getNavigationCapability(role: SessionRole, href: string): Capability | 
 export function AppShell({ context, children }: { context: ClusterContext; children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const activeRole: SessionRole = context.role in roleConfig ? context.role : 'RESIDENT_OWNER';
   const config = roleConfig[activeRole];
   const visibleItems = config.items.filter((item) => { const capability = getNavigationCapability(activeRole, item.href); return !capability || hasCapability(activeRole, capability); });
@@ -239,28 +241,152 @@ export function AppShell({ context, children }: { context: ClusterContext; child
 
         {/* Mobile PWA Floating Bottom Navigation */}
         {mobileBottomNav && (
-          <nav
-            aria-label="Navegación móvil"
-            className="fixed bottom-3 inset-x-3 sm:inset-x-6 max-w-md mx-auto z-50 flex items-center justify-around px-3 py-1.5 rounded-full liquid-glass-elevated shadow-[0_12px_40px_rgba(15,23,42,0.12)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.6)] border border-white/80 dark:border-white/10 md:hidden safe-bottom-margin"
-          >
-            {visibleItems.slice(0, 4).map(({ href, label, icon: Icon }) => {
-              const active = isItemActive(href);
-              return (
-                <Link
-                  href={href as never}
-                  key={href}
-                  className={`flex flex-col items-center justify-center gap-1 min-h-[46px] min-w-[56px] rounded-full px-2.5 py-1 transition-all liquid-pill ${
-                    active
-                      ? 'bg-[#00875a]/12 dark:bg-[#00875a]/25 text-[#00875a] dark:text-emerald-400 font-bold shadow-xs'
-                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 active:scale-95'
-                  }`}
-                >
-                  <Icon size={19} strokeWidth={active ? 2.2 : 1.75} />
-                  <span className="text-[10px] leading-tight tracking-tight">{label}</span>
-                </Link>
-              );
-            })}
-          </nav>
+          <>
+            <nav
+              aria-label="Navegación móvil"
+              className="fixed bottom-3 inset-x-3 sm:inset-x-6 max-w-md mx-auto z-40 flex items-center justify-around px-2 py-1.5 rounded-full liquid-glass-elevated shadow-[0_12px_40px_rgba(15,23,42,0.12)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.6)] border border-white/80 dark:border-white/10 md:hidden safe-bottom-margin"
+            >
+              {visibleItems.slice(0, 4).map(({ href, label, icon: Icon }) => {
+                const active = isItemActive(href);
+                return (
+                  <Link
+                    href={href as never}
+                    key={href}
+                    className={`flex flex-col items-center justify-center gap-1 min-h-[46px] min-w-[54px] rounded-full px-2 py-1 transition-all liquid-pill ${
+                      active
+                        ? 'bg-[#00875a]/12 dark:bg-[#00875a]/25 text-[#00875a] dark:text-emerald-400 font-bold shadow-xs'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 active:scale-95'
+                    }`}
+                  >
+                    <Icon size={19} strokeWidth={active ? 2.2 : 1.75} />
+                    <span className="text-[10px] leading-tight tracking-tight truncate max-w-[56px] text-center">{label}</span>
+                  </Link>
+                );
+              })}
+
+              {/* Botón interactivo "Más" (abre el Bottom Sheet con todos los módulos y opciones) */}
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className={`flex flex-col items-center justify-center gap-1 min-h-[46px] min-w-[54px] rounded-full px-2 py-1 transition-all liquid-pill cursor-pointer ${
+                  mobileMenuOpen
+                    ? 'bg-[#00875a]/12 dark:bg-[#00875a]/25 text-[#00875a] dark:text-emerald-400 font-bold shadow-xs'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 active:scale-95'
+                }`}
+                aria-label="Más opciones de navegación"
+              >
+                <LayoutGrid size={19} strokeWidth={mobileMenuOpen ? 2.2 : 1.75} />
+                <span className="text-[10px] leading-tight tracking-tight">Más</span>
+              </button>
+            </nav>
+
+            {/* iOS Bottom Sheet "Más" */}
+            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+              <SheetContent
+                side="bottom"
+                className="max-h-[88dvh] overflow-y-auto rounded-t-[2.25rem] border-t border-white/80 dark:border-white/10 bg-white/95 dark:bg-slate-950/95 p-5 pb-8 backdrop-blur-2xl shadow-2xl safe-bottom-margin md:hidden"
+              >
+                {/* Indicador táctil superior estilo iOS */}
+                <div className="mx-auto -mt-1 mb-3 h-1.5 w-12 rounded-full bg-slate-300 dark:bg-slate-700" />
+
+                <SheetHeader className="p-0 text-left">
+                  <div className="flex items-center justify-between pr-8">
+                    <div className="flex items-center gap-2.5">
+                      <Image
+                        src="/images/logo/qore-icon.png"
+                        alt="Qore Living"
+                        width={32}
+                        height={32}
+                        className="h-8 w-auto object-contain"
+                      />
+                      <div>
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">Qore</span>
+                          <span className="text-[10px] font-bold tracking-[0.16em] text-[#00875a] dark:text-emerald-400 uppercase">LIVING</span>
+                        </div>
+                        <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{config.label}</p>
+                      </div>
+                    </div>
+                    <Badge variant="outline" className="border-slate-200/80 dark:border-white/10 bg-slate-100/80 dark:bg-white/5 text-[10px] font-medium text-slate-700 dark:text-slate-300 rounded-full px-2.5 py-0.5">
+                      {context.displayName}
+                    </Badge>
+                  </div>
+                  <SheetTitle className="sr-only">Menú de Navegación Completo</SheetTitle>
+                </SheetHeader>
+
+                {/* Conmutador de Privada en zona ergonómica del pulgar */}
+                {context.role !== 'SUPERUSER' && context.assignedClusters.length > 1 && (
+                  <div className="mt-4 rounded-2xl liquid-glass p-3 border border-slate-200/60 dark:border-white/10">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                      Cambiar de Privada / Clúster
+                    </p>
+                    <ClusterSwitcher activeClusterId={context.clusterId} clusters={context.assignedClusters} role={context.role} />
+                  </div>
+                )}
+
+                {/* Lista Completa de Módulos */}
+                <div className="mt-4 space-y-1">
+                  <p className="px-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
+                    Módulos y Accesos
+                  </p>
+                  <div className="grid grid-cols-1 gap-1">
+                    {visibleItems.map(({ href, label, icon: Icon }) => {
+                      const active = isItemActive(href);
+                      return (
+                        <Link
+                          key={href}
+                          href={href as never}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className={`flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
+                            active
+                              ? 'bg-[#00875a]/12 dark:bg-[#00875a]/25 text-[#00875a] dark:text-emerald-400 border border-[#00875a]/30 shadow-xs'
+                              : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 active:scale-[0.99]'
+                          }`}
+                        >
+                          <span className={`grid h-8 w-8 place-items-center rounded-xl ${
+                            active
+                              ? 'bg-[#00875a]/15 text-[#00875a] dark:text-emerald-400'
+                              : 'bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-400'
+                          }`}>
+                            <Icon size={17} strokeWidth={active ? 2.2 : 1.8} />
+                          </span>
+                          <span className="flex-1">{label}</span>
+                          {active ? (
+                            <span className="text-[11px] font-bold text-[#00875a] dark:text-emerald-400">Activo</span>
+                          ) : (
+                            <ChevronRight size={15} className="text-slate-400 dark:text-slate-600" />
+                          )}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Accesos de Usuario y Salida */}
+                <div className="mt-5 pt-4 border-t border-slate-200/70 dark:border-white/10 flex items-center gap-2.5">
+                  <Link
+                    href="/cuenta"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex-1 flex items-center justify-center gap-2 min-h-[46px] rounded-2xl liquid-glass border border-slate-200/80 dark:border-white/10 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition active:scale-[0.98]"
+                  >
+                    <Settings2 size={16} />
+                    <span>Mi Cuenta</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setMobileMenuOpen(false);
+                      await logoutAction();
+                    }}
+                    className="flex items-center justify-center gap-1.5 min-h-[46px] px-5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-xs font-bold text-rose-700 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition active:scale-[0.98] cursor-pointer"
+                  >
+                    <LogOut size={16} />
+                    <span>Salir</span>
+                  </button>
+                </div>
+              </SheetContent>
+            </Sheet>
+          </>
         )}
         <PwaInstallPrompt />
       </div>

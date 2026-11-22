@@ -4,7 +4,6 @@ import { eq } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
 import { tenants } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
-import { AppShell } from '@/shared/components/AppShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
@@ -25,8 +24,7 @@ export default async function TenantConfiguracionPage() {
   }
 
   return (
-    <AppShell context={context}>
-      <section className="mx-auto max-w-4xl space-y-6 pb-16">
+    <section className="mx-auto max-w-4xl space-y-6 pb-16">
         <header className="liquid-glass-elevated rounded-[2.25rem] p-6">
           <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300 bg-blue-500/10 dark:bg-blue-500/20">
             Tenant & Empresa
@@ -146,6 +144,5 @@ export default async function TenantConfiguracionPage() {
           </div>
         </div>
       </section>
-    </AppShell>
   );
 }

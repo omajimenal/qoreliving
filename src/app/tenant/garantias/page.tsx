@@ -3,7 +3,6 @@ import { AlertCircle, Clock, ShieldCheck } from 'lucide-react';
 import { getWarrantyTickets } from '@/modules/tickets/actions';
 import { WarrantyConsole } from '@/modules/tickets/warranty-console';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
-import { AppShell } from '@/shared/components/AppShell';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,8 +40,7 @@ export default async function TenantWarrantyPage() {
     : 0;
 
   return (
-    <AppShell context={context}>
-      <main className="mx-auto max-w-7xl pb-16 space-y-6">
+    <main className="mx-auto max-w-7xl pb-16 space-y-6">
         <header className="liquid-glass-elevated rounded-[2.25rem] p-6">
           <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 bg-amber-500/10 dark:bg-amber-500/20">
             Postventa & Garantías
@@ -101,6 +99,5 @@ export default async function TenantWarrantyPage() {
           <WarrantyConsole tickets={tickets} adminId={context.userId} />
         </div>
       </main>
-    </AppShell>
   );
 }

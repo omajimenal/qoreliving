@@ -115,6 +115,16 @@ Estado: implementado e integrado en backend y PWA del residente (`/residente/fin
 - Auth: gestionado internamente con bcrypt y JWT en cookie `qore_living_session`; sincronización opcional con `@supabase/supabase-js` si se configuran llaves de servicio.
 - Realtime: inactivo en Supabase; la plataforma utiliza optimismo en Server Actions, revalidación de caché Next.js y Web Push para segundo plano.
 
+## Oleada 1 UX/UI: Ergonomía Global & Navegación Mobile PWA (2026-11-22)
+- **Barra de Navegación Móvil (`AppShell.tsx`):**
+  * Resuelto el recorte ciego de módulos (`slice(0, 4)`): ahora se muestran los 4 primeros accesos directos más un 5to botón interactivo **"Más"** con icono `LayoutGrid`.
+  * Al pulsar **"Más"**, se abre un **iOS Bottom Sheet** deslizante desde abajo (`SheetContent side="bottom"`) con fondo Liquid Glass (`bg-white/95 dark:bg-slate-950/95 backdrop-blur-2xl border-t border-white/80 dark:border-white/10`) que despliega la lista completa de módulos del rol activo (permitiendo que `LOCAL_ADMIN` acceda a *Conciliación IA* e *Incidencias*, `RESIDENT` a *Atención y Reportes*, y `TENANT_ADMIN` a *Configuración*), selector de clúster activo al alcance ergonómico del pulgar y accesos a *Mi Cuenta* y *Cerrar Sesión*.
+- **Homologación de Layouts de Rol:**
+  * Creados los layouts oficiales `src/app/tenant/layout.tsx`, `src/app/seguridad/layout.tsx` y `src/app/clubhouse/layout.tsx` encapsulando la autorización y `<AppShell context={context}>` a nivel de ruta.
+  * Eliminadas las llamadas duplicadas a `<AppShell>` en las páginas de `tenant/`, `seguridad/` y `clubhouse/`, evitando desmontajes y parpadeos visuales al navegar entre rutas del mismo rol.
+- **Compactación del Hero Residente (`quick-access-hero.tsx`):**
+  * En dispositivos móviles (`< 640px`), las acciones principales (*Ver Carnet QR* y *Nuevo Pase*) se disponen lado a lado en cuadrícula de 2 columnas (`grid-cols-2 gap-2.5`), reduciendo el relleno vertical de la tarjeta y recuperando más de 100px para visualizar el estado de cuenta y comunicados urgentes sin desplazamiento excesivo.
+
 ## Convenciones de trabajo
 - Antes de cambiar código, revisar CONTEXT.md, README.md, AGENTS.md y `.skills/HALLMARK.md`.
 - Código en TypeScript tipado, Tailwind y componentes de `@/components/ui/*`.

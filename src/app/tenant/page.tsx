@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { Activity, Building2, ChevronRight, ShieldCheck, Users } from 'lucide-react';
 import { redirect } from 'next/navigation';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
-import { AppShell } from '@/shared/components/AppShell';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,8 +55,7 @@ export default async function TenantHubPage() {
   ];
 
   return (
-    <AppShell context={context}>
-      <section className="mx-auto max-w-5xl space-y-4 md:space-y-6 pb-12">
+    <section className="mx-auto max-w-5xl space-y-4 md:space-y-6 pb-12">
         <header className="liquid-glass-elevated rounded-[2.25rem] p-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -112,6 +110,5 @@ export default async function TenantHubPage() {
           ))}
         </div>
       </section>
-    </AppShell>
   );
 }

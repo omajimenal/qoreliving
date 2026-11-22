@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
-import { AppShell } from '@/shared/components/AppShell';
 import { getAdministratorsAndClustersData } from '@/modules/tenancy/admin-actions';
 import { AdminMembershipsClient } from './admin-memberships-client';
 
@@ -15,8 +14,7 @@ export default async function TenantAdministradoresPage() {
   const { administrators, clusters } = await getAdministratorsAndClustersData();
 
   return (
-    <AppShell context={context}>
-      <section className="mx-auto max-w-6xl space-y-6 pb-12">
+    <section className="mx-auto max-w-6xl space-y-6 pb-12">
         <header className="liquid-glass-elevated rounded-[2.25rem] p-6 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -40,6 +38,5 @@ export default async function TenantAdministradoresPage() {
           currentUserClusterId={context.clusterId}
         />
       </section>
-    </AppShell>
   );
 }

@@ -7,7 +7,6 @@ import { amenityBookings, amenities, units, userAssignments, users } from '@/sha
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
 import { hasCapability } from '@/shared/lib/authorization';
 import { getClusterTodayStr } from '@/shared/lib/timezone';
-import { AppShell } from '@/shared/components/AppShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
@@ -80,8 +79,7 @@ export default async function ClubhouseHubPage() {
   const canManageFinance = hasCapability(context.role, 'finance.manage');
 
   return (
-    <AppShell context={context}>
-      <section className="mx-auto max-w-5xl space-y-6 pb-16">
+    <section className="mx-auto max-w-5xl space-y-6 pb-16">
         <header className="liquid-glass-elevated rounded-[2.25rem] p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -258,6 +256,5 @@ export default async function ClubhouseHubPage() {
           </div>
         )}
       </section>
-    </AppShell>
   );
 }

@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Building2, Plus, Users } from 'lucide-react';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
-import { AppShell } from '@/shared/components/AppShell';
 import { getPlatformStructure } from '@/modules/tenancy/actions';
 import { StructureManagementView } from '@/modules/tenancy/structure-management-view';
 import { Button } from '@/components/ui/button';
@@ -36,8 +35,7 @@ export default async function TenantClustersPage() {
   }, []);
 
   return (
-    <AppShell context={context}>
-      <section className="mx-auto max-w-7xl space-y-6 pb-16">
+    <section className="mx-auto max-w-7xl space-y-6 pb-16">
         <header className="liquid-glass-elevated rounded-[2.25rem] p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -70,6 +68,5 @@ export default async function TenantClustersPage() {
           developments={developmentOptions}
         />
       </section>
-    </AppShell>
   );
 }
