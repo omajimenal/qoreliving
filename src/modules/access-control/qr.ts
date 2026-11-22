@@ -101,7 +101,7 @@ export async function verifyAccessQR(jwtToken: string, expectedClusterId: string
         message: `Intento de acceso para ${row.unit.unitNumber}. Motivo: ${rejectionReason}`,
         actionUrl: '/residente/qr',
         category: 'ACCESO_SEGURIDAD',
-        tag: `resident-qr-denied-${row.unit.id}`,
+        tag: `resident-qr-denied-${row.unit.id}-${Date.now()}`,
       });
     }
 
@@ -427,7 +427,7 @@ export async function verifyVisitorPass(token: string, expectedClusterId: string
           message: `Se detectó un intento de ingreso en caseta con el pase de ${pass.pass.visitorName} (Estatus: ${pass.pass.status}).`,
           actionUrl: '/residente/qr',
           category: 'ACCESO_SEGURIDAD',
-          tag: `visit-invalid-${pass.pass.id}`,
+          tag: `visit-invalid-${pass.pass.id}-${Date.now()}`,
         });
       }
       return { isValid: false, reason: 'El pase no está vigente o fue cancelado.' };
@@ -447,7 +447,7 @@ export async function verifyVisitorPass(token: string, expectedClusterId: string
       message: `${pass.pass.visitorName} acaba de registrar su ingreso en caseta (${pass.unit.unitNumber}).`,
       actionUrl: '/residente/qr',
       category: 'ACCESO_VISITA',
-      tag: `visit-entry-${pass.pass.id}`,
+      tag: `visit-entry-${pass.pass.id}-${Date.now()}`,
     });
 
     return {

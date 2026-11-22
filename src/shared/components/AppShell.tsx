@@ -14,6 +14,7 @@ import { UserAccountMenu } from '@/shared/components/user-account-menu';
 import { NotificationsPopover } from '@/shared/components/notifications/notifications-popover';
 import { ClusterSwitcher } from '@/shared/components/cluster-switcher';
 import { PwaInstallPrompt } from '@/shared/components/pwa-install-prompt';
+import { PushAutoSync } from '@/shared/components/push-auto-sync';
 import { hasCapability, type Capability } from '@/shared/lib/authorization';
 import type { ClusterContext, SessionRole } from '@/shared/lib/cluster-context';
 
@@ -233,6 +234,8 @@ export function AppShell({ context, children }: { context: ClusterContext; child
               </div>
             </div>
           </header>
+
+          <PushAutoSync />
 
           <div className="w-full min-w-0 overflow-x-hidden p-4 pb-28 md:p-8 md:pb-12">
             {children}

@@ -1159,14 +1159,19 @@ export async function revertInvoicePaymentAction(input: {
       const assignees = await db
         .select({ userId: userAssignments.userId })
         .from(userAssignments)
-        .where(eq(userAssignments.unitId, scopedInvoice.unitId));
+        .where(
+          and(
+            eq(userAssignments.unitId, scopedInvoice.unitId),
+            inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT'])
+          )
+        );
       for (const a of assignees) {
         void sendPushToUser(a.userId, {
           title: 'Pago revertido',
           message: `El pago de tu cuota fue revertido: ${reversalReason}. Puedes subir un nuevo comprobante.`,
           category: 'FINANCE',
           actionUrl: '/residente/finanzas',
-          tag: `reversal-${scopedInvoice.invoiceId}`,
+          tag: `reversal-${scopedInvoice.invoiceId}-${Date.now()}`,
         });
       }
     } catch (pushErr) {

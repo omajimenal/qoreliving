@@ -115,7 +115,6 @@ export function AccountView({ context }: { context: ClusterContext }) {
     error: pushError,
     isIosSafariNotInstalled,
     subscribe,
-    syncCurrentSubscription,
   } = usePushNotifications();
 
   const [subscribeStatus, setSubscribeStatus] = useState<{ message: string; isError?: boolean } | null>(null);
@@ -143,12 +142,12 @@ export function AccountView({ context }: { context: ClusterContext }) {
   } else if (permission === 'denied') {
     statusBadgeClass =
       'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-300';
-    statusLabel = 'Permiso denegado';
+    statusLabel = 'Bloqueadas en el navegador';
     StatusIcon = AlertCircle;
   } else if (isSubscribed) {
     statusBadgeClass =
       'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-300';
-    statusLabel = 'Activadas';
+    statusLabel = 'Activadas en este dispositivo';
     StatusIcon = CheckCircle2;
   }
 
@@ -351,10 +350,10 @@ export function AccountView({ context }: { context: ClusterContext }) {
           {/* Grilla informativa de capacidades */}
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-2xl liquid-glass-subtle p-4 border border-white/60 dark:border-white/10">
-              <p className="text-xs text-slate-400 dark:text-slate-500 font-medium">Protocolo</p>
-              <p className="mt-1 text-sm font-bold text-slate-800 dark:text-slate-200">Web Push VAPID RFC 8292</p>
+              <p className="text-xs text-slate-400 dark:text-slate-500 font-medium">Entrega</p>
+              <p className="mt-1 text-sm font-bold text-slate-800 dark:text-slate-200">Alertas en Tiempo Real</p>
               <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
-                Entrega criptográfica con llaves públicas/privadas ECDSA P-256.
+                Avisos instantáneos de caseta, pagos, paquetería y comunicados.
               </p>
             </div>
 
@@ -362,7 +361,7 @@ export function AccountView({ context }: { context: ClusterContext }) {
               <p className="text-xs text-slate-400 dark:text-slate-500 font-medium">Cobertura</p>
               <p className="mt-1 text-sm font-bold text-slate-800 dark:text-slate-200">Buzón + Push Nativo</p>
               <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
-                Sincronización dual: campana interna y alertas flotantes en pantalla.
+                Sincronización dual: campana interna y avisos directos en pantalla.
               </p>
             </div>
 
@@ -378,27 +377,14 @@ export function AccountView({ context }: { context: ClusterContext }) {
           {/* Barra de acciones */}
           <div className="flex flex-wrap items-center gap-3 pt-2">
             {isSubscribed ? (
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 py-1">
-                  <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span>Las notificaciones push están vinculadas y operativas en este navegador.</span>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleSubscribe}
-                  disabled={pushLoading}
-                  className="liquid-pill h-9 border-slate-200/80 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-all cursor-pointer inline-flex items-center gap-1.5"
-                  title="Re-sincronizar el token push de este iPhone/navegador a la sesión actual"
-                >
-                  {pushLoading ? (
-                    <Loader2 size={13} className="animate-spin" />
-                  ) : (
-                    <Smartphone size={13} className="text-blue-600 dark:text-blue-400" />
-                  )}
-                  <span>Sincronizar este dispositivo</span>
-                </Button>
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 py-1">
+                <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>Las notificaciones push están vinculadas y operativas en este navegador.</span>
+              </div>
+            ) : permission === 'denied' ? (
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-rose-700 dark:text-rose-400 py-1">
+                <AlertCircle size={16} className="text-rose-600 dark:text-rose-400 shrink-0" />
+                <span>Para recibir alertas, habilita los permisos de notificación en los ajustes de tu navegador o sistema.</span>
               </div>
             ) : (
               <Button

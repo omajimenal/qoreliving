@@ -46,7 +46,7 @@ export async function createSupportTicket(input: { unitId?: string; createdBy?: 
         message: `Reporte ${result.folio}: ${title}`,
         actionUrl: '/tenant/garantias',
         category: 'GARANTIAS',
-        tag: `ticket-${result.id}`,
+        tag: `ticket-${result.id}-${Date.now()}`,
       });
     } else if (context.clusterId) {
       void sendPushToClusterAdmins(context.clusterId, {
@@ -54,7 +54,7 @@ export async function createSupportTicket(input: { unitId?: string; createdBy?: 
         message: `Reporte ${result.folio}: ${title}`,
         actionUrl: '/admin/incidencias',
         category: 'INCIDENCIAS',
-        tag: `ticket-${result.id}`,
+        tag: `ticket-${result.id}-${Date.now()}`,
       });
     }
 
@@ -80,7 +80,7 @@ export async function updateTicketStatus(input: { ticketId: string; newStatus: E
         message: `Tu reporte cambió a estado ${input.newStatus}.${note ? ` Comentarios: ${note}` : ''}`,
         actionUrl: '/residente/incidencias',
         category: 'INCIDENCIAS',
-        tag: `ticket-update-${input.ticketId}`,
+        tag: `ticket-update-${input.ticketId}-${Date.now()}`,
       });
     }
 

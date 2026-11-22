@@ -221,7 +221,7 @@ export async function POST(request: NextRequest) {
       message: `Comprobante de $${formattedAmount} MXN (${bank}) recibido para conciliación.`,
       actionUrl: '/admin/finanzas/conciliaciones',
       category: 'FINANZAS',
-      tag: `proof-new-${paymentId}`,
+      tag: `proof-new-${paymentId}-${Date.now()}`,
     });
 
     revalidatePath('/residente/finanzas');

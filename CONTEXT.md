@@ -90,24 +90,26 @@ Estado: implementado e integrado en backend y PWA del residente (`/residente/fin
 - Persistencia en cookie `active_cluster_id` (`HttpOnly`, `SameSite=Lax`, `Path=/`), resuelta por `getCurrentClusterContext()`.
 
 ## Sistema Integral de Notificaciones: Web Push VAPID + In-App Dual Sync (2026-11-22)
-- Protocolo: Web Push RFC 8292 con llaves VAPID (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`).
+- Protocolo: Web Push RFC 8292 con llaves VAPID (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` normalizado con prefijo `mailto:` o `https:` para compatibilidad con Apple APNs).
 - Endpoints:
   * `GET /api/push/public-key`: retorna clave pública en runtime.
-  * `POST /api/push/subscribe`: registra/actualiza suscripción de dispositivo en tabla `push_subscriptions`.
+  * `POST /api/push/subscribe`: registra/actualiza suscripción de dispositivo en tabla `push_subscriptions` mediante upsert por `endpoint`, vinculando la terminal a la sesión del usuario activo.
   * `DELETE /api/push/subscribe`: elimina suscripción del usuario en su terminal.
-- Service Worker (`worker/index.ts` compilado por `@ducanh2912/next-pwa`): escucha `push` y `notificationclick`, navegando a `data.url`.
+- Service Worker (`worker/index.ts` compilado por `@ducanh2912/next-pwa`): escucha `push` con `renotify: true` y tags dinámicos para evitar que iOS Notification Center colapse alertas consecutivas, y `notificationclick` navegando a `data.url`.
 - Despachadores (`src/shared/lib/web-push.ts`):
-  * `sendPushToUser(userId, payload)`: inserta en `notifications` (buzón in-app), despacha Web Push con `Promise.allSettled`, poda suscripciones 404/410.
+  * `sendPushToUser(userId, payload)`: inserta en `notifications` (buzón in-app), despacha Web Push con `Promise.allSettled`, poda suscripciones 404/410 y registra logs estructurados con conteo de éxito/fallo.
   * `sendPushToClusterAdmins(clusterId, payload)`: notifica a todos los administradores del clúster.
   * `sendPushToTenantAdmins(tenantId, payload)`: notifica a administradores de la desarrolladora/tenant.
-- Disparadores en vivo:
-  * Caseta/Accesos: ingreso de visita validado o QR no vigente -> residente (`/residente/qr`).
-  * Paquetería: paquete recibido con PIN o paquete entregado -> residente (`/residente/paquetes`).
-  * Finanzas: comprobante reportado por residente -> administradores locales (`/admin/finanzas/conciliaciones`); comprobante aprobado/rechazado o recordatorio 1-Click -> residente (`/residente/finanzas`).
-  * Comunicados: publicación masiva -> residentes (`/residente/comunicados`).
-  * Amenidades: solicitud de reservación -> administradores (`/admin/amenidades`); aprobación/rechazo -> residente (`/residente/amenidades/mis-reservas`).
-  * Incidencias y Garantías: nueva incidencia -> administradores (`/admin/incidencias`); actualización técnica -> residente (`/residente/incidencias`); garantía de constructora -> tenant admin (`/tenant/garantias`).
-- UI en `/cuenta`: tarjeta "Notificaciones Push en este Dispositivo" con estado en vivo (`Activadas`, `Permiso denegado`, `Pendiente de activar`, `En iOS: agrega la app a Inicio primero`) y botón "Activar Notificaciones".
+- Disparadores en vivo y Tags Únicos:
+  * Caseta/Accesos: ingreso de visita validado (`visit-entry-${passId}-${Date.now()}`), QR no vigente o denegado (`resident-qr-denied-${unitId}-${Date.now()}` / `visit-invalid-${passId}-${Date.now()}`).
+  * Paquetería: paquete recibido con PIN (`parcel-received-${parcelId}-${Date.now()}`) y paquete entregado (`parcel-delivered-${parcelId}-${Date.now()}`).
+  * Finanzas: comprobante reportado por residente (`proof-new-${paymentId}-${Date.now()}`); comprobante aprobado con folio (`proof-approved-${proofId}-${Date.now()}`); comprobante rechazado con motivo (`proof-rejected-${proofId}-${Date.now()}`); recordatorio de adeudo 1-Click (`payment-reminder-${invoiceId}-${Date.now()}`) enviado a todos los inquilinos y propietarios activos; reversión de pago (`reversal-${invoiceId}-${Date.now()}`).
+  * Comunicados: publicación masiva (`announcement-${announcementId}-${Date.now()}`).
+  * Amenidades: solicitud de reservación (`booking-new-${bookingId}-${Date.now()}`); resolución de aprobación/rechazo (`booking-review-${bookingId}-${Date.now()}`).
+  * Incidencias y Garantías: nueva incidencia (`ticket-${ticketId}-${Date.now()}`); actualización técnica de estatus (`ticket-update-${ticketId}-${Date.now()}`).
+- Auto-sincronización y UI Silenciosa (`PushAutoSync.tsx` y `AccountView.tsx`):
+  * Componente `PushAutoSync` montado en `AppShell.tsx`: sincroniza automáticamente en segundo plano el token del dispositivo con el usuario en sesión cuando ya existe permiso. Si el permiso está en `default`, despliega un banner discreto estilo iOS Liquid Glass con opción de activar o descartar con persistencia en `localStorage`.
+  * `AccountView.tsx`: interfaz limpia sin botones técnicos de depuración, con estado en vivo (*Activadas en este dispositivo*, *Bloqueadas en el navegador*, *Pendiente de activar*, *En iOS: agrega la app a Inicio primero*) y tarjetas informativas orientadas a usuario final.
 
 ## Auditoría del Uso de Supabase (2026-11-22)
 - PostgreSQL: se utiliza como motor relacional primario mediante `DATABASE_URL` (o Docker local) administrado exclusivamente con Drizzle ORM.

@@ -302,7 +302,7 @@ export async function requestBooking(input: {
         message: `Solicitud recibida para ${result.amenityName} en fecha ${result.bookingDate} (${result.startTime} - ${result.endTime}).`,
         actionUrl: '/admin/amenidades',
         category: 'AMENIDADES',
-        tag: `booking-new-${result.id}`,
+        tag: `booking-new-${result.id}-${Date.now()}`,
       });
     }
 
@@ -800,7 +800,7 @@ export async function reviewBooking(bookingId: string, decision: 'APPROVE' | 'RE
         }.`,
         actionUrl: '/residente/amenidades/mis-reservas',
         category: 'AMENIDADES',
-        tag: `booking-review-${bookingId}`,
+        tag: `booking-review-${bookingId}-${Date.now()}`,
       });
     }
 

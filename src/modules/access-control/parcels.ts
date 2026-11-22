@@ -43,7 +43,7 @@ export async function registerIncomingParcel(input: { clusterId: string; unitId:
         message: `Llegó un paquete de ${courierCompany} para tu vivienda. PIN de recolección: ${pickupPin}`,
         actionUrl: '/residente/paquetes',
         category: 'PAQUETERIA',
-        tag: `parcel-received-${parcel.id}`,
+        tag: `parcel-received-${parcel.id}-${Date.now()}`,
       });
     }
   } catch (notifErr) {
@@ -81,7 +81,7 @@ export async function deliverParcelWithPin(input: { parcelId: string; inputPin: 
         message: `Tu paquete de ${parcel.courierName || 'paquetería'} ha sido entregado exitosamente con tu PIN.`,
         actionUrl: '/residente/paquetes',
         category: 'PAQUETERIA',
-        tag: `parcel-delivered-${parcel.id}`,
+        tag: `parcel-delivered-${parcel.id}-${Date.now()}`,
       });
     }
   } catch (notifErr) {

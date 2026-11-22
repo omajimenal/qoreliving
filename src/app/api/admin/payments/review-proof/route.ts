@@ -246,7 +246,7 @@ export async function POST(request: NextRequest) {
         message: `Tu comprobante de cuota fue validado con éxito. Folio de recibo emitido: ${result.receiptFolio}`,
         category: 'FINANCE',
         actionUrl: '/residente/finanzas',
-        tag: `proof-approved-${proofId}`,
+        tag: `proof-approved-${proofId}-${Date.now()}`,
       });
     } else if (result.status === 'REJECTED' && result.uploadedBy) {
       void sendPushToUser(result.uploadedBy, {
@@ -254,7 +254,7 @@ export async function POST(request: NextRequest) {
         message: `Tu comprobante fue rechazado: ${result.rejectionReason}. Puedes subir uno nuevo.`,
         category: 'FINANCE',
         actionUrl: '/residente/finanzas',
-        tag: `proof-rejected-${proofId}`,
+        tag: `proof-rejected-${proofId}-${Date.now()}`,
       });
     }
 
