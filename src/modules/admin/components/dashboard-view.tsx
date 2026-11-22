@@ -73,13 +73,19 @@ export function LocalAdminDashboardView({ data, role }: LocalAdminDashboardViewP
          ========================================================================= */}
       <header className="liquid-glass-elevated rounded-[2.25rem] p-6 sm:p-7 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
             <span className="liquid-pill px-3 py-1 text-[11px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-500/15 dark:bg-emerald-500/15 border-emerald-500/30 dark:border-emerald-500/30 flex items-center gap-1.5 shadow-2xs">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 animate-pulse" />
               Sistema en Línea
             </span>
-            <span className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-slate-400">
+            <span className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-slate-400 dark:text-slate-500">
               Panel Operativo Local
+            </span>
+            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">•</span>
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+              <Clock size={13} className="text-slate-400 dark:text-slate-500 shrink-0" />
+              <span>Ciclo:</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-100">{data.currentPeriod}</span>
             </span>
           </div>
 
@@ -91,34 +97,23 @@ export function LocalAdminDashboardView({ data, role }: LocalAdminDashboardViewP
           </p>
         </div>
 
-        {/* SELECTOR DE PERÍODO & ACCIONES DIRECTAS */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="liquid-glass-subtle inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 shadow-2xs">
-            <Clock size={15} className="text-slate-400 dark:text-slate-500" />
-            <span className="text-slate-500 dark:text-slate-400">Ciclo:</span>
-            <span className="text-slate-900 dark:text-white font-extrabold">{data.currentPeriod}</span>
-          </div>
-
-          <Button
-            asChild
-            variant="outline"
-            className="min-h-[46px] rounded-2xl border-blue-200/80 dark:border-blue-500/30 bg-blue-50/70 dark:bg-blue-500/15 hover:bg-blue-100/90 dark:hover:bg-blue-500/25 text-blue-700 dark:text-blue-300 font-extrabold text-xs shadow-xs px-4.5 active:scale-[0.98] transition-all"
+        {/* ACCIONES DIRECTAS */}
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <Link
+            href={'/admin/finanzas/conciliaciones' as never}
+            className="px-5 py-2.5 rounded-full inline-flex items-center gap-2 whitespace-nowrap font-semibold text-sm bg-indigo-50/90 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 shadow-sm dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 dark:text-indigo-200 dark:border-indigo-400/30 transition-all active:scale-[0.98]"
           >
-            <Link href={'/admin/finanzas/conciliaciones' as never}>
-              <Sparkles size={16} className="mr-2 text-blue-600 dark:text-blue-400" />
-              <span>Conciliación IA</span>
-            </Link>
-          </Button>
+            <Sparkles size={16} className="text-indigo-600 dark:text-indigo-400" />
+            <span>Conciliación IA</span>
+          </Link>
 
-          <Button
-            asChild
-            className="min-h-[46px] rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-extrabold text-xs shadow-md shadow-emerald-600/20 px-5 active:scale-[0.98] transition-all"
+          <Link
+            href="/admin/finanzas"
+            className="px-5 py-2.5 rounded-full inline-flex items-center gap-2 whitespace-nowrap font-semibold text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-slate-950 transition-all active:scale-[0.98]"
           >
-            <Link href="/admin/finanzas">
-              <Wallet size={16} className="mr-2" />
-              <span>Gestión de Cuotas</span>
-            </Link>
-          </Button>
+            <Wallet size={16} />
+            <span>Gestión de Cuotas</span>
+          </Link>
         </div>
       </header>
 
