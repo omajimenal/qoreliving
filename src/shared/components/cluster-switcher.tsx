@@ -124,7 +124,7 @@ export function ClusterSwitcher({
       <DropdownMenuContent
         align="end"
         sideOffset={6}
-        className="w-64 p-1.5 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-slate-100 shadow-xl backdrop-blur-xl"
+        className="w-64 p-1.5 rounded-2xl border border-slate-200/80 dark:border-white/15 bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-slate-100 shadow-xl backdrop-blur-xl"
       >
         <DropdownMenuLabel className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
           Privadas Asignadas
