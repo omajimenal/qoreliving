@@ -325,16 +325,32 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
               </div>
             </div>
             {payableInvoices.length > 0 && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => openConciliationModal()}
-                className="min-h-[40px] rounded-full bg-[#00875a] hover:bg-[#00704a] text-white border-0 px-4 text-xs font-bold shadow-xs liquid-pill active:scale-95 transition-all cursor-pointer"
-              >
-                <Upload size={14} className="mr-1.5" />
-                <span>Subir comprobante</span>
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    openConciliationModal();
+                    // En móvil, disparar de inmediato la cámara nativa si el usuario eligió este botón
+                    window.setTimeout(() => cameraInputRef.current?.click(), 300);
+                  }}
+                  className="sm:hidden min-h-[40px] rounded-full bg-emerald-600 hover:bg-emerald-700 text-white border-0 px-3.5 text-xs font-bold shadow-xs liquid-pill active:scale-95 transition-all cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <Camera size={14} />
+                  <span>Tomar Foto</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openConciliationModal()}
+                  className="min-h-[40px] rounded-full bg-[#00875a] hover:bg-[#00704a] text-white border-0 px-4 text-xs font-bold shadow-xs liquid-pill active:scale-95 transition-all cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <Upload size={14} />
+                  <span>Subir comprobante</span>
+                </Button>
+              </div>
             )}
           </div>
         </CardHeader>
@@ -414,14 +430,28 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
                       </td>
                       <td className="p-3.5 text-right">
                         {isPayable && (
-                          <button
-                            type="button"
-                            onClick={() => openConciliationModal(invoice.id)}
-                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 dark:border-emerald-500/30 px-3.5 py-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/25 transition-all liquid-pill active:scale-95 cursor-pointer"
-                          >
-                            <Upload size={13} />
-                            <span>Subir comprobante</span>
-                          </button>
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                openConciliationModal(invoice.id);
+                                window.setTimeout(() => cameraInputRef.current?.click(), 300);
+                              }}
+                              className="sm:hidden inline-flex min-h-[36px] items-center gap-1 rounded-full bg-emerald-600/15 border border-emerald-500/30 px-3 py-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-600/25 transition-all liquid-pill active:scale-95 cursor-pointer"
+                              title="Tomar foto directa del ticket bancario"
+                            >
+                              <Camera size={13} />
+                              <span>Foto</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openConciliationModal(invoice.id)}
+                              className="inline-flex min-h-[36px] sm:min-h-[38px] items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 dark:border-emerald-500/30 px-3.5 py-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/25 transition-all liquid-pill active:scale-95 cursor-pointer"
+                            >
+                              <Upload size={13} />
+                              <span>Subir comprobante</span>
+                            </button>
+                          </div>
                         )}
                         {invoice.status === 'UNDER_REVIEW' && invoice.proofUrl && (
                           <a
@@ -514,25 +544,25 @@ export function ResidentReceiptConciliator({ initialInvoices }: ResidentReceiptC
                 <button
                   type="button"
                   onClick={() => cameraInputRef.current?.click()}
-                  className="flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-emerald-400/60 dark:border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/30 p-4 text-center text-emerald-800 dark:text-emerald-300 transition-all hover:bg-emerald-50/80 dark:hover:bg-emerald-950/50 active:scale-[0.98] liquid-pill shadow-xs cursor-pointer"
+                  className="flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-emerald-500/60 dark:border-emerald-500/40 bg-emerald-500/10 dark:bg-emerald-500/15 p-4 text-center text-emerald-900 dark:text-emerald-200 transition-all hover:bg-emerald-500/20 active:scale-[0.98] liquid-pill shadow-xs cursor-pointer"
                 >
-                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 shadow-xs">
+                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-600 text-white shadow-md shadow-emerald-600/30">
                     <Camera size={24} />
                   </span>
-                  <span className="text-sm font-bold">Tomar Foto con Cámara</span>
-                  <span className="text-[11px] font-medium text-emerald-700/80 dark:text-emerald-400">Cámara nativa trasera</span>
+                  <span className="text-sm font-black">Tomar Foto del Ticket</span>
+                  <span className="text-[11px] font-semibold text-emerald-800/80 dark:text-emerald-300">Cámara trasera con autoenfoque</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => galleryInputRef.current?.click()}
-                  className="flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-3xl border border-slate-300/60 dark:border-white/15 bg-white/60 dark:bg-white/5 p-4 text-center text-slate-700 dark:text-slate-200 transition-all hover:bg-white/90 dark:hover:bg-white/10 active:scale-[0.98] liquid-pill shadow-xs cursor-pointer"
+                  className="flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-3xl border border-slate-300/80 dark:border-white/15 bg-white/70 dark:bg-white/5 p-4 text-center text-slate-800 dark:text-slate-200 transition-all hover:bg-white dark:hover:bg-white/10 active:scale-[0.98] liquid-pill shadow-xs cursor-pointer"
                 >
-                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 shadow-xs">
+                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-slate-200 shadow-xs">
                     <Upload size={24} />
                   </span>
-                  <span className="text-sm font-bold">Elegir de Galería / PDF</span>
-                  <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">JPG, PNG, WEBP o PDF (máx. 10 MB)</span>
+                  <span className="text-sm font-bold">Subir Captura / PDF</span>
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">JPG, PNG, WEBP o PDF (máx. 10 MB)</span>
                 </button>
               </div>
             </div>

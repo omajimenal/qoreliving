@@ -30,16 +30,24 @@ export function AdminTicketBoard({
   adminId: string;
   assignees: Assignee[];
 }) {
-  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [mobileTab, setMobileTab] = useState<'OPEN' | 'IN_PROGRESS' | 'RESOLVED'>('OPEN');
   const [priorityFilter, setPriorityFilter] = useState('ALL');
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
 
-  const filtered = tickets.filter(
-    (ticket) =>
-      (statusFilter === 'ALL' || ticket.status === statusFilter) &&
-      (priorityFilter === 'ALL' || ticket.priority === priorityFilter)
+  const openTickets = tickets.filter(
+    (t) => t.status === 'OPEN' && (priorityFilter === 'ALL' || t.priority === priorityFilter)
   );
+  const inProgressTickets = tickets.filter(
+    (t) => t.status === 'IN_PROGRESS' && (priorityFilter === 'ALL' || t.priority === priorityFilter)
+  );
+  const resolvedTickets = tickets.filter(
+    (t) => (t.status === 'RESOLVED' || t.status === 'CLOSED') && (priorityFilter === 'ALL' || t.priority === priorityFilter)
+  );
+
+  const totalOpen = tickets.filter((t) => t.status === 'OPEN').length;
+  const totalInProgress = tickets.filter((t) => t.status === 'IN_PROGRESS').length;
+  const totalResolved = tickets.filter((t) => t.status === 'RESOLVED' || t.status === 'CLOSED').length;
 
   async function advance(event: FormEvent<HTMLFormElement>, ticket: TicketBoardItem) {
     event.preventDefault();
@@ -104,31 +112,102 @@ export function AdminTicketBoard({
     }
   }
 
-  return (
-    <section className="liquid-glass rounded-[2.25rem] p-6 sm:p-7 shadow-sm border border-white/70 dark:border-white/10 space-y-5">
-      {/* FILTROS SEGMENTADOS */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-2">
-        <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-full bg-slate-200/70 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 backdrop-blur-xl">
-          {[
-            { value: 'ALL', label: 'Todos' },
-            { value: 'OPEN', label: 'Abiertos' },
-            { value: 'IN_PROGRESS', label: 'En progreso' },
-            { value: 'RESOLVED', label: 'Resueltos' },
-            { value: 'CLOSED', label: 'Cerrados' },
-          ].map((tab) => (
-            <button
-              key={tab.value}
-              type="button"
-              onClick={() => setStatusFilter(tab.value)}
-              className={`min-h-[36px] rounded-full px-3.5 text-xs transition-all ${
-                statusFilter === tab.value
-                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-semibold'
-                  : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-medium'
-              }`}
+  function renderTicketCard(ticket: TicketBoardItem) {
+    return (
+      <article
+        className="liquid-glass-subtle rounded-2xl p-5 border border-white/60 dark:border-white/10 hover:bg-white/70 dark:hover:bg-slate-800/50 transition-all shadow-2xs flex flex-col justify-between space-y-3.5"
+        key={ticket.id}
+      >
+        <div>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <span className="font-mono text-[11px] font-black text-blue-700 dark:text-blue-400">
+                {ticket.folio || 'SIN-FOLIO'}
+              </span>
+              <h3 className="mt-1 text-base font-black text-slate-900 dark:text-white">{ticket.title}</h3>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                {ticket.unitNumber} · <span className="font-bold text-slate-700 dark:text-slate-300">{ticket.residentName}</span>
+              </p>
+            </div>
+            <div className="flex flex-col items-end gap-1.5">
+              {getPriorityBadge(ticket.priority)}
+              <span className="liquid-pill px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300 bg-white/70 dark:bg-slate-800/70 border-slate-200 dark:border-white/10">
+                {getStatusLabel(ticket.status)}
+              </span>
+            </div>
+          </div>
+
+          <p className="mt-3 text-xs text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
+            {ticket.description}
+          </p>
+
+          {ticket.photoUrl && (
+            <a
+              className="mt-2.5 inline-flex items-center gap-1 text-xs font-extrabold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition"
+              href={ticket.photoUrl}
+              target="_blank"
+              rel="noreferrer"
             >
-              {tab.label}
+              <span>Ver evidencia fotográfica</span>
+              <span className="text-[10px]">↗</span>
+            </a>
+          )}
+        </div>
+
+        <div className="space-y-3 pt-2 border-t border-slate-200/50 dark:border-white/10">
+          <textarea
+            value={notes[ticket.id] ?? ''}
+            onChange={(event) =>
+              setNotes((current) => ({ ...current, [ticket.id]: event.target.value }))
+            }
+            className="liquid-input min-h-20 w-full rounded-2xl p-3 text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-2xs"
+            placeholder={ticket.technicianNotes || 'Notas de avance o cuadrilla asignada...'}
+          />
+
+          <form onSubmit={(event) => void advance(event, ticket)} className="space-y-2.5">
+            <div className="flex gap-2">
+              <select
+                name="status"
+                defaultValue={ticket.status === 'OPEN' ? 'IN_PROGRESS' : ticket.status}
+                className="liquid-input min-w-0 flex-1 rounded-xl p-2.5 text-xs font-bold text-slate-800 dark:text-white"
+              >
+                <option value="IN_PROGRESS">En proceso</option>
+                <option value="RESOLVED">Marcar resuelto</option>
+                <option value="CLOSED">Cerrar</option>
+              </select>
+
+              <select
+                name="assignedTo"
+                defaultValue=""
+                className="liquid-input min-w-0 flex-1 rounded-xl p-2.5 text-xs font-bold text-slate-800 dark:text-white"
+              >
+                <option value="">Sin asignar</option>
+                {assignees.map((assignee) => (
+                  <option key={assignee.id} value={assignee.id}>
+                    {assignee.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2.5 text-xs font-black text-white shadow-xs hover:from-blue-700 hover:to-indigo-700 active:scale-95 transition-all">
+              Guardar Avance
             </button>
-          ))}
+          </form>
+        </div>
+      </article>
+    );
+  }
+
+  return (
+    <section className="liquid-glass rounded-[2.25rem] p-5 sm:p-7 shadow-sm border border-white/70 dark:border-white/10 space-y-6">
+      {/* HEADER DE CONTROL: FILTRO DE PRIORIDAD Y MENSAJE DE ESTADO */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-1 border-b border-slate-200/50 dark:border-white/10">
+        <div>
+          <h2 className="text-lg font-black text-slate-900 dark:text-white">Tablero de Cuadrillas</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+            Seguimiento de mantenimiento preventivo y correctivo en áreas comunes.
+          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -155,98 +234,163 @@ export function AdminTicketBoard({
         </div>
       )}
 
-      {/* GRID DE INCIDENCIAS */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        {filtered.map((ticket) => (
-          <article
-            className="liquid-glass-subtle rounded-2xl p-5 border border-white/60 dark:border-white/10 hover:bg-white/70 dark:hover:bg-slate-800/50 transition-all shadow-2xs flex flex-col justify-between space-y-3.5"
-            key={ticket.id}
+      {/* =========================================================================
+          VISTA MÓVIL (< 768px): SELECTOR SEGMENTADO DE PESTAÑAS + LISTA VERTICAL
+         ========================================================================= */}
+      <div className="block md:hidden space-y-4">
+        <div className="flex items-center justify-between p-1.5 rounded-full bg-slate-200/70 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 backdrop-blur-xl">
+          <button
+            type="button"
+            onClick={() => setMobileTab('OPEN')}
+            className={`flex-1 min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 text-xs transition-all ${
+              mobileTab === 'OPEN'
+                ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-bold'
+                : 'bg-transparent text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white font-medium'
+            }`}
           >
-            <div>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <span className="font-mono text-[11px] font-black text-blue-700 dark:text-blue-400">
-                    {ticket.folio || 'SIN-FOLIO'}
-                  </span>
-                  <h3 className="mt-1 text-base font-black text-slate-900 dark:text-white">{ticket.title}</h3>
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                    {ticket.unitNumber} · <span className="font-bold text-slate-700 dark:text-slate-300">{ticket.residentName}</span>
-                  </p>
-                </div>
-                <div className="flex flex-col items-end gap-1.5">
-                  {getPriorityBadge(ticket.priority)}
-                  <span className="liquid-pill px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300 bg-white/70 dark:bg-slate-800/70 border-slate-200 dark:border-white/10">
-                    {getStatusLabel(ticket.status)}
-                  </span>
-                </div>
-              </div>
+            <span>Abiertas</span>
+            <span className="rounded-full bg-blue-500/30 text-[10px] px-1.5 py-0.2 font-mono">
+              {totalOpen}
+            </span>
+          </button>
 
-              <p className="mt-3 text-xs text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
-                {ticket.description}
-              </p>
+          <button
+            type="button"
+            onClick={() => setMobileTab('IN_PROGRESS')}
+            className={`flex-1 min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 text-xs transition-all ${
+              mobileTab === 'IN_PROGRESS'
+                ? 'bg-amber-600 text-white shadow-md shadow-amber-600/20 font-bold'
+                : 'bg-transparent text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white font-medium'
+            }`}
+          >
+            <span>En Proceso</span>
+            <span className="rounded-full bg-amber-500/30 text-[10px] px-1.5 py-0.2 font-mono">
+              {totalInProgress}
+            </span>
+          </button>
 
-              {ticket.photoUrl && (
-                <a
-                  className="mt-2.5 inline-flex items-center gap-1 text-xs font-extrabold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition"
-                  href={ticket.photoUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <span>Ver evidencia fotográfica</span>
-                  <span className="text-[10px]">↗</span>
-                </a>
+          <button
+            type="button"
+            onClick={() => setMobileTab('RESOLVED')}
+            className={`flex-1 min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 text-xs transition-all ${
+              mobileTab === 'RESOLVED'
+                ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20 font-bold'
+                : 'bg-transparent text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white font-medium'
+            }`}
+          >
+            <span>Resueltas</span>
+            <span className="rounded-full bg-emerald-500/30 text-[10px] px-1.5 py-0.2 font-mono">
+              {totalResolved}
+            </span>
+          </button>
+        </div>
+
+        {/* LISTA VERTICAL FLUIDA EN MÓVIL SEGÚN LA PESTAÑA ACTIVA */}
+        <div className="space-y-3.5">
+          {mobileTab === 'OPEN' && (
+            <>
+              {openTickets.map((t) => renderTicketCard(t))}
+              {openTickets.length === 0 && (
+                <div className="py-12 text-center text-xs text-slate-400 dark:text-slate-500 font-medium">
+                  No hay incidencias abiertas pendientes.
+                </div>
               )}
-            </div>
+            </>
+          )}
 
-            <div className="space-y-3 pt-2 border-t border-slate-200/50 dark:border-white/10">
-              <textarea
-                value={notes[ticket.id] ?? ''}
-                onChange={(event) =>
-                  setNotes((current) => ({ ...current, [ticket.id]: event.target.value }))
-                }
-                className="liquid-input min-h-20 w-full rounded-2xl p-3 text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-2xs"
-                placeholder={ticket.technicianNotes || 'Notas de avance o cuadrilla asignada...'}
-              />
-
-              <form onSubmit={(event) => void advance(event, ticket)} className="space-y-2.5">
-                <div className="flex gap-2">
-                  <select
-                    name="status"
-                    defaultValue={ticket.status === 'OPEN' ? 'IN_PROGRESS' : ticket.status}
-                    className="liquid-input min-w-0 flex-1 rounded-xl p-2.5 text-xs font-bold text-slate-800 dark:text-white"
-                  >
-                    <option value="IN_PROGRESS">En proceso</option>
-                    <option value="RESOLVED">Marcar resuelto</option>
-                    <option value="CLOSED">Cerrar</option>
-                  </select>
-
-                  <select
-                    name="assignedTo"
-                    defaultValue=""
-                    className="liquid-input min-w-0 flex-1 rounded-xl p-2.5 text-xs font-bold text-slate-800 dark:text-white"
-                  >
-                    <option value="">Sin asignar</option>
-                    {assignees.map((assignee) => (
-                      <option key={assignee.id} value={assignee.id}>
-                        {assignee.name}
-                      </option>
-                    ))}
-                  </select>
+          {mobileTab === 'IN_PROGRESS' && (
+            <>
+              {inProgressTickets.map((t) => renderTicketCard(t))}
+              {inProgressTickets.length === 0 && (
+                <div className="py-12 text-center text-xs text-slate-400 dark:text-slate-500 font-medium">
+                  No hay incidencias actualmente en atención.
                 </div>
+              )}
+            </>
+          )}
 
-                <button className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2.5 text-xs font-black text-white shadow-xs hover:from-blue-700 hover:to-indigo-700 active:scale-95 transition-all">
-                  Guardar Avance
-                </button>
-              </form>
+          {mobileTab === 'RESOLVED' && (
+            <>
+              {resolvedTickets.map((t) => renderTicketCard(t))}
+              {resolvedTickets.length === 0 && (
+                <div className="py-12 text-center text-xs text-slate-400 dark:text-slate-500 font-medium">
+                  No hay incidencias resueltas o cerradas con este filtro.
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* =========================================================================
+          VISTA DESKTOP (>= 768px): 3 COLUMNAS KANBAN
+         ========================================================================= */}
+      <div className="hidden md:grid md:grid-cols-3 gap-5 items-start">
+        {/* COLUMNA 1: ABIERTAS */}
+        <div className="liquid-glass-elevated rounded-[2rem] p-4 border border-white/70 dark:border-white/10 space-y-4">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-200/60 dark:border-white/10">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
+              <h3 className="text-sm font-black text-slate-900 dark:text-white">Abiertas</h3>
             </div>
-          </article>
-        ))}
-
-        {filtered.length === 0 && (
-          <div className="col-span-full py-10 text-center text-slate-400 dark:text-slate-500 font-medium text-xs">
-            No hay incidencias reportadas con estos filtros seleccionados.
+            <span className="liquid-pill px-2.5 py-0.5 text-xs font-black text-blue-800 dark:text-blue-300 bg-blue-500/15 border-blue-500/25">
+              {openTickets.length}
+            </span>
           </div>
-        )}
+
+          <div className="space-y-3.5 max-h-[75vh] overflow-y-auto pr-1">
+            {openTickets.map((t) => renderTicketCard(t))}
+            {openTickets.length === 0 && (
+              <div className="py-10 text-center text-xs text-slate-400 dark:text-slate-500 font-medium">
+                Sin incidencias abiertas
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* COLUMNA 2: EN PROGRESO */}
+        <div className="liquid-glass-elevated rounded-[2rem] p-4 border border-white/70 dark:border-white/10 space-y-4">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-200/60 dark:border-white/10">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+              <h3 className="text-sm font-black text-slate-900 dark:text-white">En Proceso</h3>
+            </div>
+            <span className="liquid-pill px-2.5 py-0.5 text-xs font-black text-amber-800 dark:text-amber-300 bg-amber-500/15 border-amber-500/25">
+              {inProgressTickets.length}
+            </span>
+          </div>
+
+          <div className="space-y-3.5 max-h-[75vh] overflow-y-auto pr-1">
+            {inProgressTickets.map((t) => renderTicketCard(t))}
+            {inProgressTickets.length === 0 && (
+              <div className="py-10 text-center text-xs text-slate-400 dark:text-slate-500 font-medium">
+                Sin incidencias en proceso
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* COLUMNA 3: RESUELTAS / CERRADAS */}
+        <div className="liquid-glass-elevated rounded-[2rem] p-4 border border-white/70 dark:border-white/10 space-y-4">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-200/60 dark:border-white/10">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+              <h3 className="text-sm font-black text-slate-900 dark:text-white">Resueltas</h3>
+            </div>
+            <span className="liquid-pill px-2.5 py-0.5 text-xs font-black text-emerald-800 dark:text-emerald-300 bg-emerald-500/15 border-emerald-500/25">
+              {resolvedTickets.length}
+            </span>
+          </div>
+
+          <div className="space-y-3.5 max-h-[75vh] overflow-y-auto pr-1">
+            {resolvedTickets.map((t) => renderTicketCard(t))}
+            {resolvedTickets.length === 0 && (
+              <div className="py-10 text-center text-xs text-slate-400 dark:text-slate-500 font-medium">
+                Sin incidencias concluidas
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   );

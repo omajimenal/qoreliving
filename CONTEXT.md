@@ -125,6 +125,19 @@ Estado: implementado e integrado en backend y PWA del residente (`/residente/fin
 - **Compactación del Hero Residente (`quick-access-hero.tsx`):**
   * En dispositivos móviles (`< 640px`), las acciones principales (*Ver Carnet QR* y *Nuevo Pase*) se disponen lado a lado en cuadrícula de 2 columnas (`grid-cols-2 gap-2.5`), reduciendo el relleno vertical de la tarjeta y recuperando más de 100px para visualizar el estado de cuenta y comunicados urgentes sin desplazamiento excesivo.
 
+## Oleada 2 UX/UI: Densidad de Información, Tablas Adaptables y Flujos Táctiles (2026-11-22)
+- **Padrón de Residentes (`src/modules/residents/residents-view.tsx`):**
+  * **Conmutador de Vista en Desktop (`hidden md:inline-flex`):** Permite alternar entre **Vista de Tarjetas** y **Vista de Tabla Densa**, facilitando auditar decenas o cientos de viviendas de forma escaneable (número de casa, propietario/inquilino, teléfonos/correos, estatus de ocupación y solvencia, saldo en MXN y accesos directos a detalle y restablecimiento de credenciales).
+  * **Buscador y Filtros Pegajosos en Móvil (`< 768px`):** Se añade `sticky top-16 z-20 backdrop-blur-xl` a la barra de búsqueda y filtros segmentados, permitiendo filtrar y localizar viviendas sin perder el control al desplazarse verticalmente.
+- **Tablero de Incidencias Administrativas (`src/modules/tickets/admin-ticket-board.tsx`):**
+  * **Selector Segmentado Móvil (`< 768px`):** Reemplaza el desplazamiento horizontal del tablero Kanban por un selector táctil de pestañas (`Abiertas` | `En Proceso` | `Resueltas` con sus respectivos contadores), desplegando una lista vertical fluida y ergonómica.
+  * **Kanban 3 Columnas en Desktop (`>= 768px`):** Mantiene la vista ejecutiva en 3 columnas (*Abiertas*, *En Proceso*, *Resueltas*) con soporte integral Dark y Light Mode.
+- **Incidencias Residente (`src/modules/tickets/resident-ticket-form.tsx` y `src/app/residente/incidencias/page.tsx`):**
+  * Eliminado el ancla `#new` que forzaba desplazamiento al pie de página.
+  * Botón **"Nuevo Reporte"** reubicado en la cabecera superior mediante `<ResidentTicketModalTrigger />`, desplegando un modal / sheet interactivo Liquid Glass (`Dialog`) accesible desde cualquier punto.
+- **Comprobante de Pago Móvil con Captura Rápida (`src/modules/finance/resident-receipt-conciliator.tsx`):**
+  * En dispositivos móviles, se habilitó un botón táctil directo **"Tomar Foto"** / **"Foto"** con activación de cámara trasera (`capture="environment"`), junto a la opción tradicional **"Subir Captura / PDF"**, agilizando el reporte de transferencias bancarias y practicajas desde iPhone y Android.
+
 ## Convenciones de trabajo
 - Antes de cambiar código, revisar CONTEXT.md, README.md, AGENTS.md y `.skills/HALLMARK.md`.
 - Código en TypeScript tipado, Tailwind y componentes de `@/components/ui/*`.

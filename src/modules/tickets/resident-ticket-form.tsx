@@ -1,7 +1,15 @@
 'use client';
 
 import { FormEvent, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, ChevronRight, Image as ImageIcon, Send } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronRight, Image as ImageIcon, Plus, Send, X } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { createSupportTicket, confirmTicketResolution } from './actions';
 import { REPORT_CATEGORIES, type ReportCategoryId } from './report-categories';
 
@@ -9,7 +17,45 @@ const statusSteps = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const;
 const statusLabels: Record<string, string> = { OPEN: 'Abierto', IN_PROGRESS: 'En proceso', RESOLVED: 'Concluido', CLOSED: 'Cerrado' };
 type TicketView = { id: string; category: 'DEVELOPER_WARRANTY' | 'COMMUNITY_MAINTENANCE'; officialWarrantyFolio: string | null; title: string; description: string; priority: string; status: string; technicianNotes: string | null; updatedAt: string; photoUrl: string | null };
 
-export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId: string }) {
+export function ResidentTicketModalTrigger({ unitId, userId }: { unitId: string; userId: string }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <button
+          type="button"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 px-5 py-2.5 text-xs md:text-sm font-bold text-white dark:text-slate-900 shadow-md transition active:scale-[0.98] liquid-pill cursor-pointer"
+        >
+          <Plus size={16} />
+          <span>Nuevo reporte</span>
+        </button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[92vh] overflow-y-auto rounded-[2.5rem] p-6 sm:p-8 sm:max-w-xl liquid-glass-elevated border border-white/85 dark:border-white/10 shadow-2xl backdrop-blur-3xl">
+        <ResidentTicketForm
+          unitId={unitId}
+          userId={userId}
+          isModal
+          onSuccess={() => {
+            window.setTimeout(() => setOpen(false), 1800);
+          }}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function ResidentTicketForm({
+  unitId,
+  userId,
+  isModal = false,
+  onSuccess,
+}: {
+  unitId: string;
+  userId: string;
+  isModal?: boolean;
+  onSuccess?: () => void;
+}) {
   const formRef = useRef<HTMLFormElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -103,6 +149,7 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
         setMessage(result.message);
         if (result.folio) setFolio(result.folio);
         resetForm();
+        if (onSuccess) onSuccess();
 
         // Recarga o refresco defensivo tras 2 segundos para actualizar el padrón de reportes
         window.setTimeout(() => {
@@ -123,7 +170,11 @@ export function ResidentTicketForm({ unitId, userId }: { unitId: string; userId:
       ref={formRef}
       id="new"
       onSubmit={submit}
-      className="space-y-5 rounded-[2.5rem] liquid-glass-elevated border border-white/85 dark:border-white/10 p-6 sm:p-8 shadow-xl text-slate-900 dark:text-slate-100"
+      className={`space-y-5 rounded-[2.5rem] text-slate-900 dark:text-slate-100 ${
+        isModal
+          ? 'p-1'
+          : 'liquid-glass-elevated border border-white/85 dark:border-white/10 p-6 sm:p-8 shadow-xl'
+      }`}
     >
       <div>
         <h2 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">

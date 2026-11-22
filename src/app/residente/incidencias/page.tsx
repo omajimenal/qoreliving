@@ -1,7 +1,7 @@
 import { AlertCircle, AlertTriangle, CheckCircle2, Clock, Flame, Plus } from 'lucide-react';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
 import { getResidentTickets } from '@/modules/tickets/actions';
-import { ResidentTicketForm, ResidentTicketList } from '@/modules/tickets/resident-ticket-form';
+import { ResidentTicketForm, ResidentTicketList, ResidentTicketModalTrigger } from '@/modules/tickets/resident-ticket-form';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,13 +39,7 @@ export default async function ResidentTicketsPage() {
             <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">Atención y Reportes</h1>
             <p className="mt-1 text-xs md:text-sm text-slate-500 dark:text-slate-400">Reporta incidencias a la administración y da seguimiento a tus solicitudes.</p>
           </div>
-          <a
-            href="#new"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 px-5 py-2.5 text-xs md:text-sm font-bold text-white dark:text-slate-900 shadow-md transition active:scale-[0.98] liquid-pill"
-          >
-            <Plus size={16} />
-            <span>Nuevo reporte</span>
-          </a>
+          <ResidentTicketModalTrigger unitId={context.unitId ?? ''} userId={context.userId} />
         </header>
 
         {/* CONTADORES DE ESTADO: GRID 2x2 EN MÓVIL, 4 COLS EN DESKTOP */}
@@ -105,10 +99,6 @@ export default async function ResidentTicketsPage() {
               <p className="text-[10px] sm:text-xs font-medium text-slate-400 dark:text-slate-500 mt-0.5 truncate">Alta prioridad</p>
             </div>
           </div>
-        </div>
-
-        <div id="new">
-          <ResidentTicketForm unitId={context.unitId ?? ''} userId={context.userId} />
         </div>
 
         <section className="mt-8">

@@ -11,11 +11,13 @@ import {
   Download,
   FileSpreadsheet,
   Home,
+  LayoutGrid,
   Mail,
   Phone,
   Search,
   ShieldCheck,
   SlidersHorizontal,
+  Table as TableIcon,
   User,
   Users,
   Wallet,
@@ -44,6 +46,7 @@ export function ResidentsView({
 }) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'ALL' | 'OCCUPIED' | 'VACANT' | 'SOLVENT' | 'DELINQUENT'>('ALL');
+  const [viewMode, setViewMode] = useState<'CARDS' | 'TABLE'>('CARDS');
 
   const filtered = residents.filter((item) => {
     const isOccupied = item.isOccupied;
@@ -189,266 +192,489 @@ export function ResidentsView({
       </div>
 
       {/* =========================================================================
-          SEARCH AND FILTERS
+          SEARCH, FILTERS AND VIEW TOGGLE (Sticky on Mobile)
          ========================================================================= */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative min-w-0 flex-1 max-w-md">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={17} />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por casa, habitante, teléfono o correo..."
-            className="liquid-input flex min-h-[46px] w-full rounded-2xl pl-10 pr-4 text-sm text-slate-900 dark:text-white shadow-2xs outline-none transition"
-          />
-        </div>
+      <div className="sticky top-16 z-20 -mx-3 sm:mx-0 px-3 sm:px-0 py-3 backdrop-blur-xl bg-slate-50/80 dark:bg-slate-950/80 border-y border-slate-200/50 dark:border-white/10 sm:border-y-0 sm:bg-transparent sm:backdrop-blur-none transition-all">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative min-w-0 flex-1 max-w-md">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={17} />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar por casa, habitante, teléfono o correo..."
+              className="liquid-input flex min-h-[46px] w-full rounded-2xl pl-10 pr-4 text-sm text-slate-900 dark:text-white shadow-2xs outline-none transition"
+            />
+          </div>
 
-        <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-full bg-slate-200/70 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 backdrop-blur-xl">
-          <button
-            type="button"
-            onClick={() => setFilter('ALL')}
-            className={`min-h-[36px] rounded-full px-3.5 text-xs transition-all ${
-              filter === 'ALL'
-                ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-semibold'
-                : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-medium'
-            }`}
-          >
-            Todas ({totalHousesCount})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter('OCCUPIED')}
-            className={`min-h-[36px] rounded-full px-3.5 text-xs transition-all ${
-              filter === 'OCCUPIED'
-                ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-semibold'
-                : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-medium'
-            }`}
-          >
-            Habitadas ({occupiedUnits})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter('VACANT')}
-            className={`min-h-[36px] rounded-full px-3.5 text-xs transition-all ${
-              filter === 'VACANT'
-                ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-semibold'
-                : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-medium'
-            }`}
-          >
-            Deshabitadas ({vacantUnits})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter('SOLVENT')}
-            className={`min-h-[36px] rounded-full px-3.5 text-xs transition-all ${
-              filter === 'SOLVENT'
-                ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-semibold'
-                : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-medium'
-            }`}
-          >
-            Al corriente ({solventUnits})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter('DELINQUENT')}
-            className={`min-h-[36px] rounded-full px-3.5 text-xs transition-all ${
-              filter === 'DELINQUENT'
-                ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-semibold'
-                : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-medium'
-            }`}
-          >
-            Con adeudo ({delinquentUnits})
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-full bg-slate-200/70 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 backdrop-blur-xl">
+              <button
+                type="button"
+                onClick={() => setFilter('ALL')}
+                className={`min-h-[36px] rounded-full px-3.5 text-xs transition-all ${
+                  filter === 'ALL'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-semibold'
+                    : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-medium'
+                }`}
+              >
+                Todas ({totalHousesCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilter('OCCUPIED')}
+                className={`min-h-[36px] rounded-full px-3.5 text-xs transition-all ${
+                  filter === 'OCCUPIED'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-semibold'
+                    : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-medium'
+                }`}
+              >
+                Habitadas ({occupiedUnits})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilter('VACANT')}
+                className={`min-h-[36px] rounded-full px-3.5 text-xs transition-all ${
+                  filter === 'VACANT'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-semibold'
+                    : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-medium'
+                }`}
+              >
+                Deshabitadas ({vacantUnits})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilter('SOLVENT')}
+                className={`min-h-[36px] rounded-full px-3.5 text-xs transition-all ${
+                  filter === 'SOLVENT'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-semibold'
+                    : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-medium'
+                }`}
+              >
+                Al corriente ({solventUnits})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilter('DELINQUENT')}
+                className={`min-h-[36px] rounded-full px-3.5 text-xs transition-all ${
+                  filter === 'DELINQUENT'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-semibold'
+                    : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-medium'
+                }`}
+              >
+                Con adeudo ({delinquentUnits})
+              </button>
+            </div>
+
+            {/* TOGGLE VISTA TARJETAS / VISTA TABLA DENSA (DESKTOP) */}
+            <div className="hidden md:inline-flex items-center gap-1 p-1 rounded-full bg-slate-200/70 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 backdrop-blur-xl">
+              <button
+                type="button"
+                onClick={() => setViewMode('CARDS')}
+                title="Vista de Tarjetas"
+                className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-full px-3 text-xs transition-all ${
+                  viewMode === 'CARDS'
+                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-bold'
+                    : 'bg-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white font-medium'
+                }`}
+              >
+                <LayoutGrid size={15} />
+                <span>Tarjetas</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('TABLE')}
+                title="Vista de Tabla Densa"
+                className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-full px-3 text-xs transition-all ${
+                  viewMode === 'TABLE'
+                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-bold'
+                    : 'bg-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white font-medium'
+                }`}
+              >
+                <TableIcon size={15} />
+                <span>Tabla Densa</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
       {/* =========================================================================
-          LIST OF HOUSES / RESIDENTS
+          LIST OF HOUSES / RESIDENTS (CARDS VIEW)
          ========================================================================= */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-stretch">
-        {filtered.map((item) => {
-          const isOccupied = item.isOccupied;
-          const isSolvent = item.solvencyStatus === 'SOLVENT';
-          const balance = parseFloat(item.currentBalance) || 0;
+      {viewMode === 'CARDS' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-stretch">
+          {filtered.map((item) => {
+            const isOccupied = item.isOccupied;
+            const isSolvent = item.solvencyStatus === 'SOLVENT';
+            const balance = parseFloat(item.currentBalance) || 0;
 
-          return (
-            <Link
-              key={item.unitId}
-              href={`/admin/residentes/${item.unitId}`}
-              className={`group h-full flex flex-col justify-between p-5 rounded-[1.75rem] transition-all duration-200 hover:-translate-y-1 hover:shadow-lg cursor-pointer ${
-                isOccupied
-                  ? 'liquid-glass border border-white/70 dark:border-white/10 hover:border-blue-400 dark:hover:border-blue-500'
-                  : 'liquid-glass-subtle border border-white/50 dark:border-white/10 hover:border-slate-300 dark:hover:border-slate-600'
-              }`}
-            >
-              <div className="space-y-4">
-                {/* TOP BAR */}
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`grid h-12 w-12 place-items-center rounded-2xl transition-all shadow-2xs ${
-                        isOccupied
-                          ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300 group-hover:bg-blue-600 group-hover:text-white'
-                          : 'bg-slate-200/60 dark:bg-slate-800 text-slate-500 dark:text-slate-400 group-hover:bg-slate-600 group-hover:text-white'
-                      }`}
-                    >
-                      <Home size={22} strokeWidth={2} />
-                    </span>
-                    <div>
-                      <h3
-                        className={`text-xl font-black transition-colors ${
+            return (
+              <Link
+                key={item.unitId}
+                href={`/admin/residentes/${item.unitId}`}
+                className={`group h-full flex flex-col justify-between p-5 rounded-[1.75rem] transition-all duration-200 hover:-translate-y-1 hover:shadow-lg cursor-pointer ${
+                  isOccupied
+                    ? 'liquid-glass border border-white/70 dark:border-white/10 hover:border-blue-400 dark:hover:border-blue-500'
+                    : 'liquid-glass-subtle border border-white/50 dark:border-white/10 hover:border-slate-300 dark:hover:border-slate-600'
+                }`}
+              >
+                <div className="space-y-4">
+                  {/* TOP BAR */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`grid h-12 w-12 place-items-center rounded-2xl transition-all shadow-2xs ${
                           isOccupied
-                            ? 'text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-400'
-                            : 'text-slate-800 dark:text-slate-200 group-hover:text-slate-900 dark:group-hover:text-white'
+                            ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300 group-hover:bg-blue-600 group-hover:text-white'
+                            : 'bg-slate-200/60 dark:bg-slate-800 text-slate-500 dark:text-slate-400 group-hover:bg-slate-600 group-hover:text-white'
                         }`}
                       >
-                        {item.unitNumber}
-                      </h3>
-                      <p className="text-xs font-medium text-slate-400 dark:text-slate-500">
-                        {isOccupied
-                          ? item.occupantType === 'RESIDENT_OWNER'
-                            ? 'Propietario'
-                            : 'Inquilino'
-                          : 'Vivienda vacía · Sin habitar'}
-                      </p>
+                        <Home size={22} strokeWidth={2} />
+                      </span>
+                      <div>
+                        <h3
+                          className={`text-xl font-black transition-colors ${
+                            isOccupied
+                              ? 'text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-400'
+                              : 'text-slate-800 dark:text-slate-200 group-hover:text-slate-900 dark:group-hover:text-white'
+                          }`}
+                        >
+                          {item.unitNumber}
+                        </h3>
+                        <p className="text-xs font-medium text-slate-400 dark:text-slate-500">
+                          {isOccupied
+                            ? item.occupantType === 'RESIDENT_OWNER'
+                              ? 'Propietario'
+                              : 'Inquilino'
+                            : 'Vivienda vacía · Sin habitar'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {isOccupied && item.isActive === false && (
+                        <span className="liquid-pill px-2.5 py-0.5 text-xs font-extrabold text-rose-800 dark:text-rose-300 bg-rose-500/15 border-rose-500/25">
+                          Inactivo
+                        </span>
+                      )}
+                      {isOccupied ? (
+                        <span
+                          className={`liquid-pill px-2.5 py-0.5 text-xs font-extrabold ${
+                            isSolvent
+                              ? 'border-emerald-500/30 bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
+                              : 'border-rose-500/30 bg-rose-50/80 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300'
+                          }`}
+                        >
+                          {isSolvent ? 'Al corriente' : 'Con adeudo'}
+                        </span>
+                      ) : (
+                        <span className="liquid-pill px-2.5 py-0.5 text-xs font-extrabold text-slate-600 dark:text-slate-400 bg-slate-200/60 dark:bg-slate-800 border-slate-300/60 dark:border-slate-700">
+                          Deshabitada
+                        </span>
+                      )}
+                      <ChevronRight
+                        size={18}
+                        className="text-slate-300 dark:text-slate-600 transition-all group-hover:translate-x-0.5 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+                      />
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    {isOccupied && item.isActive === false && (
-                      <span className="liquid-pill px-2.5 py-0.5 text-xs font-extrabold text-rose-800 dark:text-rose-300 bg-rose-500/15 border-rose-500/25">
-                        Inactivo
-                      </span>
+                  {/* HABITANTE INFO */}
+                  <div
+                    className={`rounded-2xl p-3.5 space-y-2 border ${
+                      isOccupied
+                        ? 'liquid-glass-subtle border-white/60 dark:border-white/10'
+                        : 'border-dashed border-slate-300/70 dark:border-slate-700 bg-white/40 dark:bg-slate-800/40'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-sm font-bold">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <User
+                          size={15}
+                          className={isOccupied ? 'text-blue-600 dark:text-blue-400 shrink-0' : 'text-slate-400 dark:text-slate-500 shrink-0'}
+                        />
+                        <span
+                          className={`truncate ${
+                            isOccupied ? 'text-slate-900 dark:text-white font-extrabold' : 'text-slate-500 dark:text-slate-400 font-medium'
+                          }`}
+                        >
+                          {isOccupied
+                            ? `${item.firstName} ${item.lastName}`
+                            : 'Sin habitante registrado'}
+                        </span>
+                      </div>
+
+                      {isOccupied && item.committeeRole && item.committeeRole !== 'NONE' && (
+                        <span className="liquid-pill inline-flex shrink-0 items-center gap-1 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300 bg-emerald-500/15 border-emerald-500/25">
+                          <ShieldCheck size={11} className="text-emerald-700 dark:text-emerald-400" />
+                          {item.committeeRole === 'PRESIDENTE'
+                            ? 'Presidente'
+                            : item.committeeRole === 'SECRETARIO'
+                            ? 'Secretario'
+                            : item.committeeRole === 'TESORERO'
+                            ? 'Tesorero'
+                            : 'Vocal'}
+                        </span>
+                      )}
+                    </div>
+
+                    {isOccupied && item.phone && (
+                      <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 font-medium">
+                        <Phone size={13} className="text-slate-400 dark:text-slate-500" />
+                        <span>{item.phone}</span>
+                      </div>
                     )}
-                    {isOccupied ? (
-                      <span
-                        className={`liquid-pill px-2.5 py-0.5 text-xs font-extrabold ${
-                          isSolvent
-                            ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
-                            : 'border-rose-500/30 bg-rose-500/15 text-rose-800 dark:text-rose-300'
-                        }`}
-                      >
-                        {isSolvent ? 'Al corriente' : 'Con adeudo'}
-                      </span>
-                    ) : (
-                      <span className="liquid-pill px-2.5 py-0.5 text-xs font-extrabold text-slate-600 dark:text-slate-400 bg-slate-200/60 dark:bg-slate-800 border-slate-300/60 dark:border-slate-700">
-                        Deshabitada
-                      </span>
+
+                    {isOccupied && item.email && (
+                      <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 font-medium truncate">
+                        <Mail size={13} className="text-slate-400 dark:text-slate-500 shrink-0" />
+                        <span className="truncate">{item.email}</span>
+                      </div>
                     )}
-                    <ChevronRight
-                      size={18}
-                      className="text-slate-300 dark:text-slate-600 transition-all group-hover:translate-x-0.5 group-hover:text-blue-600 dark:group-hover:text-blue-400"
+
+                    {!isOccupied && (
+                      <p className="text-[11px] text-slate-400 dark:text-slate-500 italic font-medium">
+                        Toca esta vivienda para asignar los datos del habitante
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* ACCIÓN DE ADMINISTRACIÓN: GESTIÓN DE CUENTA Y CONTRASEÑA */}
+                {isOccupied && item.residentId && currentUserRole && (
+                  <div
+                    className="mt-4 pt-3 border-t border-slate-200/50 dark:border-white/10 flex flex-wrap items-center justify-end gap-1.5"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }}
+                  >
+                    <UserStatusActionDialog
+                      targetUserId={item.residentId}
+                      targetUserName={`${item.firstName} ${item.lastName}`}
+                      targetUserEmail={item.email}
+                      targetUserRole={item.occupantType || 'RESIDENT_OWNER'}
+                      targetIsActive={item.isActive ?? true}
+                      clusterId={item.clusterId}
+                      currentUserRole={currentUserRole}
+                      currentUserClusterId={currentUserClusterId}
+                      showStatusBadge={false}
+                      triggerVariant="ghost"
+                      triggerSize="sm"
+                      triggerClassName={`h-8 px-2.5 text-[11px] font-bold rounded-xl transition-colors ${
+                        item.isActive === false
+                          ? 'bg-slate-100/80 hover:bg-emerald-50 text-slate-700 hover:text-emerald-600 border border-slate-200/80 dark:bg-white/5 dark:hover:bg-emerald-500/15 dark:text-slate-200 dark:hover:text-emerald-300 dark:border-white/10'
+                          : 'bg-slate-100/80 hover:bg-rose-50 text-slate-700 hover:text-rose-600 border border-slate-200/80 dark:bg-white/5 dark:hover:bg-rose-500/15 dark:text-slate-200 dark:hover:text-rose-300 dark:border-white/10'
+                      }`}
+                    />
+                    <ResetPasswordDialog
+                      targetUserId={item.residentId}
+                      targetUserName={`${item.firstName} ${item.lastName}`}
+                      targetUserEmail={item.email}
+                      targetUserRole={item.occupantType || 'RESIDENT_OWNER'}
+                      clusterId={item.clusterId}
+                      currentUserRole={currentUserRole}
+                      currentUserClusterId={currentUserClusterId}
+                      triggerVariant="ghost"
+                      triggerSize="sm"
+                      triggerLabel="Restablecer Acceso"
+                      triggerClassName="h-8 px-2.5 text-[11px] font-bold rounded-xl transition-colors bg-amber-50/90 hover:bg-amber-100 text-amber-700 border border-amber-200/80 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/25"
                     />
                   </div>
-                </div>
+                )}
+              </Link>
+            );
+          })}
+        </div>
+      )}
 
-                {/* HABITANTE INFO */}
-                <div
-                  className={`rounded-2xl p-3.5 space-y-2 border ${
-                    isOccupied
-                      ? 'liquid-glass-subtle border-white/60 dark:border-white/10'
-                      : 'border-dashed border-slate-300/70 dark:border-slate-700 bg-white/40 dark:bg-slate-800/40'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2 text-sm font-bold">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <User
-                        size={15}
-                        className={isOccupied ? 'text-blue-600 dark:text-blue-400 shrink-0' : 'text-slate-400 dark:text-slate-500 shrink-0'}
-                      />
-                      <span
-                        className={`truncate ${
-                          isOccupied ? 'text-slate-900 dark:text-white font-extrabold' : 'text-slate-500 dark:text-slate-400 font-medium'
-                        }`}
-                      >
-                        {isOccupied
-                          ? `${item.firstName} ${item.lastName}`
-                          : 'Sin habitante registrado'}
-                      </span>
-                    </div>
+      {/* =========================================================================
+          LIST OF HOUSES / RESIDENTS (DENSE TABLE VIEW - DESKTOP OPTIMIZED)
+         ========================================================================= */}
+      {viewMode === 'TABLE' && (
+        <div className="liquid-glass rounded-[2rem] border border-white/70 dark:border-white/10 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-slate-200/70 dark:border-white/10 bg-slate-50/60 dark:bg-white/5 text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <th className="py-3 px-4">Vivienda</th>
+                  <th className="py-3 px-4">Habitante Principal</th>
+                  <th className="py-3 px-4">Contacto</th>
+                  <th className="py-3 px-4 text-center">Ocupación</th>
+                  <th className="py-3 px-4 text-center">Solvencia</th>
+                  <th className="py-3 px-4 text-right">Saldo Actual</th>
+                  <th className="py-3 px-4 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                {filtered.map((item) => {
+                  const isOccupied = item.isOccupied;
+                  const isSolvent = item.solvencyStatus === 'SOLVENT';
+                  const balance = parseFloat(item.currentBalance) || 0;
 
-                    {isOccupied && item.committeeRole && item.committeeRole !== 'NONE' && (
-                      <span className="liquid-pill inline-flex shrink-0 items-center gap-1 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300 bg-emerald-500/15 border-emerald-500/25">
-                        <ShieldCheck size={11} className="text-emerald-700 dark:text-emerald-400" />
-                        {item.committeeRole === 'PRESIDENTE'
-                          ? 'Presidente'
-                          : item.committeeRole === 'SECRETARIO'
-                          ? 'Secretario'
-                          : item.committeeRole === 'TESORERO'
-                          ? 'Tesorero'
-                          : 'Vocal'}
-                      </span>
-                    )}
-                  </div>
+                  return (
+                    <tr
+                      key={item.unitId}
+                      className="hover:bg-slate-50/80 dark:hover:bg-white/5 transition-colors group"
+                    >
+                      {/* VIVIENDA */}
+                      <td className="py-3 px-4 font-black text-slate-900 dark:text-white text-sm">
+                        <Link
+                          href={`/admin/residentes/${item.unitId}`}
+                          className="hover:text-blue-600 dark:hover:text-blue-400 inline-flex items-center gap-1.5"
+                        >
+                          <span>{item.unitNumber}</span>
+                          <ChevronRight size={13} className="text-slate-300 dark:text-slate-600 group-hover:translate-x-0.5 transition-transform" />
+                        </Link>
+                      </td>
 
-                  {isOccupied && item.phone && (
-                    <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 font-medium">
-                      <Phone size={13} className="text-slate-400 dark:text-slate-500" />
-                      <span>{item.phone}</span>
-                    </div>
-                  )}
+                      {/* HABITANTE */}
+                      <td className="py-3 px-4">
+                        {isOccupied ? (
+                          <div className="min-w-0">
+                            <p className="font-bold text-slate-900 dark:text-white truncate">
+                              {item.firstName} {item.lastName}
+                            </p>
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                              <span className="text-[10px] text-slate-400 dark:text-slate-500">
+                                {item.occupantType === 'RESIDENT_OWNER' ? 'Propietario' : 'Inquilino'}
+                              </span>
+                              {item.committeeRole && item.committeeRole !== 'NONE' && (
+                                <span className="liquid-pill px-1.5 py-0.2 text-[9px] font-black uppercase text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 border-emerald-500/25">
+                                  {item.committeeRole}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400 dark:text-slate-500 italic text-[11px]">
+                            Sin habitante asignado
+                          </span>
+                        )}
+                      </td>
 
-                  {isOccupied && item.email && (
-                    <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 font-medium truncate">
-                      <Mail size={13} className="text-slate-400 dark:text-slate-500 shrink-0" />
-                      <span className="truncate">{item.email}</span>
-                    </div>
-                  )}
+                      {/* CONTACTO */}
+                      <td className="py-3 px-4">
+                        {isOccupied ? (
+                          <div className="space-y-0.5">
+                            {item.phone && (
+                              <p className="text-slate-600 dark:text-slate-300 font-mono text-[11px]">
+                                {item.phone}
+                              </p>
+                            )}
+                            {item.email && (
+                              <p className="text-slate-400 dark:text-slate-500 truncate max-w-[180px] text-[10px]">
+                                {item.email}
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-slate-300 dark:text-slate-600">—</span>
+                        )}
+                      </td>
 
-                  {!isOccupied && (
-                    <p className="text-[11px] text-slate-400 dark:text-slate-500 italic font-medium">
-                      Toca esta vivienda para asignar los datos del habitante
-                    </p>
-                  )}
-                </div>
-              </div>
+                      {/* OCUPACIÓN */}
+                      <td className="py-3 px-4 text-center">
+                        {isOccupied ? (
+                          <span className="liquid-pill px-2.5 py-0.5 text-[10px] font-extrabold text-blue-800 dark:text-blue-300 bg-blue-500/15 border-blue-500/25">
+                            Habitada
+                          </span>
+                        ) : (
+                          <span className="liquid-pill px-2.5 py-0.5 text-[10px] font-extrabold text-slate-600 dark:text-slate-400 bg-slate-200/60 dark:bg-slate-800 border-slate-300/60 dark:border-slate-700">
+                            Deshabitada
+                          </span>
+                        )}
+                      </td>
 
-              {/* ACCIÓN DE ADMINISTRACIÓN: GESTIÓN DE CUENTA Y CONTRASEÑA */}
-              {isOccupied && item.residentId && currentUserRole && (
-                <div
-                  className="mt-4 pt-3 border-t border-slate-200/50 dark:border-white/10 flex flex-wrap items-center justify-end gap-1.5"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                  }}
-                >
-                  <UserStatusActionDialog
-                    targetUserId={item.residentId}
-                    targetUserName={`${item.firstName} ${item.lastName}`}
-                    targetUserEmail={item.email}
-                    targetUserRole={item.occupantType || 'RESIDENT_OWNER'}
-                    targetIsActive={item.isActive ?? true}
-                    clusterId={item.clusterId}
-                    currentUserRole={currentUserRole}
-                    currentUserClusterId={currentUserClusterId}
-                    showStatusBadge={false}
-                    triggerVariant="ghost"
-                    triggerSize="sm"
-                    triggerClassName={`h-8 px-2.5 text-[11px] font-bold rounded-xl transition-colors ${
-                      item.isActive === false
-                        ? 'bg-slate-100/80 hover:bg-emerald-50 text-slate-700 hover:text-emerald-600 border border-slate-200/80 dark:bg-white/5 dark:hover:bg-emerald-500/15 dark:text-slate-200 dark:hover:text-emerald-300 dark:border-white/10'
-                        : 'bg-slate-100/80 hover:bg-rose-50 text-slate-700 hover:text-rose-600 border border-slate-200/80 dark:bg-white/5 dark:hover:bg-rose-500/15 dark:text-slate-200 dark:hover:text-rose-300 dark:border-white/10'
-                    }`}
-                  />
-                  <ResetPasswordDialog
-                    targetUserId={item.residentId}
-                    targetUserName={`${item.firstName} ${item.lastName}`}
-                    targetUserEmail={item.email}
-                    targetUserRole={item.occupantType || 'RESIDENT_OWNER'}
-                    clusterId={item.clusterId}
-                    currentUserRole={currentUserRole}
-                    currentUserClusterId={currentUserClusterId}
-                    triggerVariant="ghost"
-                    triggerSize="sm"
-                    triggerLabel="Restablecer Acceso"
-                    triggerClassName="h-8 px-2.5 text-[11px] font-bold rounded-xl transition-colors bg-amber-50/90 hover:bg-amber-100 text-amber-700 border border-amber-200/80 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/25"
-                  />
-                </div>
-              )}
-            </Link>
-          );
-        })}
-      </div>
+                      {/* SOLVENCIA */}
+                      <td className="py-3 px-4 text-center">
+                        {isOccupied ? (
+                          <span
+                            className={`liquid-pill px-2.5 py-0.5 text-[10px] font-extrabold ${
+                              isSolvent
+                                ? 'border-emerald-500/30 bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
+                                : 'border-rose-500/30 bg-rose-50/80 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300'
+                            }`}
+                          >
+                            {isSolvent ? 'Al corriente' : 'Con adeudo'}
+                          </span>
+                        ) : (
+                          <span className="text-slate-300 dark:text-slate-600">—</span>
+                        )}
+                      </td>
+
+                      {/* SALDO ACTUAL */}
+                      <td className="py-3 px-4 text-right font-mono font-bold">
+                        {isOccupied ? (
+                          balance > 0 ? (
+                            <span className="text-rose-600 dark:text-rose-400">
+                              ${balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                            </span>
+                          ) : (
+                            <span className="text-emerald-600 dark:text-emerald-400">$0.00</span>
+                          )
+                        ) : (
+                          <span className="text-slate-300 dark:text-slate-600">—</span>
+                        )}
+                      </td>
+
+                      {/* ACCIONES RÁPIDAS */}
+                      <td className="py-3 px-4 text-right">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <Link
+                            href={`/admin/residentes/${item.unitId}`}
+                            className="inline-flex min-h-[30px] items-center gap-1 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 px-2.5 text-[11px] font-bold text-slate-700 dark:text-slate-200 transition"
+                          >
+                            <span>Detalle</span>
+                            <ChevronRight size={12} />
+                          </Link>
+
+                          {isOccupied && item.residentId && currentUserRole && (
+                            <>
+                              <UserStatusActionDialog
+                                targetUserId={item.residentId}
+                                targetUserName={`${item.firstName} ${item.lastName}`}
+                                targetUserEmail={item.email}
+                                targetUserRole={item.occupantType || 'RESIDENT_OWNER'}
+                                targetIsActive={item.isActive ?? true}
+                                clusterId={item.clusterId}
+                                currentUserRole={currentUserRole}
+                                currentUserClusterId={currentUserClusterId}
+                                showStatusBadge={false}
+                                triggerVariant="ghost"
+                                triggerSize="sm"
+                                triggerClassName={`h-[30px] px-2 text-[10px] font-bold rounded-xl transition-colors ${
+                                  item.isActive === false
+                                    ? 'bg-slate-100/80 hover:bg-emerald-50 text-slate-700 hover:text-emerald-600 border border-slate-200/80 dark:bg-white/5 dark:hover:bg-emerald-500/15 dark:text-slate-200 dark:hover:text-emerald-300 dark:border-white/10'
+                                    : 'bg-slate-100/80 hover:bg-rose-50 text-slate-700 hover:text-rose-600 border border-slate-200/80 dark:bg-white/5 dark:hover:bg-rose-500/15 dark:text-slate-200 dark:hover:text-rose-300 dark:border-white/10'
+                                }`}
+                              />
+                              <ResetPasswordDialog
+                                targetUserId={item.residentId}
+                                targetUserName={`${item.firstName} ${item.lastName}`}
+                                targetUserEmail={item.email}
+                                targetUserRole={item.occupantType || 'RESIDENT_OWNER'}
+                                clusterId={item.clusterId}
+                                currentUserRole={currentUserRole}
+                                currentUserClusterId={currentUserClusterId}
+                                triggerVariant="ghost"
+                                triggerSize="sm"
+                                triggerLabel="Acceso"
+                                triggerClassName="h-[30px] px-2 text-[10px] font-bold rounded-xl transition-colors bg-amber-50/90 hover:bg-amber-100 text-amber-700 border border-amber-200/80 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/25"
+                              />
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {filtered.length === 0 && (
         <div className="liquid-glass rounded-[2.25rem] border border-dashed border-slate-300 dark:border-slate-700 p-12 text-center">
