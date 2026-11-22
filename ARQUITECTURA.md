@@ -68,8 +68,7 @@ flowchart TD
 2. **Endpoints API (`/api/push/**`):**
    - `GET /api/push/public-key`: Entrega la llave pública VAPID en runtime.
    - `POST /api/push/subscribe`: Registra o actualiza la suscripción del dispositivo autenticado.
-   - `DELETE /api/push/subscribe`: Elimina una suscripción cuando el usuario la revoca.
-   - `POST /api/push/test`: Dispara una notificación de prueba inmediata hacia el usuario conectado para validar recepción y configuración VAPID.
+   - `DELETE /api/push/subscribe`: Elimina una suscripción cuando el usuario la revoca en su dispositivo.
 3. **Service Worker (`worker/index.ts` & `@ducanh2912/next-pwa`):**
    - Escucha el evento `push`, parsea el payload JSON y construye la notificación nativa con icono, badge y URL de acción.
    - Escucha `notificationclick`, cierra la notificación, busca ventanas abiertas de QoreLiving y navega hacia `data.url`.

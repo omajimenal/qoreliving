@@ -14,7 +14,6 @@ import {
   LogOut,
   Mail,
   Phone,
-  Send,
   Shield,
   ShieldAlert,
   Smartphone,
@@ -116,35 +115,17 @@ export function AccountView({ context }: { context: ClusterContext }) {
     error: pushError,
     isIosSafariNotInstalled,
     subscribe,
-    sendTestNotification,
   } = usePushNotifications();
 
-  const [testStatus, setTestStatus] = useState<{ message: string; isError?: boolean } | null>(null);
-  const [isSendingTest, setIsSendingTest] = useState(false);
+  const [subscribeStatus, setSubscribeStatus] = useState<{ message: string; isError?: boolean } | null>(null);
 
   const handleSubscribe = async () => {
-    setTestStatus(null);
+    setSubscribeStatus(null);
     const res = await subscribe();
     if (res.success) {
-      setTestStatus({ message: '¡Notificaciones Web Push activadas con éxito en este dispositivo!' });
+      setSubscribeStatus({ message: '¡Notificaciones Web Push activadas con éxito en este dispositivo!' });
     } else if (res.error) {
-      setTestStatus({ message: res.error, isError: true });
-    }
-  };
-
-  const handleTestNotification = async () => {
-    setIsSendingTest(true);
-    setTestStatus(null);
-    try {
-      const res = await sendTestNotification();
-      setTestStatus({ message: res.message, isError: !res.success });
-    } catch (err) {
-      setTestStatus({
-        message: err instanceof Error ? err.message : 'Error enviando notificación de prueba.',
-        isError: true,
-      });
-    } finally {
-      setIsSendingTest(false);
+      setSubscribeStatus({ message: res.error, isError: true });
     }
   };
 
@@ -349,20 +330,20 @@ export function AccountView({ context }: { context: ClusterContext }) {
           )}
 
           {/* Banner de feedback o error */}
-          {(testStatus || pushError) && (
+          {(subscribeStatus || pushError) && (
             <div
               className={`flex items-start gap-2.5 rounded-2xl border p-4 text-xs font-medium animate-in fade-in ${
-                testStatus?.isError || pushError
+                subscribeStatus?.isError || pushError
                   ? 'border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200'
                   : 'border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200'
               }`}
             >
-              {testStatus?.isError || pushError ? (
+              {subscribeStatus?.isError || pushError ? (
                 <AlertCircle size={16} className="text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
               ) : (
                 <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
               )}
-              <span>{testStatus?.message || pushError}</span>
+              <span>{subscribeStatus?.message || pushError}</span>
             </div>
           )}
 
@@ -416,25 +397,12 @@ export function AccountView({ context }: { context: ClusterContext }) {
               </Button>
             )}
 
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleTestNotification}
-              disabled={isSendingTest}
-              className="liquid-pill h-11 border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700/80 font-semibold shadow-xs active:scale-[0.98] transition-all cursor-pointer gap-2"
-            >
-              {isSendingTest ? (
-                <>
-                  <Loader2 size={16} className="animate-spin" />
-                  <span>Enviando prueba...</span>
-                </>
-              ) : (
-                <>
-                  <Send size={15} />
-                  <span>Enviar Notificación de Prueba</span>
-                </>
-              )}
-            </Button>
+            {isSubscribed && (
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 py-1">
+                <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>Las notificaciones push están vinculadas y operativas en este navegador.</span>
+              </div>
+            )}
           </div>
         </div>
       </div>

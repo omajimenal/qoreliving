@@ -173,31 +173,6 @@ export function usePushNotifications() {
     }
   }
 
-  async function sendTestNotification(): Promise<{ success: boolean; message: string }> {
-    try {
-      const res = await fetch('/api/push/test', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        return {
-          success: true,
-          message: data.message || 'Notificación de prueba enviada con éxito.',
-        };
-      }
-      return {
-        success: false,
-        message: data.error || 'Error al enviar notificación de prueba.',
-      };
-    } catch (err) {
-      return {
-        success: false,
-        message: err instanceof Error ? err.message : 'Error al enviar prueba.',
-      };
-    }
-  }
-
   return {
     isSupported,
     isSubscribed,
@@ -207,6 +182,5 @@ export function usePushNotifications() {
     isIosPwa,
     isIosSafariNotInstalled,
     subscribe,
-    sendTestNotification,
   };
 }

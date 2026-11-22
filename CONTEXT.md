@@ -94,8 +94,7 @@ Estado: implementado e integrado en backend y PWA del residente (`/residente/fin
 - Endpoints:
   * `GET /api/push/public-key`: retorna clave pública en runtime.
   * `POST /api/push/subscribe`: registra/actualiza suscripción de dispositivo en tabla `push_subscriptions`.
-  * `DELETE /api/push/subscribe`: elimina suscripción del usuario.
-  * `POST /api/push/test`: envía notificación push y registro in-app de prueba.
+  * `DELETE /api/push/subscribe`: elimina suscripción del usuario en su terminal.
 - Service Worker (`worker/index.ts` compilado por `@ducanh2912/next-pwa`): escucha `push` y `notificationclick`, navegando a `data.url`.
 - Despachadores (`src/shared/lib/web-push.ts`):
   * `sendPushToUser(userId, payload)`: inserta en `notifications` (buzón in-app), despacha Web Push con `Promise.allSettled`, poda suscripciones 404/410.
@@ -108,7 +107,7 @@ Estado: implementado e integrado en backend y PWA del residente (`/residente/fin
   * Comunicados: publicación masiva -> residentes (`/residente/comunicados`).
   * Amenidades: solicitud de reservación -> administradores (`/admin/amenidades`); aprobación/rechazo -> residente (`/residente/amenidades/mis-reservas`).
   * Incidencias y Garantías: nueva incidencia -> administradores (`/admin/incidencias`); actualización técnica -> residente (`/residente/incidencias`); garantía de constructora -> tenant admin (`/tenant/garantias`).
-- UI en `/cuenta`: tarjeta "Notificaciones Push en este Dispositivo" con estado en vivo (`Activadas`, `Permiso denegado`, `Pendiente de activar`, `En iOS: agrega la app a Inicio primero`), botón "Activar Notificaciones" y botón "Enviar Notificación de Prueba".
+- UI en `/cuenta`: tarjeta "Notificaciones Push en este Dispositivo" con estado en vivo (`Activadas`, `Permiso denegado`, `Pendiente de activar`, `En iOS: agrega la app a Inicio primero`) y botón "Activar Notificaciones".
 
 ## Auditoría del Uso de Supabase (2026-11-22)
 - PostgreSQL: se utiliza como motor relacional primario mediante `DATABASE_URL` (o Docker local) administrado exclusivamente con Drizzle ORM.
