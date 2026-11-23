@@ -235,7 +235,7 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
                       Cámara inactiva
                     </p>
                     <p className="text-xs text-slate-400 mt-1 max-w-xs mx-auto font-medium">
-                      Presiona "Activar Cámara" o ingresa el número de casa abajo.
+                      Presiona &quot;Activar Cámara&quot; o ingresa el número de casa abajo.
                     </p>
                   </div>
                 )}

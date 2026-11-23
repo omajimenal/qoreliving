@@ -92,11 +92,11 @@ export default async function PlatformMetricsPage() {
           <div>
             <div className="flex items-center gap-2">
               <span className="liquid-pill px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#0284C7] dark:text-sky-300 bg-[#0284C7]/10 dark:bg-sky-500/20">
-                Platform Owner Console
+                Platform Owner Console · Métricas
               </span>
             </div>
             <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white md:text-3xl">
-              Consola Central de la Plataforma
+              Métricas y Consola Central de la Plataforma
             </h1>
             <p className="mt-1 text-xs md:text-sm text-slate-500 dark:text-slate-400">
               Gestión B2B: ingresos de suscripción SaaS, empresas cliente y monitoreo de la red residencial.

@@ -541,7 +541,7 @@ export function TeamManagementClient({
                 No se encontró personal operativo
               </p>
               <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                Registra guardias o staff usando el botón "+ Dar de Alta Personal".
+                Registra guardias o staff usando el botón &quot;+ Dar de Alta Personal&quot;.
               </p>
             </div>
           )}

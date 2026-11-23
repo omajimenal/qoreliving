@@ -325,7 +325,7 @@ export function AccountView({ context }: { context: ClusterContext }) {
               </p>
               <p className="leading-relaxed text-amber-800 dark:text-amber-300">
                 Apple exige que la aplicación esté agregada a tu pantalla de Inicio para permitir el envío de notificaciones push.
-                Pulsa el botón <strong>Compartir</strong> en Safari y selecciona <strong>"Agregar a Inicio"</strong>. Luego abre QoreLiving desde tu icono de inicio para activarlas.
+                Pulsa el botón <strong>Compartir</strong> en Safari y selecciona <strong>&quot;Agregar a Inicio&quot;</strong>. Luego abre QoreLiving desde tu icono de inicio para activarlas.
               </p>
             </div>
           )}

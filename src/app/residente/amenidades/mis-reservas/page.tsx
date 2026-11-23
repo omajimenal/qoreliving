@@ -146,7 +146,7 @@ export default async function ResidentMisReservasPage() {
                   </div>
                   {booking.notes && (
                     <p className="mt-2 text-xs italic text-slate-600 dark:text-slate-300 liquid-glass-subtle p-2.5 rounded-xl border border-white/60 dark:border-white/10 max-w-lg">
-                      "{booking.notes}"
+                      &ldquo;{booking.notes}&rdquo;
                     </p>
                   )}
                 </div>

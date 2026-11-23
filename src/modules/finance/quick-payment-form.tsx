@@ -254,7 +254,7 @@ export function QuickPaymentForm({ clusterId, adminId, units }: QuickPaymentForm
                   Ajuste contable o condonación
                 </p>
                 <p className="mt-0.5 leading-relaxed text-amber-700 dark:text-amber-300">
-                  No se requiere folio bancario. El texto ingresado en <span className="font-semibold">"Motivo / Justificación obligatoria"</span> servirá como único respaldo auditor inmutable para esta condonación o ajuste de saldo.
+                  No se requiere folio bancario. El texto ingresado en <span className="font-semibold">&quot;Motivo / Justificación obligatoria&quot;</span> servirá como único respaldo auditor inmutable para esta condonación o ajuste de saldo.
                 </p>
               </div>
             </div>

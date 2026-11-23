@@ -521,7 +521,7 @@ export function ComunicadosClient({
                 Aún no has emitido comunicados
               </p>
               <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 font-medium">
-                Utiliza la pestaña "Nuevo Comunicado" para enviar tu primer aviso.
+                Utiliza la pestaña &quot;Nuevo Comunicado&quot; para enviar tu primer aviso.
               </p>
             </div>
           ) : (

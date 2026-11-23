@@ -366,7 +366,7 @@ export default async function AdminAmenitiesPage() {
 
                   {booking.notes && (
                     <p className="mt-3 rounded-2xl border border-white/60 dark:border-white/10 liquid-glass-subtle p-3 text-xs text-slate-700 dark:text-slate-300 italic">
-                      "{booking.notes}"
+                      &ldquo;{booking.notes}&rdquo;
                     </p>
                   )}
 

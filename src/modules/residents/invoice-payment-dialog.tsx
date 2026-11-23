@@ -336,7 +336,7 @@ export function InvoicePaymentDialog({
               </div>
             ) : paymentMethod === 'AJUSTE' ? (
               <div className="rounded-xl border border-amber-200/70 dark:border-amber-500/20 bg-amber-50/80 dark:bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-300">
-                <span className="font-semibold">Ajuste / Condonación:</span> la justificación en "Nota" respaldará este movimiento para auditoría contable.
+                <span className="font-semibold">Ajuste / Condonación:</span> la justificación en &quot;Nota&quot; respaldará este movimiento para auditoría contable.
               </div>
             ) : paymentMethod === 'TRANSFERENCIA' ? (
               <div className="space-y-1.5 animate-in fade-in duration-200">
