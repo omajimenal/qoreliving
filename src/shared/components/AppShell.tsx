@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { ArrowLeft, BarChart3, Building2, CalendarDays, ChevronRight, Flag, Globe, Home, LayoutDashboard, LayoutGrid, LogOut, Megaphone, Menu, Package, QrCode, Settings2, ShieldCheck, Sparkles, Ticket, Users, Wallet } from 'lucide-react';
+import { useState, useTransition } from 'react';
+import { ArrowLeft, BarChart3, Building2, CalendarDays, ChevronRight, Flag, Globe, Home, LayoutDashboard, LayoutGrid, Loader2, LogOut, Megaphone, Menu, Package, QrCode, Settings2, ShieldCheck, Sparkles, Ticket, Users, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
@@ -85,6 +85,7 @@ export function AppShell({ context, children }: { context: ClusterContext; child
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isLoggingOut, startLogoutTransition] = useTransition();
   const activeRole: SessionRole = context.role in roleConfig ? context.role : 'RESIDENT_OWNER';
   const config = roleConfig[activeRole];
   const visibleItems = config.items.filter((item) => { const capability = getNavigationCapability(activeRole, item.href); return !capability || hasCapability(activeRole, capability); });
@@ -377,14 +378,20 @@ export function AppShell({ context, children }: { context: ClusterContext; child
                   </Link>
                   <button
                     type="button"
-                    onClick={async () => {
-                      setMobileMenuOpen(false);
-                      await logoutAction();
+                    disabled={isLoggingOut}
+                    onClick={() => {
+                      startLogoutTransition(async () => {
+                        await logoutAction();
+                      });
                     }}
-                    className="flex items-center justify-center gap-1.5 min-h-[46px] px-5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-xs font-bold text-rose-700 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition active:scale-[0.98] cursor-pointer"
+                    className="flex items-center justify-center gap-1.5 min-h-[46px] px-5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-xs font-bold text-rose-700 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition active:scale-[0.98] cursor-pointer disabled:opacity-60"
                   >
-                    <LogOut size={16} />
-                    <span>Salir</span>
+                    {isLoggingOut ? (
+                      <Loader2 size={16} className="animate-spin text-rose-600 dark:text-rose-400" />
+                    ) : (
+                      <LogOut size={16} />
+                    )}
+                    <span>{isLoggingOut ? 'Saliendo...' : 'Salir'}</span>
                   </button>
                 </div>
               </SheetContent>

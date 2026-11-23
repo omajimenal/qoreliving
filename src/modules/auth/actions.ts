@@ -477,10 +477,19 @@ export async function demoLoginAction(formData: FormData) {
 
 export async function logoutAction() {
   const cookieStore = await cookies();
+  const sessionCookieOpts = getSessionCookieOptions();
+  const deleteOpts = { ...sessionCookieOpts, maxAge: 0, expires: new Date(0), path: '/' };
+
+  cookieStore.set('qoreliving_session', '', deleteOpts);
+  cookieStore.set('qore_session', '', deleteOpts);
+  cookieStore.set('qore_active_cluster_id', '', deleteOpts);
+  cookieStore.set('qoreliving_active_cluster_id', '', deleteOpts);
+
   cookieStore.delete('qoreliving_session');
   cookieStore.delete('qore_session');
   cookieStore.delete('qore_active_cluster_id');
   cookieStore.delete('qoreliving_active_cluster_id');
+
   redirect('/login');
 }
 

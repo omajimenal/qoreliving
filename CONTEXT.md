@@ -149,6 +149,18 @@ Estado: implementado e integrado en backend y PWA del residente (`/residente/fin
 - **Compartición Nativa Web Share API en Pases y Recibos Públicos (`public-visitor-pass-view.tsx` y `public-receipt-view.tsx`):**
   * En pases de visitante y recibos públicos se integró el botón prioritario **"Compartir por WhatsApp / App"** / **"Compartir Recibo"**, invocando `navigator.share()` nativo en iOS Safari y Android Chrome, con fallback automático a copiar al portapapeles y confirmación visual instantánea en Desktop.
 
+## Auditoría Funcional y Blindaje de Portales Radix, Logout y Conmutación de Clúster (2026-11-23)
+- **Cierre de Sesión Seguro (`logoutAction`, `UserAccountMenu`, `AppShell`, `/cuenta`):**
+  * Se eliminó el riesgo de desmontaje prematuro de portal en Radix `DropdownMenu` y `Sheet`. En lugar de envolver formularios que se desmontaban antes del despacho de la Server Action, se implementó `onSelect={(e) => { e.preventDefault(); startTransition(...) }}` en `UserAccountMenu` y `startLogoutTransition` en `AppShell` y `AccountView`, con spinner `Loader2` y estado de carga deshabilitado.
+  * `logoutAction` purga cookies de sesión y clúster activo (`qoreliving_session`, `qore_session`, `qore_active_cluster_id`, `qoreliving_active_cluster_id`) con opciones explícitas (`path: '/'`, `maxAge: 0`, `expires: new Date(0)`) antes de ejecutar `redirect('/login')` fuera de bloques try/catch.
+- **Conmutador de Privadas (`ClusterSwitcher`):**
+  * `onSelect` previene cierre abrupto del dropdown en escritorios y sheets móviles antes de iniciar la transición asíncrona de conmutación.
+- **Configuración de Privada (`/admin/configuracion`):**
+  * Pestañas permanentemente montadas en el DOM con `${activeTab === '...' ? 'block' : 'hidden'}` para envío consolidado de campos de cobranza, contactos y recibo en una sola transacción.
+  * Server Action dedicada en `src/app/admin/configuracion/actions.ts` con actualización atómica en PostgreSQL (`clusters`, `developments`, `cluster_billing_profiles`), revalidaciones completas y feedback visual inmediato (`router.refresh()`).
+- **Defensiva en Revisión de Amenidades (`/admin/amenidades`):**
+  * `decideBooking` y `saveRules` capturan errores con manejo controlado y advertencias en logs sin quebrar el render de la página.
+
 ## Convenciones de trabajo
 - Antes de cambiar código, revisar CONTEXT.md, README.md, AGENTS.md y `.skills/HALLMARK.md`.
 - Código en TypeScript tipado, Tailwind y componentes de `@/components/ui/*`.

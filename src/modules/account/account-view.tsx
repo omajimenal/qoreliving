@@ -104,6 +104,7 @@ export function AccountView({ context }: { context: ClusterContext }) {
   const [passwordSuccess, setPasswordSuccess] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [isPending, startTransition] = useTransition();
+  const [isLoggingOut, startLogoutTransition] = useTransition();
 
   const { theme, setTheme, resolvedTheme } = useTheme();
 
@@ -620,16 +621,24 @@ export function AccountView({ context }: { context: ClusterContext }) {
               <p className="text-xs text-slate-400 dark:text-slate-500">Esto invalidará el token en este navegador.</p>
             </div>
 
-            <form action={logoutAction}>
-              <Button
-                type="submit"
-                variant="outline"
-                className="liquid-pill h-11 border-rose-200/80 dark:border-rose-500/30 bg-rose-50/50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100/60 dark:hover:bg-rose-900/60 font-semibold gap-2 cursor-pointer"
-              >
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isLoggingOut}
+              onClick={() => {
+                startLogoutTransition(async () => {
+                  await logoutAction();
+                });
+              }}
+              className="liquid-pill h-11 border-rose-200/80 dark:border-rose-500/30 bg-rose-50/50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100/60 dark:hover:bg-rose-900/60 font-semibold gap-2 cursor-pointer disabled:opacity-60"
+            >
+              {isLoggingOut ? (
+                <Loader2 size={16} className="animate-spin text-rose-600 dark:text-rose-400" />
+              ) : (
                 <LogOut size={16} />
-                Cerrar Sesión
-              </Button>
-            </form>
+              )}
+              <span>{isLoggingOut ? 'Cerrando sesión...' : 'Cerrar Sesión'}</span>
+            </Button>
           </div>
         </div>
       </div>

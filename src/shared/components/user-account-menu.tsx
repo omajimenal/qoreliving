@@ -1,5 +1,8 @@
+'use client';
+
+import { useTransition } from 'react';
 import Link from 'next/link';
-import { ChevronDown, LogOut, Settings } from 'lucide-react';
+import { ChevronDown, Loader2, LogOut, Settings } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
@@ -30,6 +33,7 @@ const roleColors: Record<SessionRole, { bg: string; text: string; badge: string 
 };
 
 export function UserAccountMenu({ context }: { context: ClusterContext }) {
+  const [isPending, startTransition] = useTransition();
   const initials = getInitials(context.displayName);
   const color = roleColors[context.role] ?? roleColors.LOCAL_ADMIN;
 
@@ -120,17 +124,23 @@ export function UserAccountMenu({ context }: { context: ClusterContext }) {
         <DropdownMenuSeparator className="my-1 border-slate-100 dark:border-white/10" />
 
         {/* CERRAR SESIÓN */}
-        <form action={logoutAction} className="w-full">
-          <DropdownMenuItem asChild>
-            <button
-              type="submit"
-              className="flex w-full items-center gap-2.5 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-            >
-              <LogOut size={16} />
-              <span>Cerrar Sesión</span>
-            </button>
-          </DropdownMenuItem>
-        </form>
+        <DropdownMenuItem
+          onSelect={(e) => {
+            e.preventDefault();
+            startTransition(async () => {
+              await logoutAction();
+            });
+          }}
+          disabled={isPending}
+          className="flex w-full items-center gap-2.5 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer disabled:opacity-50"
+        >
+          {isPending ? (
+            <Loader2 size={16} className="animate-spin text-rose-600 dark:text-rose-400" />
+          ) : (
+            <LogOut size={16} />
+          )}
+          <span>{isPending ? 'Cerrando sesión...' : 'Cerrar Sesión'}</span>
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

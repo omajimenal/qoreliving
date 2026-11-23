@@ -150,7 +150,10 @@ export function ClusterSwitcher({
               <DropdownMenuItem
                 key={cluster.id}
                 disabled={isPending}
-                onClick={() => handleSelectCluster(cluster.id)}
+                onSelect={(e) => {
+                  e.preventDefault();
+                  handleSelectCluster(cluster.id);
+                }}
                 className={cn(
                   'flex items-center justify-between min-h-[44px] rounded-xl px-2.5 py-2 cursor-pointer transition-colors',
                   isActive

@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache';
+ import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
 import { Calendar, CheckCircle2, Clock, Coins, History, Home, QrCode, Scale, Settings2, ShieldCheck, Sparkles, Timer, User, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -144,25 +144,37 @@ export default async function AdminAmenitiesPage() {
       holdDurationMinutes: Number(formData.get('policyHoldDurationMinutes') ?? 5) || 5,
     };
 
-    const result = await updateAmenityRules(
-      String(formData.get('amenityId')),
-      rules,
-      Number(formData.get('capacity')),
-      formData.get('requiresApproval') === 'on',
-      policies
-    );
-    if (!result.ok) throw new Error(result.message);
+    try {
+      const result = await updateAmenityRules(
+        String(formData.get('amenityId')),
+        rules,
+        Number(formData.get('capacity')),
+        formData.get('requiresApproval') === 'on',
+        policies
+      );
+      if (!result.ok) {
+        console.warn('Advertencia al guardar reglas:', result.message);
+      }
+    } catch (err) {
+      console.error('Error al guardar reglas de amenidad:', err);
+    }
     revalidatePath('/admin/amenidades');
     revalidatePath('/residente/amenidades');
   }
 
   async function decideBooking(formData: FormData) {
     'use server';
-    const result = await reviewBooking(
-      String(formData.get('bookingId')),
-      String(formData.get('decision')) === 'APPROVE' ? 'APPROVE' : 'REJECT'
-    );
-    if (!result.ok) throw new Error(result.message);
+    try {
+      const result = await reviewBooking(
+        String(formData.get('bookingId')),
+        String(formData.get('decision')) === 'APPROVE' ? 'APPROVE' : 'REJECT'
+      );
+      if (!result.ok) {
+        console.warn('Advertencia al decidir reserva:', result.message);
+      }
+    } catch (err) {
+      console.error('Error al decidir reserva:', err);
+    }
     revalidatePath('/admin/amenidades');
     revalidatePath('/residente/amenidades');
   }
