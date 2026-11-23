@@ -1434,6 +1434,20 @@ export async function updateClusterSettings(
         .where(eq(clusters.id, targetId));
     }
 
+    if (settings.developmentName?.trim()) {
+      const [clusterRow] = await db
+        .select({ developmentId: clusters.developmentId })
+        .from(clusters)
+        .where(eq(clusters.id, targetId))
+        .limit(1);
+      if (clusterRow?.developmentId) {
+        await db
+          .update(developments)
+          .set({ name: settings.developmentName.trim() })
+          .where(eq(developments.id, clusterRow.developmentId));
+      }
+    }
+
     // Si se configura un total de viviendas mayor al existente en DB, crear las viviendas faltantes
     if (
       typeof settings.totalHousesInCluster === 'number' &&

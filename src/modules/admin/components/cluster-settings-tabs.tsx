@@ -1,7 +1,16 @@
 'use client';
 
-import { useState } from 'react';
-import { Building, DollarSign, Phone, Receipt, Save, ShieldCheck } from 'lucide-react';
+import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  AlertCircle,
+  CheckCircle2,
+  DollarSign,
+  Loader2,
+  Phone,
+  Receipt,
+  Save,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { QoreLogo } from '@/components/ui/qore-logo';
 
@@ -28,9 +37,12 @@ export function ClusterSettingsTabs({
   saveAction,
 }: {
   settings: ClusterSettingsData;
-  saveAction: (formData: FormData) => Promise<void>;
+  saveAction: (formData: FormData) => Promise<{ ok: boolean; message: string } | void>;
 }) {
   const [activeTab, setActiveTab] = useState<'COBRANZA' | 'CONTACTOS' | 'RECIBO'>('COBRANZA');
+  const [isPending, startTransition] = useTransition();
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const router = useRouter();
 
   // Estados en vivo para el Live Receipt Preview
   const [clusterName, setClusterName] = useState(settings.clusterName);
@@ -61,9 +73,89 @@ export function ClusterSettingsTabs({
 
   const previewFolio = `${receiptPrefix || 'REC-'}${new Date().getFullYear()}-000142`;
 
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setFeedback(null);
+
+    if (!clusterName.trim()) {
+      setActiveTab('COBRANZA');
+      setFeedback({ type: 'error', message: 'El nombre de la privada es obligatorio.' });
+      return;
+    }
+    if (!developmentName.trim()) {
+      setActiveTab('COBRANZA');
+      setFeedback({ type: 'error', message: 'El nombre del desarrollo es obligatorio.' });
+      return;
+    }
+    const feeNum = parseFloat(maintenanceFee);
+    if (!maintenanceFee || isNaN(feeNum) || feeNum <= 0) {
+      setActiveTab('COBRANZA');
+      setFeedback({ type: 'error', message: 'La cuota ordinaria mensual debe ser un monto mayor a 0.' });
+      return;
+    }
+    if (!totalHouses || totalHouses < 1) {
+      setActiveTab('COBRANZA');
+      setFeedback({ type: 'error', message: 'El total de casas debe ser al menos 1.' });
+      return;
+    }
+    if (!dueDay || dueDay < 1 || dueDay > 28) {
+      setActiveTab('COBRANZA');
+      setFeedback({ type: 'error', message: 'El día de vencimiento debe estar entre 1 y 28 de cada mes.' });
+      return;
+    }
+    if (!issuerName.trim()) {
+      setActiveTab('RECIBO');
+      setFeedback({ type: 'error', message: 'La razón social / asociación emisora es obligatoria.' });
+      return;
+    }
+    if (!receiptPrefix.trim()) {
+      setActiveTab('RECIBO');
+      setFeedback({ type: 'error', message: 'El prefijo del recibo es obligatorio (ej. REC-S18-).' });
+      return;
+    }
+
+    const formData = new FormData(e.currentTarget);
+    startTransition(async () => {
+      try {
+        const res = await saveAction(formData);
+        setFeedback({
+          type: 'success',
+          message:
+            res && typeof res === 'object' && 'message' in res && res.message
+              ? res.message
+              : 'Parámetros de la privada guardados correctamente.',
+        });
+        router.refresh();
+      } catch (err) {
+        setFeedback({
+          type: 'error',
+          message: err instanceof Error ? err.message : 'Error al guardar los parámetros de la privada.',
+        });
+      }
+    });
+  };
+
   return (
-    <form action={saveAction} className="space-y-6">
-      <input type="hidden" name="clusterId" value={settings.clusterId} />
+    <form id="cluster-settings-form" onSubmit={handleSubmit} noValidate className="space-y-6">
+      <input type="hidden" name="clusterId" value={settings.clusterId || ''} />
+
+      {/* FEEDBACK VISUAL INMEDIATO */}
+      {feedback && (
+        <div
+          className={`flex items-center gap-3 rounded-2xl p-4 text-xs font-semibold animate-in fade-in slide-in-from-top-1 duration-200 border ${
+            feedback.type === 'success'
+              ? 'border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 shadow-sm'
+              : 'border-rose-200 dark:border-rose-500/30 bg-rose-50/90 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 shadow-sm'
+          }`}
+        >
+          {feedback.type === 'success' ? (
+            <CheckCircle2 size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+          ) : (
+            <AlertCircle size={18} className="text-rose-600 dark:text-rose-400 shrink-0" />
+          )}
+          <span className="flex-1">{feedback.message}</span>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* =========================================================================
@@ -75,7 +167,7 @@ export function ClusterSettingsTabs({
             <button
               type="button"
               onClick={() => setActiveTab('COBRANZA')}
-              className={`flex-1 sm:flex-none min-h-[38px] inline-flex items-center justify-center gap-2 rounded-full px-4 text-xs transition-all ${
+              className={`flex-1 sm:flex-none min-h-[38px] inline-flex items-center justify-center gap-2 rounded-full px-4 text-xs transition-all cursor-pointer ${
                 activeTab === 'COBRANZA'
                   ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-bold'
                   : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-medium'
@@ -88,7 +180,7 @@ export function ClusterSettingsTabs({
             <button
               type="button"
               onClick={() => setActiveTab('CONTACTOS')}
-              className={`flex-1 sm:flex-none min-h-[38px] inline-flex items-center justify-center gap-2 rounded-full px-4 text-xs transition-all ${
+              className={`flex-1 sm:flex-none min-h-[38px] inline-flex items-center justify-center gap-2 rounded-full px-4 text-xs transition-all cursor-pointer ${
                 activeTab === 'CONTACTOS'
                   ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-bold'
                   : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-medium'
@@ -101,7 +193,7 @@ export function ClusterSettingsTabs({
             <button
               type="button"
               onClick={() => setActiveTab('RECIBO')}
-              className={`flex-1 sm:flex-none min-h-[38px] inline-flex items-center justify-center gap-2 rounded-full px-4 text-xs transition-all ${
+              className={`flex-1 sm:flex-none min-h-[38px] inline-flex items-center justify-center gap-2 rounded-full px-4 text-xs transition-all cursor-pointer ${
                 activeTab === 'RECIBO'
                   ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-bold'
                   : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 font-medium'
@@ -112,274 +204,270 @@ export function ClusterSettingsTabs({
             </button>
           </div>
 
-          {/* CONTENIDO PESTAÑA 1: COBRANZA Y CUOTAS */}
-          {activeTab === 'COBRANZA' && (
-            <div className="liquid-glass rounded-[2.25rem] p-6 md:p-8 shadow-sm border border-white/70 dark:border-white/10 space-y-5 animate-in fade-in duration-200">
-              <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
-                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-blue-500/15 dark:bg-blue-500/20 text-blue-700 dark:text-blue-400 border border-blue-500/25 shadow-2xs">
-                  <DollarSign size={20} />
-                </span>
-                <div>
-                  <h2 className="text-lg font-black text-slate-900 dark:text-white">Reglas de Cobranza y Capacidad</h2>
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Cuotas ordinarias, vencimientos y viviendas proyectadas.</p>
-                </div>
-              </div>
-
-              <div className="grid gap-4.5 sm:grid-cols-2">
-                <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                  Nombre de la privada / clúster *
-                  <input
-                    required
-                    name="clusterName"
-                    value={clusterName}
-                    onChange={(e) => setClusterName(e.target.value)}
-                    className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-semibold text-slate-900 dark:text-white shadow-2xs"
-                  />
-                </label>
-
-                <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                  Desarrollo / Fraccionamiento *
-                  <input
-                    required
-                    name="developmentName"
-                    value={developmentName}
-                    onChange={(e) => setDevelopmentName(e.target.value)}
-                    className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-semibold text-slate-900 dark:text-white shadow-2xs"
-                  />
-                </label>
-
-                <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                  Cuota ordinaria mensual ($ MXN) *
-                  <input
-                    required
-                    type="number"
-                    step="0.01"
-                    name="maintenanceFee"
-                    value={maintenanceFee}
-                    onChange={(e) => setMaintenanceFee(e.target.value)}
-                    className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-black text-slate-900 dark:text-white shadow-2xs"
-                  />
-                  <span className="mt-1 block text-[11px] font-medium text-slate-400 dark:text-slate-500">
-                    Monto base generado para cada casa habitada
-                  </span>
-                </label>
-
-                <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                  Total de casas / lotes en privada *
-                  <input
-                    required
-                    type="number"
-                    min="1"
-                    max="5000"
-                    name="totalHousesInCluster"
-                    value={totalHouses}
-                    onChange={(e) => setTotalHouses(parseInt(e.target.value, 10) || 1)}
-                    className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-black text-slate-900 dark:text-white shadow-2xs"
-                  />
-                  <span className="mt-1 block text-[11px] font-medium text-slate-400 dark:text-slate-500">
-                    Capacidad máxima proyectada para porcentaje de ocupación
-                  </span>
-                </label>
-
-                <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                  Día de vencimiento de cuota *
-                  <input
-                    required
-                    type="number"
-                    min="1"
-                    max="28"
-                    name="dueDay"
-                    value={dueDay}
-                    onChange={(e) => setDueDay(parseInt(e.target.value, 10) || 1)}
-                    className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-bold text-slate-900 dark:text-white shadow-2xs"
-                  />
-                  <span className="mt-1 block text-[11px] font-medium text-slate-400 dark:text-slate-500">
-                    Día límite de pago cada mes (1 al 28)
-                  </span>
-                </label>
-
-                <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                  Días de gracia antes de morosidad
-                  <input
-                    type="number"
-                    min="0"
-                    max="30"
-                    name="graceDays"
-                    value={graceDays}
-                    onChange={(e) => setGraceDays(parseInt(e.target.value, 10) || 0)}
-                    className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-bold text-slate-900 dark:text-white shadow-2xs"
-                  />
-                  <span className="mt-1 block text-[11px] font-medium text-slate-400 dark:text-slate-500">
-                    Margen adicional antes de marcar como cuota vencida
-                  </span>
-                </label>
+          {/* CONTENIDO PESTAÑA 1: COBRANZA Y CUOTAS (SIEMPRE MONTADA EN EL DOM) */}
+          <div
+            className={`liquid-glass rounded-[2.25rem] p-6 md:p-8 shadow-sm border border-white/70 dark:border-white/10 space-y-5 animate-in fade-in duration-200 ${
+              activeTab === 'COBRANZA' ? 'block' : 'hidden'
+            }`}
+          >
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
+              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-blue-500/15 dark:bg-blue-500/20 text-blue-700 dark:text-blue-400 border border-blue-500/25 shadow-2xs">
+                <DollarSign size={20} />
+              </span>
+              <div>
+                <h2 className="text-lg font-black text-slate-900 dark:text-white">
+                  Reglas de Cobranza y Capacidad
+                </h2>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Cuotas ordinarias, vencimientos y viviendas proyectadas.
+                </p>
               </div>
             </div>
-          )}
 
-          {/* CONTENIDO PESTAÑA 2: CONTACTOS Y CASETA */}
-          {activeTab === 'CONTACTOS' && (
-            <div className="liquid-glass rounded-[2.25rem] p-6 md:p-8 shadow-sm border border-white/70 dark:border-white/10 space-y-5 animate-in fade-in duration-200">
-              <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
-                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 shadow-2xs">
-                  <Phone size={20} />
+            <div className="grid gap-4.5 sm:grid-cols-2">
+              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                Nombre de la privada / clúster *
+                <input
+                  name="clusterName"
+                  value={clusterName}
+                  onChange={(e) => setClusterName(e.target.value)}
+                  className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-semibold text-slate-900 dark:text-white shadow-2xs"
+                />
+              </label>
+
+              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                Desarrollo / Fraccionamiento *
+                <input
+                  name="developmentName"
+                  value={developmentName}
+                  onChange={(e) => setDevelopmentName(e.target.value)}
+                  className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-semibold text-slate-900 dark:text-white shadow-2xs"
+                />
+              </label>
+
+              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                Cuota ordinaria mensual ($ MXN) *
+                <input
+                  type="number"
+                  step="0.01"
+                  name="maintenanceFee"
+                  value={maintenanceFee}
+                  onChange={(e) => setMaintenanceFee(e.target.value)}
+                  className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-black text-slate-900 dark:text-white shadow-2xs"
+                />
+                <span className="mt-1 block text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                  Monto base generado para cada casa habitada
                 </span>
-                <div>
-                  <h2 className="text-lg font-black text-slate-900 dark:text-white">Canales de Atención y Seguridad</h2>
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Líneas directas disponibles en la app del residente.</p>
-                </div>
-              </div>
+              </label>
 
-              <div className="grid gap-4.5 sm:grid-cols-2">
-                <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                  Teléfono de Administración (WhatsApp)
-                  <input
-                    type="tel"
-                    name="adminPhone"
-                    value={adminPhone}
-                    onChange={(e) => setAdminPhone(e.target.value)}
-                    placeholder="55 0000 0000"
-                    className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-semibold text-slate-900 dark:text-white shadow-2xs"
-                  />
-                </label>
+              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                Total de casas / lotes en privada *
+                <input
+                  type="number"
+                  min="1"
+                  max="5000"
+                  name="totalHousesInCluster"
+                  value={totalHouses}
+                  onChange={(e) => setTotalHouses(parseInt(e.target.value, 10) || 1)}
+                  className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-black text-slate-900 dark:text-white shadow-2xs"
+                />
+                <span className="mt-1 block text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                  Capacidad máxima proyectada para porcentaje de ocupación
+                </span>
+              </label>
 
-                <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                  Teléfono directo de Caseta de Vigilancia
-                  <input
-                    type="tel"
-                    name="guardPhone"
-                    value={guardPhone}
-                    onChange={(e) => setGuardPhone(e.target.value)}
-                    placeholder="55 0000 0000"
-                    className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-semibold text-slate-900 dark:text-white shadow-2xs"
-                  />
-                </label>
+              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                Día de vencimiento de cuota *
+                <input
+                  type="number"
+                  min="1"
+                  max="28"
+                  name="dueDay"
+                  value={dueDay}
+                  onChange={(e) => setDueDay(parseInt(e.target.value, 10) || 1)}
+                  className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-bold text-slate-900 dark:text-white shadow-2xs"
+                />
+                <span className="mt-1 block text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                  Día límite de pago cada mes (1 al 28)
+                </span>
+              </label>
+
+              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                Días de gracia antes de morosidad
+                <input
+                  type="number"
+                  min="0"
+                  max="30"
+                  name="graceDays"
+                  value={graceDays}
+                  onChange={(e) => setGraceDays(parseInt(e.target.value, 10) || 0)}
+                  className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-bold text-slate-900 dark:text-white shadow-2xs"
+                />
+                <span className="mt-1 block text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                  Margen adicional antes de marcar como cuota vencida
+                </span>
+              </label>
+            </div>
+          </div>
+
+          {/* CONTENIDO PESTAÑA 2: CONTACTOS Y CASETA (SIEMPRE MONTADA EN EL DOM) */}
+          <div
+            className={`liquid-glass rounded-[2.25rem] p-6 md:p-8 shadow-sm border border-white/70 dark:border-white/10 space-y-5 animate-in fade-in duration-200 ${
+              activeTab === 'CONTACTOS' ? 'block' : 'hidden'
+            }`}
+          >
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
+              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 shadow-2xs">
+                <Phone size={20} />
+              </span>
+              <div>
+                <h2 className="text-lg font-black text-slate-900 dark:text-white">
+                  Canales de Atención y Seguridad
+                </h2>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Líneas directas disponibles en la app del residente.
+                </p>
               </div>
             </div>
-          )}
 
-          {/* CONTENIDO PESTAÑA 3: IDENTIDAD DEL RECIBO OFICIAL */}
-          {activeTab === 'RECIBO' && (
-            <div className="liquid-glass rounded-[2.25rem] p-6 md:p-8 shadow-sm border border-white/70 dark:border-white/10 space-y-5 animate-in fade-in duration-200">
-              <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
-                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-amber-500/15 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/25 shadow-2xs">
-                  <Receipt size={20} />
-                </span>
-                <div>
-                  <h2 className="text-lg font-black text-slate-900 dark:text-white">Identidad del Recibo Oficial</h2>
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Datos del emisor impresos en cada comprobante con validación QR.
-                  </p>
-                </div>
-              </div>
+            <div className="grid gap-4.5 sm:grid-cols-2">
+              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                Teléfono de Administración (WhatsApp)
+                <input
+                  type="tel"
+                  name="adminPhone"
+                  value={adminPhone}
+                  onChange={(e) => setAdminPhone(e.target.value)}
+                  placeholder="55 0000 0000"
+                  className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-semibold text-slate-900 dark:text-white shadow-2xs"
+                />
+              </label>
 
-              <div className="grid gap-4.5 sm:grid-cols-2">
-                <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 sm:col-span-2">
-                  Razón Social / Asociación o Administración Emisora *
-                  <input
-                    required
-                    name="issuerName"
-                    value={issuerName}
-                    onChange={(e) => setIssuerName(e.target.value)}
-                    placeholder="Ej. Administración Condominal Senderos Mz 18 Lt 1"
-                    className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-bold text-slate-900 dark:text-white shadow-2xs"
-                  />
-                </label>
+              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                Teléfono directo de Caseta de Vigilancia
+                <input
+                  type="tel"
+                  name="guardPhone"
+                  value={guardPhone}
+                  onChange={(e) => setGuardPhone(e.target.value)}
+                  placeholder="55 0000 0000"
+                  className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-semibold text-slate-900 dark:text-white shadow-2xs"
+                />
+              </label>
+            </div>
+          </div>
 
-                <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                  Responsable de Emisión / Tesorero
-                  <input
-                    name="managerName"
-                    value={managerName}
-                    onChange={(e) => setManagerName(e.target.value)}
-                    placeholder="Ej. Lic. Roberto González"
-                    className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-semibold text-slate-900 dark:text-white shadow-2xs"
-                  />
-                </label>
-
-                <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                  Prefijo / Serie del Recibo *
-                  <input
-                    required
-                    name="receiptPrefix"
-                    value={receiptPrefix}
-                    onChange={(e) => setReceiptPrefix(e.target.value)}
-                    placeholder="Ej. REC-S18-"
-                    className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-mono font-black text-blue-900 dark:text-blue-400 shadow-2xs"
-                  />
-                </label>
-
-                <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                  Correo Electrónico Oficial de Cobranza
-                  <input
-                    type="email"
-                    name="contactEmail"
-                    value={contactEmail}
-                    onChange={(e) => setContactEmail(e.target.value)}
-                    className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-semibold text-slate-900 dark:text-white shadow-2xs"
-                  />
-                </label>
-
-                <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                  Teléfono Oficial de Cobranza
-                  <input
-                    type="tel"
-                    name="contactPhone"
-                    value={contactPhone}
-                    onChange={(e) => setContactPhone(e.target.value)}
-                    className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-semibold text-slate-900 dark:text-white shadow-2xs"
-                  />
-                </label>
-
-                <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 sm:col-span-2">
-                  Dirección / Ubicación del Fraccionamiento
-                  <input
-                    name="address"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Calle, Número, Colonia, Municipio, Estado"
-                    className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-semibold text-slate-900 dark:text-white shadow-2xs"
-                  />
-                </label>
+          {/* CONTENIDO PESTAÑA 3: IDENTIDAD DEL RECIBO OFICIAL (SIEMPRE MONTADA EN EL DOM) */}
+          <div
+            className={`liquid-glass rounded-[2.25rem] p-6 md:p-8 shadow-sm border border-white/70 dark:border-white/10 space-y-5 animate-in fade-in duration-200 ${
+              activeTab === 'RECIBO' ? 'block' : 'hidden'
+            }`}
+          >
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
+              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-amber-500/15 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/25 shadow-2xs">
+                <Receipt size={20} />
+              </span>
+              <div>
+                <h2 className="text-lg font-black text-slate-900 dark:text-white">
+                  Identidad del Recibo Oficial
+                </h2>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Datos del emisor impresos en cada comprobante con validación QR.
+                </p>
               </div>
             </div>
-          )}
 
-          {/* CAMPOS OCULTOS DE LOS OTROS FORMULARIOS PARA NO PERDERLOS AL HACER SUBMIT */}
-          {activeTab !== 'COBRANZA' && (
-            <>
-              <input type="hidden" name="clusterName" value={clusterName} />
-              <input type="hidden" name="developmentName" value={developmentName} />
-              <input type="hidden" name="maintenanceFee" value={maintenanceFee} />
-              <input type="hidden" name="totalHousesInCluster" value={totalHouses} />
-              <input type="hidden" name="dueDay" value={dueDay} />
-              <input type="hidden" name="graceDays" value={graceDays} />
-            </>
-          )}
-          {activeTab !== 'CONTACTOS' && (
-            <>
-              <input type="hidden" name="adminPhone" value={adminPhone} />
-              <input type="hidden" name="guardPhone" value={guardPhone} />
-            </>
-          )}
-          {activeTab !== 'RECIBO' && (
-            <>
-              <input type="hidden" name="issuerName" value={issuerName} />
-              <input type="hidden" name="managerName" value={managerName} />
-              <input type="hidden" name="receiptPrefix" value={receiptPrefix} />
-              <input type="hidden" name="contactEmail" value={contactEmail} />
-              <input type="hidden" name="contactPhone" value={contactPhone} />
-              <input type="hidden" name="address" value={address} />
-            </>
-          )}
+            <div className="grid gap-4.5 sm:grid-cols-2">
+              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 sm:col-span-2">
+                Razón Social / Asociación o Administración Emisora *
+                <input
+                  name="issuerName"
+                  value={issuerName}
+                  onChange={(e) => setIssuerName(e.target.value)}
+                  placeholder="Ej. Administración Condominal Senderos Mz 18 Lt 1"
+                  className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-bold text-slate-900 dark:text-white shadow-2xs"
+                />
+              </label>
 
-          {/* BOTÓN GUARDAR */}
-          <div className="flex justify-end pt-2">
+              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                Responsable de Emisión / Tesorero
+                <input
+                  name="managerName"
+                  value={managerName}
+                  onChange={(e) => setManagerName(e.target.value)}
+                  placeholder="Ej. Lic. Roberto González"
+                  className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-semibold text-slate-900 dark:text-white shadow-2xs"
+                />
+              </label>
+
+              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                Prefijo / Serie del Recibo *
+                <input
+                  name="receiptPrefix"
+                  value={receiptPrefix}
+                  onChange={(e) => setReceiptPrefix(e.target.value)}
+                  placeholder="Ej. REC-S18-"
+                  className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-mono font-black text-blue-900 dark:text-blue-400 shadow-2xs"
+                />
+              </label>
+
+              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                Correo Electrónico Oficial de Cobranza
+                <input
+                  type="email"
+                  name="contactEmail"
+                  value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)}
+                  className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-semibold text-slate-900 dark:text-white shadow-2xs"
+                />
+              </label>
+
+              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                Teléfono Oficial de Cobranza
+                <input
+                  type="tel"
+                  name="contactPhone"
+                  value={contactPhone}
+                  onChange={(e) => setContactPhone(e.target.value)}
+                  className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-semibold text-slate-900 dark:text-white shadow-2xs"
+                />
+              </label>
+
+              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 sm:col-span-2">
+                Dirección / Ubicación del Fraccionamiento
+                <input
+                  name="address"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Calle, Número, Colonia, Municipio, Estado"
+                  className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-semibold text-slate-900 dark:text-white shadow-2xs"
+                />
+              </label>
+            </div>
+          </div>
+
+          {/* BOTÓN GUARDAR PARÁMETROS */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-3 border-t border-slate-200/50 dark:border-white/10">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              Los cambios impactarán en la emisión de cuotas, recibos oficiales y canales de atención.
+            </div>
             <Button
               type="submit"
-              className="min-h-[48px] gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-8 font-black text-white shadow-md shadow-blue-500/20 hover:from-blue-700 hover:to-indigo-700 active:scale-95 transition-all cursor-pointer"
+              form="cluster-settings-form"
+              disabled={isPending}
+              className="min-h-[48px] w-full sm:w-auto gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-8 font-black text-white shadow-md shadow-blue-500/20 hover:from-blue-700 hover:to-indigo-700 active:scale-95 transition-all cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
             >
-              <Save size={17} /> Guardar Parámetros
+              {isPending ? (
+                <>
+                  <Loader2 size={17} className="animate-spin" />
+                  <span>Guardando parámetros...</span>
+                </>
+              ) : (
+                <>
+                  <Save size={17} />
+                  <span>Guardar Parámetros</span>
+                </>
+              )}
             </Button>
           </div>
         </div>

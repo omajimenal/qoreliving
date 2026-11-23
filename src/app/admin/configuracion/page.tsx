@@ -1,9 +1,8 @@
 import { redirect } from 'next/navigation';
-import { revalidatePath } from 'next/cache';
-import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
-import { getClusterSettings, updateClusterSettings } from '@/modules/residents/actions';
+import { getClusterSettings } from '@/modules/residents/actions';
 import { ClusterSettingsTabs } from '@/modules/admin/components/cluster-settings-tabs';
+import { saveClusterSettingsAction } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,49 +12,6 @@ export default async function AdminConfiguracionPage() {
     redirect('/cuenta');
   }
   const settings = await getClusterSettings(context.clusterId);
-
-  async function saveSettings(formData: FormData) {
-    'use server';
-    const totalHouses = parseInt(String(formData.get('totalHousesInCluster') || '30'), 10) || 30;
-    const maintenanceFee = String(formData.get('maintenanceFee') || '850.00');
-    const dueDay = parseInt(String(formData.get('dueDay') || '10'), 10) || 10;
-    const graceDays = Math.max(0, parseInt(String(formData.get('graceDays') || '0'), 10) || 0);
-    const clusterName = String(formData.get('clusterName') || settings.clusterName);
-    const developmentName = String(formData.get('developmentName') || 'Los Héroes Tecámac');
-    const adminPhone = String(formData.get('adminPhone') || '');
-    const guardPhone = String(formData.get('guardPhone') || '');
-    const clusterId = String(formData.get('clusterId') || context.clusterId);
-    const issuerName = String(formData.get('issuerName') || settings.issuerName || '');
-    const managerName = String(formData.get('managerName') || settings.managerName || '');
-    const contactEmail = String(formData.get('contactEmail') || settings.contactEmail || '');
-    const contactPhone = String(formData.get('contactPhone') || settings.contactPhone || '');
-    const address = String(formData.get('address') || settings.address || '');
-    const receiptPrefix = String(formData.get('receiptPrefix') || settings.receiptPrefix || 'REC-S18-');
-
-    await updateClusterSettings({
-      clusterId,
-      totalHousesInCluster: totalHouses,
-      maintenanceFee,
-      dueDay,
-      graceDays,
-      clusterName,
-      developmentName,
-      adminPhone,
-      guardPhone,
-      issuerName,
-      managerName,
-      contactEmail,
-      contactPhone,
-      address,
-      receiptPrefix,
-    });
-
-    revalidatePath('/admin/configuracion');
-    revalidatePath('/admin/residentes');
-    revalidatePath('/admin/finanzas');
-    revalidatePath('/admin');
-    revalidatePath('/residente/finanzas');
-  }
 
   return (
     <main className="mx-auto max-w-6xl space-y-8 pb-20">
@@ -75,7 +31,7 @@ export default async function AdminConfiguracionPage() {
       </header>
 
       {/* FORMULARIO CON PESTAÑAS Y VISTA PREVIA EN VIVO */}
-      <ClusterSettingsTabs settings={settings} saveAction={saveSettings} />
+      <ClusterSettingsTabs settings={settings} saveAction={saveClusterSettingsAction} />
     </main>
   );
 }
