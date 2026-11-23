@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
-import { clusters, developments, userAssignments, clusterMemberships, users } from '@/shared/db/schema';
+import { clusters, developments, userAssignments, clusterMemberships, users, tenants } from '@/shared/db/schema';
 import { featureFlagsSchema, type FeatureFlags } from '@/shared/types/core';
 
 export type SessionRole = 'SUPERUSER' | 'TENANT_ADMIN' | 'LOCAL_ADMIN' | 'RESIDENT_OWNER' | 'RESIDENT_TENANT' | 'CLUBHOUSE_STAFF' | 'SECURITY_GUARD';
@@ -73,8 +73,19 @@ export async function getClusterContext(req: NextRequest): Promise<ClusterContex
     if (dbUser && dbUser.isActive === false) {
       throw new Error('Esta cuenta ha sido desactivada por la administración.');
     }
+    // Verificación de suspensión del Tenant para usuarios no-SUPERUSER
+    if (role !== 'SUPERUSER' && tenantId) {
+      const [dbTenant] = await db
+        .select({ isActive: tenants.isActive })
+        .from(tenants)
+        .where(eq(tenants.id, tenantId))
+        .limit(1);
+      if (dbTenant && dbTenant.isActive === false) {
+        throw new Error('La empresa u organización asociada a esta cuenta se encuentra suspendida temporalmente.');
+      }
+    }
   } catch (dbErr) {
-    if (dbErr instanceof Error && dbErr.message.includes('desactivada')) {
+    if (dbErr instanceof Error && (dbErr.message.includes('desactivada') || dbErr.message.includes('suspendida'))) {
       throw dbErr;
     }
   }

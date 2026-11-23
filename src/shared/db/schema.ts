@@ -21,7 +21,16 @@ export type FeatureFlags = { has_amenities: boolean; amenities_booking_system: b
 export type ScheduleRules = { booking_mode: 'OPEN' | 'APPROVAL_REQUIRED'; open_day_of_prior_month?: number; weekdays?: number[]; open_time?: string; close_time?: string; max_duration_minutes?: number; max_advance_days?: number };
 export type AmenityRulesConfig = { booking_mode?: 'day' | 'slot'; window_mode: 'OPEN_ALWAYS' | 'SPECIFIC_DAY_PRIOR_MONTH' | 'ROLLING_DAYS'; open_day_of_prior_month?: number; rolling_days_advance?: number; available_days: number[]; max_active_bookings: number; is_full_day: boolean; open_time?: string; close_time?: string; description?: string };
 
-export const tenants = pgTable('tenants', { id: uuid('id').defaultRandom().primaryKey(), tradeName: text('trade_name').notNull(), legalName: text('legal_name').notNull(), taxId: text('tax_id').notNull(), isActive: boolean('is_active').notNull().default(true), createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow() }, (t) => [uniqueIndex('tenants_tax_id_idx').on(t.taxId)]);
+export const tenants = pgTable('tenants', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  tradeName: text('trade_name').notNull(),
+  legalName: text('legal_name').notNull(),
+  taxId: text('tax_id').notNull(),
+  monthlyFee: numeric('monthly_fee', { precision: 12, scale: 2 }).notNull().default('0'),
+  planName: text('plan_name').notNull().default('ESTANDAR'),
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex('tenants_tax_id_idx').on(t.taxId)]);
 export const developments = pgTable('developments', { id: uuid('id').defaultRandom().primaryKey(), tenantId: uuid('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }), name: text('name').notNull(), locationCity: text('location_city').notNull(), locationState: text('location_state').notNull() }, (t) => [index('developments_tenant_idx').on(t.tenantId)]);
 export const clusters = pgTable('clusters', { id: uuid('id').defaultRandom().primaryKey(), developmentId: uuid('development_id').notNull().references(() => developments.id, { onDelete: 'cascade' }), name: text('name').notNull(), featureFlags: jsonb('feature_flags').$type<FeatureFlags>().notNull().default(sql`'{"has_amenities":true,"amenities_booking_system":true,"has_security_booth":true,"has_parcel_management":true,"has_developer_warranty":true,"enforce_solvency_for_qr":true,"enable_voting_module":false}'::jsonb`), maintenanceFee: numeric('maintenance_fee', { precision: 12, scale: 2 }).notNull().default('0'), dueDayOfMonth: integer('due_day_of_month').notNull().default(10), graceDays: integer('grace_days').notNull().default(0), createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow() }, (t) => [index('clusters_development_idx').on(t.developmentId)]);
 export const units = pgTable('units', { id: uuid('id').defaultRandom().primaryKey(), clusterId: uuid('cluster_id').notNull().references(() => clusters.id, { onDelete: 'cascade' }), unitNumber: text('unit_number').notNull(), solvencyStatus: solvencyStatus('solvency_status').notNull().default('SOLVENT'), currentBalance: numeric('current_balance', { precision: 12, scale: 2 }).notNull().default('0'), createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow() }, (t) => [uniqueIndex('units_cluster_number_idx').on(t.clusterId, t.unitNumber), index('units_cluster_idx').on(t.clusterId)]);

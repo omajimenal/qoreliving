@@ -7,7 +7,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { isRedirectError } from 'next/dist/client/components/redirect';
 import { db } from '@/shared/db/client';
-import { clusters, clusterMemberships, developments, userAssignments, users } from '@/shared/db/schema';
+import { clusters, clusterMemberships, developments, tenants, userAssignments, users } from '@/shared/db/schema';
 import {
   getSessionCookieOptions,
   getSessionSecretForAuth,
@@ -292,6 +292,18 @@ async function issueSession(email: string, expectedRole?: SessionRole) {
 
   if (!record || !record.user.isActive) {
     throw new Error('Esta cuenta ha sido desactivada por la administración. Contacta a tu comité o soporte.');
+  }
+
+  // Verificación de suspensión del Tenant para cuentas no-SUPERUSER
+  if (record.assignment.role !== 'SUPERUSER' && record.assignment.tenantId) {
+    const [tenant] = await db
+      .select({ isActive: tenants.isActive })
+      .from(tenants)
+      .where(eq(tenants.id, record.assignment.tenantId))
+      .limit(1);
+    if (tenant && !tenant.isActive) {
+      throw new Error('La empresa u organización asociada a esta cuenta se encuentra suspendida temporalmente por mora o mantenimiento.');
+    }
   }
   let cluster = record.cluster;
 

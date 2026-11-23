@@ -269,6 +269,7 @@ export async function syncAdminClusterMembershipsAction(
     }
 
     revalidatePath('/tenant/administradores');
+    revalidatePath('/superuser/administradores');
     revalidatePath('/', 'layout');
     return { ok: true, message: 'Clústeres asignados exitosamente.' };
   } catch (err: any) {
@@ -381,6 +382,7 @@ export async function createLocalAdminAction(input: {
     }
 
     revalidatePath('/tenant/administradores');
+    revalidatePath('/superuser/administradores');
     revalidatePath('/', 'layout');
 
     return {

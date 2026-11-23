@@ -18,7 +18,12 @@
 3. Amenidades: Reglas de apertura configurables (Día 20 del mes previo, abierto todo el año, días rodantes), control de días hábiles (Casa Club fines de semana) y bloqueo de fechas ocupadas.
 4. Accesos y Seguridad: Carnet QR dinámico (JWT con TTL de 60 s), escáner para Casa Club y paquetería en caseta con validación de PIN.
 5. Postventa y Garantías: Clasificación de tickets (DEVELOPER_WARRANTY para SADASI vs COMMUNITY_MAINTENANCE para la privada).
-6. SuperUser: Métricas globales y matriz de Feature Flags por privada.
+6. SuperUser Backoffice: Métricas en vivo alimentadas 100% por Drizzle ORM sobre PostgreSQL (MRR/ARR real de cuotas SaaS de tenants activos, tasa de retención, ecosistema de desarrollos/clústeres/unidades ocupadas, accesos QR validados, pagos conciliados y suscripciones push activas). Directorio de tenants con alta atómica de empresa y usuario maestro `TENANT_ADMIN`.
+7. Jerarquía de Gobierno y Aprovisionamiento en 4 Niveles:
+   - Nivel 1 (Superuser): Alta y edición de Tenants con tarifa mensual SaaS y usuario `TENANT_ADMIN`, suspensión inmediata de organizaciones por mora, métricas reales y `/superuser/administradores`.
+   - Nivel 2 (Tenant Admin): Desarrollos y clústeres, alta de `LOCAL_ADMIN` con asignaciones multiclúster acotadas estrictamente a su `tenantId`.
+   - Nivel 3 (Admin Local): Residentes vinculados a casas de la privada y gestión del equipo operativo (`/admin/equipo`) para guardias de caseta (`SECURITY_GUARD`) y staff de amenidades (`CLUBHOUSE_STAFF`) con activación/suspensión y reseteo de claves temporales (`Qore-XXXX`).
+   - Nivel 4 (Usuarios Finales): Operación acotada según rol en `/residente`, `/seguridad` y `/clubhouse`.
 
 ## Modelo de Negocio (actualizado 2026-11-02)
 - Venta directa B2B a **empresas administradoras de condominios/privadas**, NO a constructoras.

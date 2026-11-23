@@ -30,16 +30,23 @@ export default async function PlatformMetricsPage() {
     getPlatformTenants(),
   ]);
 
+  const retentionBadge =
+    metrics.retentionRate !== null
+      ? `Retención ${metrics.retentionRate}%`
+      : metrics.totalTenants > 0
+      ? 'Retención 100%'
+      : 'Sin empresas';
+
   const cards = [
     {
       shortLabel: 'MRR SaaS',
       label: 'MRR Plataforma',
-      value: `$${metrics.mrr.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`,
-      valueMobile: `$${metrics.mrr.toLocaleString('es-MX', { minimumFractionDigits: 0 })}`,
-      note: `ARR Proyectado: $${metrics.arr.toLocaleString('es-MX')} MXN`,
+      value: `$${metrics.mrr.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MXN`,
+      valueMobile: `$${metrics.mrr.toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`,
+      note: `ARR Proyectado: $${metrics.arr.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MXN`,
       icon: DollarSign,
       tone: 'bg-emerald-50 text-emerald-700',
-      badge: '+14.2% MoM',
+      badge: metrics.mrr > 0 ? 'Tarifa Activa' : '$0.00 Base',
       badgeTone: 'bg-emerald-100 text-emerald-800',
     },
     {
@@ -50,7 +57,7 @@ export default async function PlatformMetricsPage() {
       note: `${metrics.activeTenants} activas · ${metrics.suspendedTenants} suspendida${metrics.suspendedTenants === 1 ? '' : 's'}`,
       icon: Building2,
       tone: 'bg-sky-50 text-[#0284C7]',
-      badge: 'Retención 100%',
+      badge: retentionBadge,
       badgeTone: 'bg-sky-100 text-sky-800',
     },
     {
@@ -58,21 +65,21 @@ export default async function PlatformMetricsPage() {
       label: 'Ecosistema Residencial',
       value: `${metrics.totalClusters} Clústeres`,
       valueMobile: `${metrics.totalClusters} Clústeres`,
-      note: `${metrics.totalDevelopments} desarrollos · ${metrics.totalUnits} viviendas totales`,
+      note: `${metrics.totalDevelopments} desarrollos · ${metrics.totalUnits} viviendas (${metrics.occupiedUnits} ocupadas)`,
       icon: Layers,
       tone: 'bg-violet-50 text-violet-700',
-      badge: 'Capacidad activa',
+      badge: `${metrics.totalUnits} Viviendas`,
       badgeTone: 'bg-violet-100 text-violet-800',
     },
     {
-      shortLabel: 'Uptime Cloud',
-      label: 'Infraestructura Cloud',
-      value: metrics.uptime,
-      valueMobile: metrics.uptime,
-      note: `${metrics.monthlyScans.toLocaleString('es-MX')} accesos QR validados`,
+      shortLabel: 'Actividad Real',
+      label: 'Actividad de Plataforma',
+      value: `${metrics.validatedQrScans.toLocaleString('es-MX')} Accesos QR`,
+      valueMobile: `${metrics.validatedQrScans.toLocaleString('es-MX')} QR`,
+      note: `${metrics.reconciledPayments.toLocaleString('es-MX')} recibos emitidos · ${metrics.activePushDevices.toLocaleString('es-MX')} push activos`,
       icon: Activity,
       tone: 'bg-amber-50 text-amber-700',
-      badge: '0 Incidentes',
+      badge: `${metrics.reconciledPayments} Recibos`,
       badgeTone: 'bg-amber-100 text-amber-800',
     },
   ];
@@ -158,10 +165,10 @@ export default async function PlatformMetricsPage() {
         <section className="space-y-4 pt-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-slate-900">
+              <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
                 Empresas Administradoras y Constructoras (Tenants)
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Controla el estado operativo de cada cliente. Suspende o reactiva licencias según el estatus de su suscripción.
               </p>
             </div>
@@ -174,55 +181,55 @@ export default async function PlatformMetricsPage() {
         <section className="pt-6 grid gap-5 md:grid-cols-3">
           <div className="rounded-[2.25rem] liquid-glass p-6 shadow-sm">
             <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-sky-500/10 text-[#0284C7]">
+              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-sky-500/10 text-[#0284C7] dark:text-sky-400">
                 <Server size={20} />
               </span>
               <div>
-                <h3 className="font-bold text-slate-900">Infraestructura Cloud</h3>
-                <p className="text-xs text-slate-500">Cluster PostgreSQL & Auth</p>
+                <h3 className="font-bold text-slate-900 dark:text-white">Infraestructura Cloud</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">PostgreSQL Multi-Tenant</p>
               </div>
             </div>
-            <p className="mt-4 text-xs text-slate-600 leading-relaxed">
+            <p className="mt-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               Base de datos multi-tenant aislada lógicamente con políticas de aislamiento de datos y claves JWT de firma simétrica por clúster.
             </p>
-            <div className="mt-4 flex items-center gap-2 text-xs font-semibold text-emerald-700">
+            <div className="mt-4 flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              Operando con 0 latencia crítica
+              Conexión DB activa y auditada
             </div>
           </div>
 
           <div className="rounded-[2.25rem] liquid-glass p-6 shadow-sm">
             <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-emerald-500/10 text-emerald-700">
+              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
                 <CreditCard size={20} />
               </span>
               <div>
-                <h3 className="font-bold text-slate-900">Facturación SaaS</h3>
-                <p className="text-xs text-slate-500">Cobro por Privada & Viviendas</p>
+                <h3 className="font-bold text-slate-900 dark:text-white">Facturación SaaS</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Cobro por Plan & Clúster</p>
               </div>
             </div>
-            <p className="mt-4 text-xs text-slate-600 leading-relaxed">
-              Esquema de licenciamiento automático mensual. En caso de impago por parte del tenant, se puede suspender el acceso a caseta y residentes con un clic.
+            <p className="mt-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Esquema de licenciamiento mensual por tenant. En caso de suspensión por mora, el acceso a administradores, guardias y residentes se bloquea de forma inmediata.
             </p>
-            <div className="mt-4 text-xs font-semibold text-slate-700">
-              Próximo corte: 1ro de Noviembre 2026
+            <div className="mt-4 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              MRR Actual: ${(metrics.mrr).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MXN
             </div>
           </div>
 
           <div className="rounded-[2.25rem] liquid-glass p-6 shadow-sm">
             <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-violet-500/10 text-violet-700">
+              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-violet-500/10 text-violet-700 dark:text-violet-400">
                 <Globe2 size={20} />
               </span>
               <div>
-                <h3 className="font-bold text-slate-900">Red Residencial Qore</h3>
-                <p className="text-xs text-slate-500">Crecimiento Geográfico</p>
+                <h3 className="font-bold text-slate-900 dark:text-white">Red Residencial Qore</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Ecosistema Integrado</p>
               </div>
             </div>
-            <p className="mt-4 text-xs text-slate-600 leading-relaxed">
-              Presencia en Estado de México, Yucatán, Nuevo León y Querétaro con soporte para garitas de seguridad, taquillas de paquetería y amenidades.
+            <p className="mt-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Soporte para desarrollos horizontales y verticales: garitas de seguridad, taquillas de paquetería y control de amenidades con QR seguro.
             </p>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-violet-700">
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-violet-700 dark:text-violet-300">
               <Sparkles size={14} /> Red en expansión
             </div>
           </div>

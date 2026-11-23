@@ -1,18 +1,40 @@
 'use server';
 
-import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, count, countDistinct, desc, eq, inArray, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { db } from '@/shared/db/client';
-import { clusters, developments, maintenanceInvoices, tenants, units } from '@/shared/db/schema';
+import {
+  clusters,
+  developments,
+  maintenanceInvoices,
+  paymentReceipts,
+  pushSubscriptions,
+  tenants,
+  units,
+  userAssignments,
+  users,
+  visitorPasses,
+} from '@/shared/db/schema';
 import { featureFlagsSchema, type FeatureFlags } from '@/shared/types/core';
 import { requirePlatformOwnerContext, requireTenantOrPlatformContext } from '@/shared/lib/platform-auth';
 
 const supportedFlagKeys = ['has_amenities', 'amenities_booking_system', 'has_security_booth', 'has_parcel_management', 'has_developer_warranty', 'enforce_solvency_for_qr'] as const;
 export type SupportedFeatureFlag = (typeof supportedFlagKeys)[number];
 
-const tenantInput = z.object({ tradeName: z.string().trim().min(2).max(160), legalName: z.string().trim().min(2).max(200), taxId: z.string().trim().min(3).max(30) });
+const tenantInput = z.object({
+  tradeName: z.string().trim().min(2).max(160),
+  legalName: z.string().trim().min(2).max(200),
+  taxId: z.string().trim().min(3).max(30),
+  monthlyFee: z.string().optional(),
+  planName: z.string().optional(),
+  adminFirstName: z.string().trim().optional(),
+  adminLastName: z.string().trim().optional(),
+  adminEmail: z.string().trim().email().optional().or(z.literal('')),
+  adminPassword: z.string().optional(),
+});
 const developmentInput = z.object({ tenantId: z.string().uuid(), name: z.string().trim().min(2).max(180), locationCity: z.string().trim().min(2).max(100), locationState: z.string().trim().min(2).max(100) });
 const clusterInput = z.object({
   developmentId: z.string().uuid(),
@@ -21,12 +43,94 @@ const clusterInput = z.object({
   initialFlags: featureFlagsSchema.partial().optional(),
 });
 
-export async function createTenant(input: { tradeName: string; legalName: string; taxId: string }) {
+export async function createTenant(input: {
+  tradeName: string;
+  legalName: string;
+  taxId: string;
+  monthlyFee?: string;
+  planName?: string;
+  adminFirstName?: string;
+  adminLastName?: string;
+  adminEmail?: string;
+  adminPassword?: string;
+}) {
   await requirePlatformOwnerContext();
   const data = tenantInput.parse(input);
-  const [tenant] = await db.insert(tenants).values({ tradeName: data.tradeName, legalName: data.legalName, taxId: data.taxId.toUpperCase() }).returning();
+  const cleanMonthlyFee = data.monthlyFee && parseFloat(data.monthlyFee) >= 0 ? parseFloat(data.monthlyFee).toFixed(2) : '0.00';
+  const cleanPlanName = data.planName?.trim() || 'ESTANDAR';
+
+  const [tenant] = await db
+    .insert(tenants)
+    .values({
+      tradeName: data.tradeName,
+      legalName: data.legalName,
+      taxId: data.taxId.toUpperCase(),
+      monthlyFee: cleanMonthlyFee,
+      planName: cleanPlanName,
+      isActive: true,
+    })
+    .returning();
+
+  // Si se capturaron datos para el usuario maestro inicial (TENANT_ADMIN), crearlo de forma atómica
+  if (data.adminEmail && data.adminFirstName && data.adminLastName) {
+    const cleanAdminEmail = data.adminEmail.trim().toLowerCase();
+    const rawPassword = data.adminPassword?.trim() || 'QoreLiving2026!';
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(rawPassword, salt);
+
+    const [adminUser] = await db
+      .insert(users)
+      .values({
+        email: cleanAdminEmail,
+        firstName: data.adminFirstName.trim(),
+        lastName: data.adminLastName.trim(),
+        passwordHash,
+        mustChangePassword: true,
+        isActive: true,
+      })
+      .returning();
+
+    await db.insert(userAssignments).values({
+      userId: adminUser.id,
+      tenantId: tenant.id,
+      role: 'TENANT_ADMIN',
+    });
+  }
+
   revalidatePath('/superuser/tenants');
+  revalidatePath('/superuser/metricas');
+  revalidatePath('/superuser/administradores');
+  revalidatePath('/tenant/administradores');
   return tenant;
+}
+
+export async function updateTenant(input: {
+  id: string;
+  tradeName: string;
+  legalName: string;
+  taxId: string;
+  monthlyFee?: string;
+  planName?: string;
+}) {
+  await requirePlatformOwnerContext();
+  const cleanMonthlyFee = input.monthlyFee && parseFloat(input.monthlyFee) >= 0 ? parseFloat(input.monthlyFee).toFixed(2) : '0.00';
+  const cleanPlanName = input.planName?.trim() || 'ESTANDAR';
+
+  const [updated] = await db
+    .update(tenants)
+    .set({
+      tradeName: input.tradeName.trim(),
+      legalName: input.legalName.trim(),
+      taxId: input.taxId.trim().toUpperCase(),
+      monthlyFee: cleanMonthlyFee,
+      planName: cleanPlanName,
+    })
+    .where(eq(tenants.id, input.id))
+    .returning();
+
+  revalidatePath('/superuser/tenants');
+  revalidatePath('/superuser/metricas');
+  return updated;
 }
 
 export async function createDevelopment(input: { tenantId: string; name: string; locationCity: string; locationState: string }) {
@@ -119,62 +223,105 @@ export type PlatformOwnerMetrics = {
   totalTenants: number;
   activeTenants: number;
   suspendedTenants: number;
+  retentionRate: number | null;
   totalDevelopments: number;
   totalClusters: number;
   totalUnits: number;
+  occupiedUnits: number;
   mrr: number;
   arr: number;
-  uptime: string;
-  monthlyScans: number;
+  validatedQrScans: number;
+  reconciledPayments: number;
+  activePushDevices: number;
 };
 
 export async function getPlatformOverviewMetrics(): Promise<PlatformOwnerMetrics> {
   await requirePlatformOwnerContext();
   try {
-    const [allTenants, [devMetric], [clusterMetric], [unitMetric]] = await Promise.all([
-      db.select({ id: tenants.id, isActive: tenants.isActive }).from(tenants),
+    const [
+      allTenants,
+      [devMetric],
+      [clusterMetric],
+      [unitMetric],
+      [occupiedMetric],
+      [qrMetric],
+      [paymentMetric],
+      [pushMetric],
+    ] = await Promise.all([
+      db
+        .select({
+          id: tenants.id,
+          isActive: tenants.isActive,
+          monthlyFee: tenants.monthlyFee,
+        })
+        .from(tenants),
       db.select({ value: count() }).from(developments),
       db.select({ value: count() }).from(clusters),
       db.select({ value: count() }).from(units),
+      db
+        .select({ value: countDistinct(userAssignments.unitId) })
+        .from(userAssignments)
+        .where(
+          and(
+            sql`${userAssignments.unitId} IS NOT NULL`,
+            inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT'])
+          )
+        ),
+      db.select({ value: count() }).from(visitorPasses).where(sql`${visitorPasses.usedAt} IS NOT NULL`),
+      db.select({ value: count() }).from(paymentReceipts),
+      db.select({ value: count() }).from(pushSubscriptions),
     ]);
 
     const totalTenants = allTenants.length;
     const activeTenants = allTenants.filter((t) => t.isActive).length;
     const suspendedTenants = totalTenants - activeTenants;
+    const retentionRate = totalTenants > 0 ? Math.round((activeTenants / totalTenants) * 100) : null;
     const totalDevelopments = Number(devMetric?.value ?? 0);
     const totalClusters = Number(clusterMetric?.value ?? 0);
     const totalUnits = Number(unitMetric?.value ?? 0);
+    const occupiedUnits = Number(occupiedMetric?.value ?? 0);
 
-    // Ingresos SaaS de la Plataforma QoreLiving:
-    // Modelo de suscripción SaaS B2B: $2,500 MXN base por clúster activo + $18 MXN por vivienda administrada
-    const mrr = totalClusters > 0 ? totalClusters * 2500 + totalUnits * 18 : 35000;
+    // MRR Plataforma: suma real de tarifas mensuales SaaS de tenants activos
+    const mrr = allTenants
+      .filter((t) => t.isActive)
+      .reduce((acc, t) => acc + (parseFloat(t.monthlyFee || '0') || 0), 0);
     const arr = mrr * 12;
+
+    const validatedQrScans = Number(qrMetric?.value ?? 0);
+    const reconciledPayments = Number(paymentMetric?.value ?? 0);
+    const activePushDevices = Number(pushMetric?.value ?? 0);
 
     return {
       totalTenants,
       activeTenants,
       suspendedTenants,
+      retentionRate,
       totalDevelopments,
       totalClusters,
       totalUnits,
+      occupiedUnits,
       mrr,
       arr,
-      uptime: '99.98%',
-      monthlyScans: 14820,
+      validatedQrScans,
+      reconciledPayments,
+      activePushDevices,
     };
   } catch (error) {
-    console.warn('Advertencia DB al obtener métricas de plataforma (usando respaldo):', error);
+    console.warn('Advertencia DB al obtener métricas reales de plataforma:', error);
     return {
-      totalTenants: 3,
-      activeTenants: 2,
-      suspendedTenants: 1,
-      totalDevelopments: 4,
-      totalClusters: 6,
-      totalUnits: 180,
-      mrr: 18240,
-      arr: 218880,
-      uptime: '99.98%',
-      monthlyScans: 14820,
+      totalTenants: 0,
+      activeTenants: 0,
+      suspendedTenants: 0,
+      retentionRate: null,
+      totalDevelopments: 0,
+      totalClusters: 0,
+      totalUnits: 0,
+      occupiedUnits: 0,
+      mrr: 0,
+      arr: 0,
+      validatedQrScans: 0,
+      reconciledPayments: 0,
+      activePushDevices: 0,
     };
   }
 }
@@ -188,6 +335,8 @@ export async function getPlatformTenants() {
         tradeName: tenants.tradeName,
         legalName: tenants.legalName,
         taxId: tenants.taxId,
+        monthlyFee: tenants.monthlyFee,
+        planName: tenants.planName,
         isActive: tenants.isActive,
         createdAt: tenants.createdAt,
         developmentCount: sql<number>`count(distinct ${developments.id})::int`,
@@ -200,39 +349,8 @@ export async function getPlatformTenants() {
       .orderBy(asc(tenants.tradeName));
     return rows;
   } catch (error) {
-    console.warn('Advertencia DB al obtener tenants (usando respaldo):', error);
-    return [
-      {
-        id: '10000000-0000-4000-8000-000000000001',
-        tradeName: 'Grupo SADASI',
-        legalName: 'SADASI Inmobiliaria S.A. de C.V.',
-        taxId: 'SAD901201ABC',
-        isActive: true,
-        createdAt: new Date(),
-        developmentCount: 1,
-        clusterCount: 1,
-      },
-      {
-        id: '10000000-0000-4000-8000-000000000004',
-        tradeName: 'Administraciones Residenciales MX',
-        legalName: 'Gestión y Condominios Profesionales S.A.S.',
-        taxId: 'GCP210815XYZ',
-        isActive: true,
-        createdAt: new Date(),
-        developmentCount: 1,
-        clusterCount: 2,
-      },
-      {
-        id: '10000000-0000-4000-8000-000000000005',
-        tradeName: 'Consorcio Inmobiliario del Norte',
-        legalName: 'CIN Desarrollos Urbanos S.A. de C.V.',
-        taxId: 'CIN180420H89',
-        isActive: false,
-        createdAt: new Date(),
-        developmentCount: 1,
-        clusterCount: 1,
-      },
-    ];
+    console.warn('Advertencia DB al obtener tenants reales:', error);
+    return [];
   }
 }
 

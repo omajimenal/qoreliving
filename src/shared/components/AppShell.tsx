@@ -21,7 +21,7 @@ import type { ClusterContext, SessionRole } from '@/shared/lib/cluster-context';
 type NavItem = { href: string; label: string; icon: typeof Home };
 
 const roleConfig: Record<SessionRole, { home: string; label: string; items: NavItem[] }> = {
-  SUPERUSER: { home: '/superuser/metricas', label: 'Platform Owner', items: [{ href: '/superuser/metricas', label: 'Consola Plataforma', icon: BarChart3 }, { href: '/superuser/tenants', label: 'Tenants / Empresas', icon: Building2 }, { href: '/superuser/desarrollos', label: 'Desarrollos y Clústeres', icon: Flag }, { href: '/tenant/administradores', label: 'Administradores', icon: Users }] },
+  SUPERUSER: { home: '/superuser/metricas', label: 'Platform Owner', items: [{ href: '/superuser/metricas', label: 'Consola Plataforma', icon: BarChart3 }, { href: '/superuser/tenants', label: 'Tenants / Empresas', icon: Building2 }, { href: '/superuser/desarrollos', label: 'Desarrollos y Clústeres', icon: Flag }, { href: '/superuser/administradores', label: 'Administradores', icon: Users }] },
   TENANT_ADMIN: {
     home: '/tenant',
     label: 'Tenant Admin',
@@ -39,6 +39,7 @@ const roleConfig: Record<SessionRole, { home: string; label: string; items: NavI
     items: [
       { href: '/admin', label: 'Inicio', icon: LayoutDashboard },
       { href: '/admin/residentes', label: 'Residentes', icon: Users },
+      { href: '/admin/equipo', label: 'Personal Caseta', icon: ShieldCheck },
       { href: '/admin/comunicados', label: 'Comunicados', icon: Megaphone },
       { href: '/admin/amenidades', label: 'Amenidades', icon: Sparkles },
       { href: '/admin/finanzas/conciliaciones', label: 'Conciliación IA', icon: Wallet },
@@ -51,7 +52,7 @@ const roleConfig: Record<SessionRole, { home: string; label: string; items: NavI
   CLUBHOUSE_STAFF: { home: '/clubhouse', label: 'Casa Club', items: [{ href: '/clubhouse', label: 'Inicio', icon: LayoutDashboard }, { href: '/clubhouse/scanner', label: 'Escáner QR', icon: QrCode }, { href: '/residente/amenidades', label: 'Agenda', icon: CalendarDays }] }
 };
 
-const pathLabels: Record<string, string> = { admin: 'Administración', residentes: 'Residentes', comunicados: 'Comunicados', configuracion: 'Configuración', residente: 'Residente', seguridad: 'Seguridad', clubhouse: 'Casa Club', tenant: 'Tenant', administradores: 'Administradores', superuser: 'Plataforma', finanzas: 'Finanzas', conciliaciones: 'Conciliaciones IA', amenidades: 'Amenidades', incidencias: 'Atención y Reportes', qr: 'Mi QR', paquetes: 'Paquetes', visitas: 'Visitas', garantias: 'Garantías', metricas: 'Métricas', tenants: 'Tenants', desarrollos: 'Desarrollos', clusters: 'Desarrollos y Clústeres', flags: 'Feature Flags', caseta: 'Caseta', scanner: 'Escáner' };
+const pathLabels: Record<string, string> = { admin: 'Administración', residentes: 'Residentes', equipo: 'Personal Operativo', comunicados: 'Comunicados', configuracion: 'Configuración', residente: 'Residente', seguridad: 'Seguridad', clubhouse: 'Casa Club', tenant: 'Tenant', administradores: 'Administradores', superuser: 'Plataforma', finanzas: 'Finanzas', conciliaciones: 'Conciliaciones IA', amenidades: 'Amenidades', incidencias: 'Atención y Reportes', qr: 'Mi QR', paquetes: 'Paquetes', visitas: 'Visitas', garantias: 'Garantías', metricas: 'Métricas', tenants: 'Tenants', desarrollos: 'Desarrollos', clusters: 'Desarrollos y Clústeres', flags: 'Feature Flags', caseta: 'Caseta', scanner: 'Escáner' };
 
 function getTitle(pathname: string, config: { label: string }): string {
   const last = pathname.split('/').filter(Boolean).pop();
@@ -66,7 +67,8 @@ function getNavigationCapability(role: SessionRole, href: string): Capability | 
   if (href.includes('/superuser/metricas')) return 'platform.metrics';
   if (href.includes('/superuser/tenants')) return 'platform.tenants';
   if (href.includes('/superuser/desarrollos')) return 'platform.structure';
-  if (href.startsWith('/admin/residentes') || href.startsWith('/admin/configuracion')) return 'finance.manage';
+  if (href.includes('/superuser/administradores')) return 'platform.structure';
+  if (href.startsWith('/admin/residentes') || href.startsWith('/admin/configuracion') || href.startsWith('/admin/equipo')) return 'finance.manage';
   if (href.startsWith('/admin/finanzas') || href === '/admin') return 'finance.manage';
   if (href.startsWith('/admin/comunicados')) return 'finance.manage';
   if (href.startsWith('/admin/amenidades')) return 'amenities.manage';

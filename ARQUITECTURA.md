@@ -44,9 +44,42 @@ Tenant (Desarrolladora o Empresa de Administración)
 
 ---
 
-## 3. Arquitectura de Notificaciones: Web Push VAPID + In-App Dual Sync
+---
 
-QoreLiving implementa un sistema unificado de notificaciones que sincroniza en tiempo real el buzón in-app (campana y popover) con alertas nativas Web Push RFC 8292 para dispositivos móviles (iOS/Android PWA) y de escritorio (macOS/Windows/Linux).
+## 4. Jerarquía de Gobierno y Aprovisionamiento de Usuarios (4 Niveles)
+
+QoreLiving implementa un modelo de control de acceso basado en roles (RBAC) y gobernanza de cuatro niveles jerárquicos estrictos, respaldado por claves foráneas, índices únicos y verificación de alcance territorial/organizacional en cada Server Action:
+
+### Nivel 1 — Platform Owner / Superuser (`SUPERUSER`)
+- **Rutas de Operación:** `/superuser/metricas`, `/superuser/tenants`, `/superuser/desarrollos`, `/superuser/administradores`.
+- **Aprovisionamiento B2B Atómico:** Crea empresas cliente (`tenants`) definiendo razón social, RFC, tarifa mensual SaaS (`monthlyFee`) y plan (`planName`), junto a su primer usuario maestro (`TENANT_ADMIN`) con contraseña inicial forzada a renovación en su primer ingreso (`must_change_password = true`).
+- **Métricas Reales en Tiempo Real:** El Backoffice elimina todo dato ficticio o estático. Las tarjetas ejecutivas se alimentan de consultas Drizzle ORM sobre PostgreSQL:
+  - **MRR & ARR Plataforma:** Suma real de `monthly_fee` de tenants activos. Si no hay tarifas, muestra `$0.00 MXN`.
+  - **Empresas Clientes:** Conteo de tenants activos vs. suspendidos y porcentaje de retención real.
+  - **Ecosistema Residencial:** Desarrollos, clústeres y viviendas totales vs. viviendas ocupadas por residentes.
+  - **Actividad Operativa:** Contadores reales de accesos QR validados (`visitor_passes.used_at`), pagos conciliados/recibos emitidos (`payment_receipts`) y dispositivos Web Push suscritos (`push_subscriptions`).
+- **Suspensión de Licencia con Efecto Inmediato:** Al suspender un tenant (`is_active = false`), el middleware de autenticación y `getCurrentClusterContext` bloquean automáticamente la sesión de todos los administradores, guardias y residentes de dicha organización.
+
+### Nivel 2 — Tenant Admin (`TENANT_ADMIN`)
+- **Rutas de Operación:** `/tenant`, `/tenant/clusters`, `/tenant/administradores`, `/tenant/garantias`, `/tenant/configuracion`.
+- **Alcance Organizacional Estricto:** Puede crear desarrollos inmobiliarios y clústeres residenciales únicamente dentro de su propio `tenantId`.
+- **Alta de Administradores Locales (`LOCAL_ADMIN`):** Otorga credenciales de acceso a administradores de privada y gestiona su matriz de membresías multiclúster (`cluster_memberships` y `user_assignments`).
+- **Blindaje Backend:** Un `TENANT_ADMIN` tiene prohibido asignar o consultar clústeres pertenecientes a otras organizaciones, así como escalar privilegios a `SUPERUSER`.
+
+### Nivel 3 — Administrador Local (`LOCAL_ADMIN`)
+- **Rutas de Operación:** `/admin`, `/admin/residentes`, `/admin/finanzas`, `/admin/amenidades`, `/admin/comunicados`, `/admin/incidencias`, `/admin/configuracion`, `/admin/equipo`.
+- **Padrón de Residentes:** Registra y audita viviendas asignando propietarios (`RESIDENT_OWNER`) e inquilinos (`RESIDENT_TENANT`) de su clúster activo.
+- **Gestión de Personal Operativo (`/admin/equipo`):**
+  - Alta y administración de **Guardias de Caseta (`SECURITY_GUARD`)** y **Staff de Casa Club (`CLUBHOUSE_STAFF`)**.
+  - Activación y suspensión temporal de cuentas operativas sin eliminación física de registros.
+  - Restablecimiento seguro de contraseñas temporales legibles (`Qore-XXXX`) con notificación por correo y cambio forzoso de clave.
+- **Blindaje Backend:** El administrador local solo puede gestionar personal y residentes de las privadas donde tiene membresía activa verificada. No puede crear ni auto-asignarse roles superiores (`TENANT_ADMIN` o `SUPERUSER`).
+
+### Nivel 4 — Usuarios Operativos y Residentes
+- **Seguridad y Vigilancia (`SECURITY_GUARD`):** Acceso a `/seguridad` y `/seguridad/caseta` para escaneo de códigos QR vehiculares/peatonales y recepción/entrega de paquetería con PIN.
+- **Staff de Amenidades (`CLUBHOUSE_STAFF`):** Acceso a `/clubhouse` y `/clubhouse/scanner` para validación de reservas y control de aforo en instalaciones comunes.
+- **Residentes (`RESIDENT_OWNER` / `RESIDENT_TENANT`):** Acceso a `/residente` para carnet QR, generación de pases para visitas, comprobantes de pago, consulta de comunicados y reservaciones.
+
 
 ```mermaid
 flowchart TD

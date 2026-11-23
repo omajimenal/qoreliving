@@ -1,15 +1,18 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
+  ArrowUpRight,
   CheckCircle2,
   DollarSign,
   Loader2,
   Phone,
   Receipt,
   Save,
+  ShieldCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { QoreLogo } from '@/components/ui/qore-logo';
@@ -354,6 +357,29 @@ export function ClusterSettingsTabs({
                   className="liquid-input mt-1.5 flex min-h-[46px] w-full rounded-2xl px-4 text-sm font-semibold text-slate-900 dark:text-white shadow-2xs"
                 />
               </label>
+            </div>
+
+            {/* Acceso directo a gestión del equipo operativo */}
+            <div className="rounded-2xl border border-blue-500/20 bg-blue-500/10 dark:bg-blue-500/15 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-600 text-white shrink-0 shadow-xs">
+                  <ShieldCheck size={20} />
+                </span>
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Equipo Operativo de la Privada
+                  </h4>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    Administra altas de guardias de caseta y personal de casa club con reset de contraseñas.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/admin/equipo"
+                className="liquid-pill inline-flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 shadow-xs shrink-0"
+              >
+                Gestionar Personal <ArrowUpRight size={14} />
+              </Link>
             </div>
           </div>
 
