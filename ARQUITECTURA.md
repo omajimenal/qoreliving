@@ -117,16 +117,23 @@ flowchart TD
 | **Caseta / Accesos** | Intento de QR no vigente / expirado / restringido | Residente anfitrión | `/residente/qr` | `ACCESO_SEGURIDAD` |
 | **Paquetería** | Recepción de paquete en caseta (con PIN) | Residentes de la vivienda | `/residente/paquetes` | `PAQUETERIA` |
 | **Paquetería** | Entrega de paquete retirado con PIN | Residentes de la vivienda | `/residente/paquetes` | `PAQUETERIA` |
-| **Finanzas** | Residente reporta comprobante de pago | Administradores locales | `/admin/finanzas/conciliaciones` | `FINANZAS` |
-| **Finanzas** | Comprobante aprobado (emisión de recibo) | Residente remitente | `/residente/finanzas` | `FINANZAS` |
-| **Finanzas** | Comprobante rechazado (con motivo) | Residente remitente | `/residente/finanzas` | `FINANZAS` |
-| **Finanzas** | Recordatorio 1-Click de cuota vencida | Residentes de la vivienda | `/residente/finanzas` | `COBRANZA` |
-| **Comunicados** | Publicación de aviso masivo / urgente | Residentes del clúster | `/residente/comunicados` | `COMUNICADOS` |
-| **Amenidades** | Solicitud de reservación sujeta a aprobación | Administradores locales | `/admin/amenidades` | `AMENIDADES` |
-| **Amenidades** | Aprobación o rechazo de reservación | Residente solicitante | `/residente/amenidades/mis-reservas` | `AMENIDADES` |
-| **Incidencias** | Nueva incidencia comunitaria reportada | Administradores locales | `/admin/incidencias` | `INCIDENCIAS` |
-| **Incidencias** | Cambio de estatus o nota técnica de técnico | Residente creador | `/residente/incidencias` | `INCIDENCIAS` |
-| **Garantías** | Solicitud de garantía de vivienda registrada | Tenant Admins (Constructora) | `/tenant/garantias` | `GARANTIAS` |
+### Matriz Estricta de Segmentación y Enrutamiento de Notificaciones por Rol y Clúster:
+
+Todas las notificaciones operativas están estrictamente acotadas por `clusterId`, verificando `users.isActive = true`. Se garantiza que ninguna notificación del día a día llegue por error a `SUPERUSER` ni a `TENANT_ADMIN`:
+
+| Evento del Negocio | Origen / Disparador | Destinatarios Únicos Autorizados | Exclusiones Explícitas | Ruta de Destino (`actionUrl`) | Categoría |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Incidencias Nuevas** | Reporte creado por residente (`createSupportTicket`) | `LOCAL_ADMIN` activos asignados a ese `clusterId` | `SUPERUSER`, `TENANT_ADMIN`, guardias, otros clústeres | `/admin/incidencias` | `INCIDENCIAS` |
+| **Actualización de Incidencia** | Estado actualizado o nota técnica por administración | Residentes activos (`RESIDENT_OWNER`, `RESIDENT_TENANT`) de la vivienda (`unitId`) | `SUPERUSER`, `TENANT_ADMIN`, personal no asignado a la vivienda | `/residente/incidencias` | `INCIDENCIAS` |
+| **Comprobante Subido** | Residente envía comprobante (`confirm-receipt`) | `LOCAL_ADMIN` activos asignados a ese `clusterId` | `SUPERUSER`, `TENANT_ADMIN`, personal de otros clústeres | `/admin/finanzas/conciliaciones` | `FINANZAS` |
+| **Comprobante Aprobado / Rechazado** | Administrador valida comprobante (`review-proof`) | Residentes activos (`RESIDENT_OWNER`, `RESIDENT_TENANT`) de la vivienda (`unitId`) | `SUPERUSER`, `TENANT_ADMIN`, administradores | `/residente/finanzas` | `FINANZAS` |
+| **Recordatorio de Adeudo** | Administrador emite cobranza 1-Click (`CLUSTER_DIRECT_UNIT`) | Residentes activos (`RESIDENT_OWNER`, `RESIDENT_TENANT`) de la vivienda (`unitId`) | `SUPERUSER`, `TENANT_ADMIN`, cuentas inactivas | `/residente/finanzas` | `COBRANZA` |
+| **Pase / Acceso Inválido en Caseta** | Escaneo QR denegado o pase no vigente en caseta | `SECURITY_GUARD` y `LOCAL_ADMIN` asignados a ese `clusterId` + residente titular | `SUPERUSER`, `TENANT_ADMIN`, otros clústeres | `/seguridad/caseta` | `ACCESO_SEGURIDAD` |
+| **Llegada de Visita** | Visitante registra ingreso en caseta con pase QR | Residentes activos (`RESIDENT_OWNER`, `RESIDENT_TENANT`) de la vivienda (`unitId`) | `SUPERUSER`, `TENANT_ADMIN`, personal ajeno a la vivienda | `/residente/qr` | `ACCESO_VISITA` |
+| **Paquetería con PIN** | Guardia registra paquete recibido o entregado con PIN | Residentes activos (`RESIDENT_OWNER`, `RESIDENT_TENANT`) de la vivienda (`unitId`) | `SUPERUSER`, `TENANT_ADMIN`, guardias | `/residente/paquetes` | `PAQUETERIA` |
+| **Solicitud de Amenidad** | Residente solicita reserva sujeta a aprobación | `LOCAL_ADMIN` y `CLUBHOUSE_STAFF` activos asignados a ese `clusterId` | `SUPERUSER`, `TENANT_ADMIN`, guardias | `/admin/amenidades` | `AMENIDADES` |
+| **Resolución de Amenidad** | Administrador o staff aprueba o rechaza reserva | Residente solicitante con cuenta activa (`reservedBy`) | `SUPERUSER`, `TENANT_ADMIN`, otros residentes | `/residente/amenidades/mis-reservas` | `AMENIDADES` |
+| **Comunicados del Clúster** | Publicación masiva (`CLUSTER_BROADCAST`) | Residentes activos (`RESIDENT_OWNER`, `RESIDENT_TENANT`) del `clusterId` | `SUPERUSER`, `TENANT_ADMIN`, cuentas inactivas | `/residente/comunicados` | `COMUNICADOS` |
 
 ### Soporte Especial para Apple iOS / iPadOS:
 - Apple exige que las PWAs en iOS 16.4+ estén agregadas a la pantalla de Inicio para admitir la API Web Push.

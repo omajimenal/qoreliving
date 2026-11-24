@@ -5,7 +5,7 @@ import { and, desc, eq, inArray, ilike, or } from 'drizzle-orm';
 import { db } from '@/shared/db/client';
 import { parcels, units, userAssignments } from '@/shared/db/schema';
 import { getCurrentClusterContext } from '@/shared/lib/cluster-context';
-import { sendPushToUser } from '@/shared/lib/web-push';
+import { sendPushToUnitResidents, sendPushToUser } from '@/shared/lib/web-push';
 
 const guardRoles = ['SECURITY_GUARD', 'LOCAL_ADMIN', 'TENANT_ADMIN', 'SUPERUSER'] as const;
 
@@ -25,27 +25,15 @@ export async function registerIncomingParcel(input: { clusterId: string; unitId:
   const pickupPin = String(randomInt(1000, 1000000)).padStart(4, '0').slice(0, 6);
   const [parcel] = await db.insert(parcels).values({ unitId: unit.id, receivedByGuard: context.userId, courierName: courierCompany, trackingCode: input.trackingReference?.trim() || null, pickupPin, status: 'IN_GUARD_BOOTH' }).returning({ id: parcels.id, pickupPin: parcels.pickupPin });
 
-  // Notificar al residente de la llegada del paquete
+  // Notificar exclusivamente a los residentes activos de la vivienda sobre la llegada del paquete
   try {
-    const residents = await db
-      .select({ userId: userAssignments.userId })
-      .from(userAssignments)
-      .where(
-        and(
-          eq(userAssignments.unitId, unit.id),
-          inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT'])
-        )
-      );
-
-    for (const res of residents) {
-      void sendPushToUser(res.userId, {
-        title: '📦 Paquete Recibido en Caseta',
-        message: `Llegó un paquete de ${courierCompany} para tu vivienda. PIN de recolección: ${pickupPin}`,
-        actionUrl: '/residente/paquetes',
-        category: 'PAQUETERIA',
-        tag: `parcel-received-${parcel.id}-${Date.now()}`,
-      });
-    }
+    void sendPushToUnitResidents(unit.id, {
+      title: '📦 Paquete Recibido en Caseta',
+      message: `Llegó un paquete de ${courierCompany} para tu vivienda. PIN de recolección: ${pickupPin}`,
+      actionUrl: '/residente/paquetes',
+      category: 'PAQUETERIA',
+      tag: `parcel-received-${parcel.id}-${Date.now()}`,
+    });
   } catch (notifErr) {
     console.warn('Error notificando llegada de paquete:', notifErr);
   }
@@ -63,27 +51,15 @@ export async function deliverParcelWithPin(input: { parcelId: string; inputPin: 
   const [updated] = await db.update(parcels).set({ status: 'DELIVERED', deliveredAt: new Date() }).where(and(eq(parcels.id, parcel.id), inArray(parcels.status, ['IN_GUARD_BOOTH', 'IN_VAULT']))).returning({ id: parcels.id });
   if (!updated) throw new Error('El paquete ya fue entregado.');
 
-  // Notificar al residente de la entrega exitosa
+  // Notificar exclusivamente a los residentes activos de la vivienda sobre la entrega
   try {
-    const residents = await db
-      .select({ userId: userAssignments.userId })
-      .from(userAssignments)
-      .where(
-        and(
-          eq(userAssignments.unitId, parcel.unitId),
-          inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT'])
-        )
-      );
-
-    for (const res of residents) {
-      void sendPushToUser(res.userId, {
-        title: '✅ Paquete Entregado en Caseta',
-        message: `Tu paquete de ${parcel.courierName || 'paquetería'} ha sido entregado exitosamente con tu PIN.`,
-        actionUrl: '/residente/paquetes',
-        category: 'PAQUETERIA',
-        tag: `parcel-delivered-${parcel.id}-${Date.now()}`,
-      });
-    }
+    void sendPushToUnitResidents(parcel.unitId, {
+      title: '✅ Paquete Entregado en Caseta',
+      message: `Tu paquete de ${parcel.courierName || 'paquetería'} ha sido entregado exitosamente con tu PIN.`,
+      actionUrl: '/residente/paquetes',
+      category: 'PAQUETERIA',
+      tag: `parcel-delivered-${parcel.id}-${Date.now()}`,
+    });
   } catch (notifErr) {
     console.warn('Error notificando entrega de paquete:', notifErr);
   }

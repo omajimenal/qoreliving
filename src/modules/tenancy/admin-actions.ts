@@ -29,7 +29,9 @@ export type AvailableClusterItem = {
   developmentName: string;
 };
 
-export async function getAdministratorsAndClustersData(): Promise<{
+export async function getAdministratorsAndClustersData(
+  targetRoles?: string[]
+): Promise<{
   administrators: AdminUserItem[];
   clusters: AvailableClusterItem[];
 }> {
@@ -78,12 +80,14 @@ export async function getAdministratorsAndClustersData(): Promise<{
   // 2. Obtener usuarios con roles de administración acotados al tenant de la sesión (salvo SUPERUSER)
   let adminUsers: AdminUserItem[] = [];
   try {
-    const adminRoles = [
-      'LOCAL_ADMIN',
-      'CLUBHOUSE_STAFF',
-      'SECURITY_GUARD',
-      'TENANT_ADMIN',
-    ];
+    const adminRoles = targetRoles && targetRoles.length > 0
+      ? targetRoles
+      : [
+          'LOCAL_ADMIN',
+          'CLUBHOUSE_STAFF',
+          'SECURITY_GUARD',
+          'TENANT_ADMIN',
+        ];
 
     const allowedClusterIds = new Set(availableClusters.map((c) => c.id));
 

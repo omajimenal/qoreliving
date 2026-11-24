@@ -20,7 +20,7 @@ import { getCurrentClusterContext, getSessionSecretForAuth, isInMemoryFallbackAl
 import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
 import { checkScannerRateLimit } from '@/shared/lib/rate-limit';
 import { sanitizeClientError } from '@/shared/lib/errors';
-import { sendPushToClusterAdmins, sendPushToUser } from '@/shared/lib/web-push';
+import { sendPushToClusterAmenityManagers, sendPushToUser } from '@/shared/lib/web-push';
 import {
   amenityRulesConfigSchema,
   bookingPoliciesSchema,
@@ -295,9 +295,9 @@ export async function requestBooking(input: {
         ? 'Solicitud enviada para aprobación.'
         : 'Reservación confirmada.';
 
-    // Notificar a los administradores locales del clúster si requiere aprobación
+    // Notificar exclusivamente a administradores locales y staff de casa club del clúster
     if (result.status === 'PENDING_APPROVAL') {
-      void sendPushToClusterAdmins(context.clusterId, {
+      void sendPushToClusterAmenityManagers(context.clusterId, {
         title: '📅 Nueva Solicitud de Amenidad',
         message: `Solicitud recibida para ${result.amenityName} en fecha ${result.bookingDate} (${result.startTime} - ${result.endTime}).`,
         actionUrl: '/admin/amenidades',

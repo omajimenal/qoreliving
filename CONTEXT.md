@@ -166,6 +166,17 @@ Estado: implementado e integrado en backend y PWA del residente (`/residente/fin
 - **Defensiva en Revisión de Amenidades (`/admin/amenidades`):**
   * `decideBooking` y `saveRules` capturan errores con manejo controlado y advertencias en logs sin quebrar el render de la página.
 
+## Segmentación Estricta de Notificaciones y Contraste Dark Mode en Administradores (2026-11-23)
+- **Consola Global de Administradores (`/superuser/administradores` & `AdminMembershipsClient`):**
+  * Los botones de acción (*Desactivar Cuenta*, *Restablecer clave*, *Gestionar Privadas*) adoptan tokens semánticos adaptables (`bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 dark:text-slate-100 dark:border-slate-700`), eliminando fondos blancos fijos con texto claro en Dark Mode.
+  * Filtro de roles acotado: la vista de superusuario consulta exclusivamente perfiles administrativos (`TENANT_ADMIN` y `LOCAL_ADMIN`), y se añade un selector segmentado interactivo de roles (*Todos*, *Tenant Admins*, *Admins Locales*, *Operativos*).
+- **Segmentación Estricta de Notificaciones por Rol y `clusterId` (`web-push.ts`):**
+  * `sendPushToClusterAdmins`: acotado exclusivamente a `LOCAL_ADMIN` activos del `clusterId`. Excluye estrictamente a `SUPERUSER`, `TENANT_ADMIN`, guardias y otros clústeres.
+  * `sendPushToClusterAmenityManagers`: notifica a `LOCAL_ADMIN` y `CLUBHOUSE_STAFF` activos del `clusterId`.
+  * `sendPushToClusterSecurityAndAdmins`: alerta a `SECURITY_GUARD` y `LOCAL_ADMIN` del `clusterId` ante accesos denegados o pases no vigentes en caseta.
+  * `sendPushToUnitResidents`: notifica exclusivamente a residentes activos (`RESIDENT_OWNER`, `RESIDENT_TENANT`) de la vivienda (`unitId`) para actualizaciones de tickets, comprobantes validados/rechazados, recordatorios de adeudo, llegadas de visitas y paquetería con PIN.
+  * `CLUSTER_BROADCAST`: difunde únicamente a residentes activos del clúster seleccionado, excluyendo a `SUPERUSER` y `TENANT_ADMIN`.
+
 ## Convenciones de trabajo
 - Antes de cambiar código, revisar CONTEXT.md, README.md, AGENTS.md y `.skills/HALLMARK.md`.
 - Código en TypeScript tipado, Tailwind y componentes de `@/components/ui/*`.

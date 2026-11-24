@@ -11,7 +11,10 @@ export default async function SuperuserAdministradoresPage() {
     redirect('/login?error=forbidden');
   }
 
-  const { administrators, clusters } = await getAdministratorsAndClustersData();
+  const { administrators, clusters } = await getAdministratorsAndClustersData([
+    'TENANT_ADMIN',
+    'LOCAL_ADMIN',
+  ]);
 
   return (
     <main className="min-h-screen pb-16 pt-4 text-slate-900 dark:text-white">

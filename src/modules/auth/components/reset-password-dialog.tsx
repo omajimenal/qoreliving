@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/dialog';
 import { canResetUserPassword } from '../hierarchy';
 import { resetSubordinatePasswordAction } from '@/modules/admin/user-lifecycle-actions';
+import { cn } from '@/lib/utils';
 
 interface ResetPasswordDialogProps {
   targetUserId: string;
@@ -119,7 +120,10 @@ export function ResetPasswordDialog({
           type="button"
           variant={triggerVariant}
           size={triggerSize}
-          className={`min-h-[40px] gap-2 rounded-xl border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:border-amber-400 dark:hover:border-amber-500/40 hover:bg-amber-50/60 dark:hover:bg-amber-950/40 hover:text-amber-900 dark:hover:text-amber-200 transition-colors ${triggerClassName}`}
+          className={cn(
+            'min-h-[40px] gap-2 rounded-xl border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:border-amber-400 dark:hover:border-amber-500/40 hover:bg-amber-50/60 dark:hover:bg-amber-950/40 hover:text-amber-900 dark:hover:text-amber-200 transition-colors',
+            triggerClassName
+          )}
         >
           <KeyRound size={14} className="text-amber-600 shrink-0" />
           <span>{triggerLabel}</span>

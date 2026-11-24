@@ -7,7 +7,9 @@ import {
   developments,
   notifications,
   pushSubscriptions,
+  units,
   userAssignments,
+  users,
 } from '@/shared/db/schema';
 
 const rawVapidSubject = process.env.VAPID_SUBJECT?.trim() || '';
@@ -206,7 +208,9 @@ export async function sendPushToUser(
 }
 
 /**
- * Despacha notificación in-app y Web Push a todos los administradores responsables de un clúster.
+ * Despacha notificación in-app y Web Push ÚNICAMENTE a los administradores locales (LOCAL_ADMIN)
+ * activos asignados a ese clusterId específico.
+ * EXCLUYE estrictamente: SUPERUSER, TENANT_ADMIN, guardias y administradores de otros clústeres.
  */
 export async function sendPushToClusterAdmins(
   clusterId: string,
@@ -215,49 +219,46 @@ export async function sendPushToClusterAdmins(
   try {
     const recipientIds = new Set<string>();
 
-    // 1. Asignaciones directas en el clúster con rol administrativo
+    // 1. Asignaciones directas en el clúster con rol LOCAL_ADMIN y usuario activo
     const assignedAdmins = await db
       .select({ userId: userAssignments.userId })
       .from(userAssignments)
+      .innerJoin(users, eq(users.id, userAssignments.userId))
       .where(
         and(
           eq(userAssignments.clusterId, clusterId),
-          inArray(userAssignments.role, ['LOCAL_ADMIN', 'TENANT_ADMIN', 'SUPERUSER'])
+          eq(userAssignments.role, 'LOCAL_ADMIN'),
+          eq(users.isActive, true)
         )
       );
     assignedAdmins.forEach((a) => recipientIds.add(a.userId));
 
-    // 2. Membresías en el clúster con rol LOCAL_ADMIN
+    // 2. Membresías en el clúster con rol LOCAL_ADMIN y usuario activo
     const memberAdmins = await db
       .select({ userId: clusterMemberships.userId })
       .from(clusterMemberships)
+      .innerJoin(users, eq(users.id, clusterMemberships.userId))
       .where(
         and(
           eq(clusterMemberships.clusterId, clusterId),
-          eq(clusterMemberships.role, 'LOCAL_ADMIN')
+          eq(clusterMemberships.role, 'LOCAL_ADMIN'),
+          eq(users.isActive, true)
         )
       );
     memberAdmins.forEach((m) => recipientIds.add(m.userId));
 
-    // 3. Administradores del Tenant al que pertenece el clúster
-    const [clusterRow] = await db
-      .select({ tenantId: developments.tenantId })
-      .from(clusters)
-      .innerJoin(developments, eq(developments.id, clusters.developmentId))
-      .where(eq(clusters.id, clusterId))
-      .limit(1);
-
-    if (clusterRow?.tenantId) {
-      const tenantAdmins = await db
+    // Excluir explícitamente SUPERUSER y TENANT_ADMIN
+    if (recipientIds.size > 0) {
+      const excludedGlobalAdmins = await db
         .select({ userId: userAssignments.userId })
         .from(userAssignments)
         .where(
           and(
-            eq(userAssignments.tenantId, clusterRow.tenantId),
-            eq(userAssignments.role, 'TENANT_ADMIN')
+            inArray(userAssignments.userId, Array.from(recipientIds)),
+            inArray(userAssignments.role, ['SUPERUSER', 'TENANT_ADMIN'])
           )
         );
-      tenantAdmins.forEach((t) => recipientIds.add(t.userId));
+      excludedGlobalAdmins.forEach((ex) => recipientIds.delete(ex.userId));
     }
 
     let totalSent = 0;
@@ -274,6 +275,258 @@ export async function sendPushToClusterAdmins(
     return { recipients: recipientIds.size, totalSent, totalFailed };
   } catch (error) {
     console.warn('[web-push] Error en sendPushToClusterAdmins:', error);
+    return { recipients: 0, totalSent: 0, totalFailed: 0 };
+  }
+}
+
+/**
+ * Despacha notificación in-app y Web Push para nuevas reservas de amenidades
+ * ÚNICAMENTE a LOCAL_ADMIN y CLUBHOUSE_STAFF asignados a ese clusterId específico y activos.
+ * Excluye explícitamente SUPERUSER, TENANT_ADMIN y guardias de seguridad.
+ */
+export async function sendPushToClusterAmenityManagers(
+  clusterId: string,
+  payload: PushNotificationPayload
+): Promise<{ recipients: number; totalSent: number; totalFailed: number }> {
+  try {
+    const recipientIds = new Set<string>();
+
+    const assignedStaff = await db
+      .select({ userId: userAssignments.userId })
+      .from(userAssignments)
+      .innerJoin(users, eq(users.id, userAssignments.userId))
+      .where(
+        and(
+          eq(userAssignments.clusterId, clusterId),
+          inArray(userAssignments.role, ['LOCAL_ADMIN', 'CLUBHOUSE_STAFF']),
+          eq(users.isActive, true)
+        )
+      );
+    assignedStaff.forEach((s) => recipientIds.add(s.userId));
+
+    const memberAdmins = await db
+      .select({ userId: clusterMemberships.userId })
+      .from(clusterMemberships)
+      .innerJoin(users, eq(users.id, clusterMemberships.userId))
+      .where(
+        and(
+          eq(clusterMemberships.clusterId, clusterId),
+          eq(clusterMemberships.role, 'LOCAL_ADMIN'),
+          eq(users.isActive, true)
+        )
+      );
+    memberAdmins.forEach((m) => recipientIds.add(m.userId));
+
+    if (recipientIds.size > 0) {
+      const excludedGlobalAdmins = await db
+        .select({ userId: userAssignments.userId })
+        .from(userAssignments)
+        .where(
+          and(
+            inArray(userAssignments.userId, Array.from(recipientIds)),
+            inArray(userAssignments.role, ['SUPERUSER', 'TENANT_ADMIN'])
+          )
+        );
+      excludedGlobalAdmins.forEach((ex) => recipientIds.delete(ex.userId));
+    }
+
+    let totalSent = 0;
+    let totalFailed = 0;
+
+    await Promise.allSettled(
+      Array.from(recipientIds).map(async (uid) => {
+        const res = await sendPushToUser(uid, payload);
+        totalSent += res.sent;
+        totalFailed += res.failed;
+      })
+    );
+
+    return { recipients: recipientIds.size, totalSent, totalFailed };
+  } catch (error) {
+    console.warn('[web-push] Error en sendPushToClusterAmenityManagers:', error);
+    return { recipients: 0, totalSent: 0, totalFailed: 0 };
+  }
+}
+
+/**
+ * Despacha notificación in-app y Web Push ante accesos denegados o QR inválido en caseta.
+ * Destinatarios: SECURITY_GUARD y LOCAL_ADMIN asignados a ese clusterId y con cuenta activa.
+ * Excluye explícitamente SUPERUSER y TENANT_ADMIN.
+ */
+export async function sendPushToClusterSecurityAndAdmins(
+  clusterId: string,
+  payload: PushNotificationPayload
+): Promise<{ recipients: number; totalSent: number; totalFailed: number }> {
+  try {
+    const recipientIds = new Set<string>();
+
+    const assignedSecurity = await db
+      .select({ userId: userAssignments.userId })
+      .from(userAssignments)
+      .innerJoin(users, eq(users.id, userAssignments.userId))
+      .where(
+        and(
+          eq(userAssignments.clusterId, clusterId),
+          inArray(userAssignments.role, ['SECURITY_GUARD', 'LOCAL_ADMIN']),
+          eq(users.isActive, true)
+        )
+      );
+    assignedSecurity.forEach((s) => recipientIds.add(s.userId));
+
+    const memberAdmins = await db
+      .select({ userId: clusterMemberships.userId })
+      .from(clusterMemberships)
+      .innerJoin(users, eq(users.id, clusterMemberships.userId))
+      .where(
+        and(
+          eq(clusterMemberships.clusterId, clusterId),
+          eq(clusterMemberships.role, 'LOCAL_ADMIN'),
+          eq(users.isActive, true)
+        )
+      );
+    memberAdmins.forEach((m) => recipientIds.add(m.userId));
+
+    if (recipientIds.size > 0) {
+      const excludedGlobalAdmins = await db
+        .select({ userId: userAssignments.userId })
+        .from(userAssignments)
+        .where(
+          and(
+            inArray(userAssignments.userId, Array.from(recipientIds)),
+            inArray(userAssignments.role, ['SUPERUSER', 'TENANT_ADMIN'])
+          )
+        );
+      excludedGlobalAdmins.forEach((ex) => recipientIds.delete(ex.userId));
+    }
+
+    let totalSent = 0;
+    let totalFailed = 0;
+
+    await Promise.allSettled(
+      Array.from(recipientIds).map(async (uid) => {
+        const res = await sendPushToUser(uid, payload);
+        totalSent += res.sent;
+        totalFailed += res.failed;
+      })
+    );
+
+    return { recipients: recipientIds.size, totalSent, totalFailed };
+  } catch (error) {
+    console.warn('[web-push] Error en sendPushToClusterSecurityAndAdmins:', error);
+    return { recipients: 0, totalSent: 0, totalFailed: 0 };
+  }
+}
+
+/**
+ * Despacha notificación in-app y Web Push ÚNICAMENTE a los residentes activos
+ * (RESIDENT_OWNER y RESIDENT_TENANT con isActive = true) asignados a una vivienda (unitId).
+ * Excluye explícitamente cuentas inactivas y perfiles administrativos.
+ */
+export async function sendPushToUnitResidents(
+  unitId: string,
+  payload: PushNotificationPayload
+): Promise<{ recipients: number; totalSent: number; totalFailed: number }> {
+  try {
+    const residents = await db
+      .select({ userId: userAssignments.userId })
+      .from(userAssignments)
+      .innerJoin(users, eq(users.id, userAssignments.userId))
+      .where(
+        and(
+          eq(userAssignments.unitId, unitId),
+          inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT']),
+          eq(users.isActive, true)
+        )
+      );
+
+    const recipientIds = Array.from(new Set(residents.map((r) => r.userId)));
+    let totalSent = 0;
+    let totalFailed = 0;
+
+    await Promise.allSettled(
+      recipientIds.map(async (uid) => {
+        const res = await sendPushToUser(uid, payload);
+        totalSent += res.sent;
+        totalFailed += res.failed;
+      })
+    );
+
+    return { recipients: recipientIds.length, totalSent, totalFailed };
+  } catch (error) {
+    console.warn('[web-push] Error en sendPushToUnitResidents:', error);
+    return { recipients: 0, totalSent: 0, totalFailed: 0 };
+  }
+}
+
+/**
+ * Despacha notificación in-app y Web Push ÚNICAMENTE a los residentes activos
+ * (RESIDENT_OWNER y RESIDENT_TENANT con isActive = true) pertenecientes a un clúster.
+ * EXCLUYE estrictamente SUPERUSER, TENANT_ADMIN y personal administrativo no residente.
+ */
+export async function sendPushToClusterResidents(
+  clusterId: string,
+  payload: PushNotificationPayload
+): Promise<{ recipients: number; totalSent: number; totalFailed: number }> {
+  try {
+    const recipientIds = new Set<string>();
+
+    // 1. Asignaciones con clusterId directo
+    const clusterResidents = await db
+      .select({ userId: userAssignments.userId })
+      .from(userAssignments)
+      .innerJoin(users, eq(users.id, userAssignments.userId))
+      .where(
+        and(
+          eq(userAssignments.clusterId, clusterId),
+          inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT']),
+          eq(users.isActive, true)
+        )
+      );
+    clusterResidents.forEach((r) => recipientIds.add(r.userId));
+
+    // 2. Asignaciones vinculadas a viviendas del clúster
+    const unitResidents = await db
+      .select({ userId: userAssignments.userId })
+      .from(userAssignments)
+      .innerJoin(units, eq(units.id, userAssignments.unitId))
+      .innerJoin(users, eq(users.id, userAssignments.userId))
+      .where(
+        and(
+          eq(units.clusterId, clusterId),
+          inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT']),
+          eq(users.isActive, true)
+        )
+      );
+    unitResidents.forEach((r) => recipientIds.add(r.userId));
+
+    // Excluir explícitamente SUPERUSER y TENANT_ADMIN
+    if (recipientIds.size > 0) {
+      const excludedGlobalAdmins = await db
+        .select({ userId: userAssignments.userId })
+        .from(userAssignments)
+        .where(
+          and(
+            inArray(userAssignments.userId, Array.from(recipientIds)),
+            inArray(userAssignments.role, ['SUPERUSER', 'TENANT_ADMIN'])
+          )
+        );
+      excludedGlobalAdmins.forEach((ex) => recipientIds.delete(ex.userId));
+    }
+
+    let totalSent = 0;
+    let totalFailed = 0;
+
+    await Promise.allSettled(
+      Array.from(recipientIds).map(async (uid) => {
+        const res = await sendPushToUser(uid, payload);
+        totalSent += res.sent;
+        totalFailed += res.failed;
+      })
+    );
+
+    return { recipients: recipientIds.size, totalSent, totalFailed };
+  } catch (error) {
+    console.warn('[web-push] Error en sendPushToClusterResidents:', error);
     return { recipients: 0, totalSent: 0, totalFailed: 0 };
   }
 }

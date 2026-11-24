@@ -13,7 +13,7 @@ import {
 import { processPaymentInDb } from '@/modules/finance/billing-service';
 import { getApiSessionContext } from '@/server/services/session.service';
 import { getClusterTodayStr } from '@/shared/lib/timezone';
-import { sendPushToUser } from '@/shared/lib/web-push';
+import { sendPushToUnitResidents, sendPushToUser } from '@/shared/lib/web-push';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -240,16 +240,16 @@ export async function POST(request: NextRequest) {
       };
     });
 
-    if (result.status === 'APPROVED' && result.uploadedBy) {
-      void sendPushToUser(result.uploadedBy, {
+    if (result.status === 'APPROVED' && result.unitId) {
+      void sendPushToUnitResidents(result.unitId, {
         title: '✅ Comprobante de Pago Aprobado',
         message: `Tu comprobante de cuota fue validado con éxito. Folio de recibo emitido: ${result.receiptFolio}`,
         category: 'FINANCE',
         actionUrl: '/residente/finanzas',
         tag: `proof-approved-${proofId}-${Date.now()}`,
       });
-    } else if (result.status === 'REJECTED' && result.uploadedBy) {
-      void sendPushToUser(result.uploadedBy, {
+    } else if (result.status === 'REJECTED' && result.unitId) {
+      void sendPushToUnitResidents(result.unitId, {
         title: '⚠️ Comprobante Rechazado',
         message: `Tu comprobante fue rechazado: ${result.rejectionReason}. Puedes subir uno nuevo.`,
         category: 'FINANCE',

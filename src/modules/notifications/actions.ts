@@ -222,27 +222,20 @@ export async function sendAnnouncementAction(data: SendAnnouncementInput) {
           }
         }
 
-        // Obtener todos los residentes asignados a la vivienda (propietarios y arrendatarios activos)
+        // Obtener todos los residentes activos asignados a la vivienda (propietarios y arrendatarios activos)
         const unitUsers = await db
           .select({ userId: userAssignments.userId })
           .from(userAssignments)
+          .innerJoin(users, eq(users.id, userAssignments.userId))
           .where(
             and(
               eq(userAssignments.unitId, data.targetUnitId),
-              inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT'])
+              inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT']),
+              eq(users.isActive, true)
             )
           );
 
         unitUsers.forEach((u) => recipientUserIds.add(u.userId));
-
-        // Si no se acotó por rol específico, buscar cualquier asignación a la unidad
-        if (unitUsers.length === 0) {
-          const allUnitAssignments = await db
-            .select({ userId: userAssignments.userId })
-            .from(userAssignments)
-            .where(eq(userAssignments.unitId, data.targetUnitId));
-          allUnitAssignments.forEach((u) => recipientUserIds.add(u.userId));
-        }
         break;
       }
 
@@ -252,19 +245,48 @@ export async function sendAnnouncementAction(data: SendAnnouncementInput) {
           return { success: false, error: 'Clúster no especificado para broadcast.' };
         }
 
-        const assignees = await db
+        // 1. Residentes directos asignados al clúster (activos)
+        const directResidents = await db
           .select({ userId: userAssignments.userId })
           .from(userAssignments)
-          .where(eq(userAssignments.clusterId, clusterId));
+          .innerJoin(users, eq(users.id, userAssignments.userId))
+          .where(
+            and(
+              eq(userAssignments.clusterId, clusterId),
+              inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT']),
+              eq(users.isActive, true)
+            )
+          );
+        directResidents.forEach((u) => recipientUserIds.add(u.userId));
 
-        assignees.forEach((u) => recipientUserIds.add(u.userId));
+        // 2. Residentes vinculados a través de las viviendas del clúster (activos)
+        const unitResidents = await db
+          .select({ userId: userAssignments.userId })
+          .from(userAssignments)
+          .innerJoin(units, eq(units.id, userAssignments.unitId))
+          .innerJoin(users, eq(users.id, userAssignments.userId))
+          .where(
+            and(
+              eq(units.clusterId, clusterId),
+              inArray(userAssignments.role, ['RESIDENT_OWNER', 'RESIDENT_TENANT']),
+              eq(users.isActive, true)
+            )
+          );
+        unitResidents.forEach((u) => recipientUserIds.add(u.userId));
 
-        const members = await db
-          .select({ userId: clusterMemberships.userId })
-          .from(clusterMemberships)
-          .where(eq(clusterMemberships.clusterId, clusterId));
-
-        members.forEach((u) => recipientUserIds.add(u.userId));
+        // Excluir explícitamente SUPERUSER y TENANT_ADMIN
+        if (recipientUserIds.size > 0) {
+          const excludedGlobalAdmins = await db
+            .select({ userId: userAssignments.userId })
+            .from(userAssignments)
+            .where(
+              and(
+                inArray(userAssignments.userId, Array.from(recipientUserIds)),
+                inArray(userAssignments.role, ['SUPERUSER', 'TENANT_ADMIN'])
+              )
+            );
+          excludedGlobalAdmins.forEach((ex) => recipientUserIds.delete(ex.userId));
+        }
         break;
       }
 

@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/dialog';
 import { canManageUserLifecycle } from '../hierarchy';
 import { toggleUserStatusAction } from '@/modules/admin/user-lifecycle-actions';
+import { cn } from '@/lib/utils';
 
 interface UserStatusActionDialogProps {
   targetUserId: string;
@@ -114,11 +115,13 @@ export function UserStatusActionDialog({
               type="button"
               variant={triggerVariant}
               size={triggerSize}
-              className={`min-h-[38px] gap-1.5 rounded-xl text-xs font-semibold transition-colors ${
+              className={cn(
+                'min-h-[38px] gap-1.5 rounded-xl text-xs font-semibold transition-colors',
                 isDeactivating
                   ? 'border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-rose-300 dark:hover:border-rose-500/30 hover:bg-rose-50/70 dark:hover:bg-rose-950/40 hover:text-rose-700 dark:hover:text-rose-300'
-                  : 'border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 hover:text-emerald-900 dark:hover:text-emerald-200'
-              } ${triggerClassName}`}
+                  : 'border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 hover:text-emerald-900 dark:hover:text-emerald-200',
+                triggerClassName
+              )}
             >
               {isDeactivating ? (
                 <>

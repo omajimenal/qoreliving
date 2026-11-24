@@ -84,12 +84,28 @@ export function AdminMembershipsClient({
     clusterIds: availableClusters.length > 0 ? [availableClusters[0].id] : [],
   });
 
-  const filteredAdmins = administrators.filter(
-    (admin) =>
+  const [roleFilter, setRoleFilter] = useState<'ALL' | 'TENANT_ADMIN' | 'LOCAL_ADMIN' | 'OPERATIONAL'>('ALL');
+
+  const tenantAdminCount = administrators.filter((a) => a.role === 'TENANT_ADMIN').length;
+  const localAdminCount = administrators.filter((a) => a.role === 'LOCAL_ADMIN').length;
+  const operationalCount = administrators.filter(
+    (a) => a.role === 'SECURITY_GUARD' || a.role === 'CLUBHOUSE_STAFF'
+  ).length;
+
+  const filteredAdmins = administrators.filter((admin) => {
+    const matchesSearch =
       admin.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       admin.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      admin.role.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+      admin.role.toLowerCase().includes(searchTerm.toLowerCase());
+
+    if (!matchesSearch) return false;
+
+    if (roleFilter === 'TENANT_ADMIN') return admin.role === 'TENANT_ADMIN';
+    if (roleFilter === 'LOCAL_ADMIN') return admin.role === 'LOCAL_ADMIN';
+    if (roleFilter === 'OPERATIONAL')
+      return admin.role === 'SECURITY_GUARD' || admin.role === 'CLUBHOUSE_STAFF';
+    return true;
+  });
 
   const handleOpenAssignModal = (admin: AdminUserItem) => {
     setSelectedAdmin(admin);
@@ -249,6 +265,60 @@ export function AdminMembershipsClient({
         </div>
       </div>
 
+      {/* FILTRO SEGMENTADO DE ROLES */}
+      <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl liquid-glass w-fit border border-slate-200/70 dark:border-white/10">
+        <button
+          type="button"
+          onClick={() => setRoleFilter('ALL')}
+          className={cn(
+            'px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer',
+            roleFilter === 'ALL'
+              ? 'bg-blue-600 text-white shadow-xs'
+              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+          )}
+        >
+          Todos ({administrators.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setRoleFilter('TENANT_ADMIN')}
+          className={cn(
+            'px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer',
+            roleFilter === 'TENANT_ADMIN'
+              ? 'bg-blue-600 text-white shadow-xs'
+              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+          )}
+        >
+          Tenant Admins ({tenantAdminCount})
+        </button>
+        <button
+          type="button"
+          onClick={() => setRoleFilter('LOCAL_ADMIN')}
+          className={cn(
+            'px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer',
+            roleFilter === 'LOCAL_ADMIN'
+              ? 'bg-blue-600 text-white shadow-xs'
+              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+          )}
+        >
+          Admins Locales ({localAdminCount})
+        </button>
+        {operationalCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setRoleFilter('OPERATIONAL')}
+            className={cn(
+              'px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer',
+              roleFilter === 'OPERATIONAL'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+            )}
+          >
+            Operativos ({operationalCount})
+          </button>
+        )}
+      </div>
+
       {feedback && (
         <div
           className={cn(
@@ -354,6 +424,7 @@ export function AdminMembershipsClient({
                       currentUserClusterId={currentUserClusterId}
                       showStatusBadge={false}
                       triggerSize="sm"
+                      triggerClassName="liquid-pill min-h-[40px] px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 dark:text-slate-100 dark:border-slate-700 cursor-pointer shadow-xs"
                     />
                     <ResetPasswordDialog
                       targetUserId={admin.id}
@@ -371,7 +442,7 @@ export function AdminMembershipsClient({
                       triggerVariant="outline"
                       triggerSize="sm"
                       triggerLabel="Restablecer clave"
-                      triggerClassName="liquid-pill min-h-[40px] border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:border-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10 hover:text-amber-800 dark:hover:text-amber-300"
+                      triggerClassName="liquid-pill min-h-[40px] px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 dark:text-slate-100 dark:border-slate-700 cursor-pointer shadow-xs"
                     />
                   </>
                 )}
@@ -379,10 +450,10 @@ export function AdminMembershipsClient({
                   type="button"
                   onClick={() => handleOpenAssignModal(admin)}
                   variant="outline"
-                  className="liquid-pill min-h-[40px] border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/10 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer"
+                  className="liquid-pill min-h-[40px] px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 dark:text-slate-100 dark:border-slate-700 text-xs font-semibold hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer shadow-xs inline-flex items-center gap-1.5"
                 >
-                  <FolderSync size={14} className="mr-1.5 text-blue-600 dark:text-blue-400" />
-                  Gestionar Privadas
+                  <FolderSync size={14} className="text-blue-600 dark:text-blue-400 shrink-0" />
+                  <span>Gestionar Privadas</span>
                 </Button>
               </div>
             </div>
