@@ -12,6 +12,7 @@ import {
   sendPushToUnitResidents,
   sendPushToUser,
 } from '@/shared/lib/web-push';
+import { normalizeScannedQrPayload } from './qr-utils';
 
 const activeInvoiceStatuses = ['PENDING', 'OVERDUE'] as const;
 
@@ -89,7 +90,8 @@ export async function verifyAccessQR(jwtToken: string, expectedClusterId: string
   }
 
   try {
-    const { payload } = await jwtVerify(jwtToken, getSessionSecretForAuth());
+    const clean = normalizeScannedQrPayload(jwtToken);
+    const { payload } = await jwtVerify(clean, getSessionSecretForAuth());
     if (payload.type !== 'RESIDENT_ACCESS' || typeof payload.unitId !== 'string' || typeof payload.clusterId !== 'string' || payload.clusterId !== expectedClusterId) return { isValid: false, isSolvent: false, unitNumber: '', residentName: '', currentBalance: '0.00', reason: 'El código no pertenece a este clúster.' };
     const row = await getLiveUnitStatus(payload.unitId, typeof payload.userId === 'string' ? payload.userId : undefined);
     if (!row || row.unit.clusterId !== expectedClusterId) return { isValid: false, isSolvent: false, unitNumber: row?.unit.unitNumber ?? '', residentName: row ? `${row.resident.firstName} ${row.resident.lastName}` : '', currentBalance: row?.balance ?? '0.00', reason: 'La vivienda no está disponible.' };
@@ -409,31 +411,59 @@ export async function verifyVisitorPass(token: string, expectedClusterId: string
   }
 
   try {
-    let clean = token.trim();
-    if (clean.includes('t=')) {
+    const clean = normalizeScannedQrPayload(token);
+    let passRecord: {
+      pass: typeof visitorPasses.$inferSelect;
+      unit: typeof units.$inferSelect;
+      resident: typeof users.$inferSelect;
+    } | null = null;
+
+    // 1. Si parece un JWT (3 segmentos separados por punto)
+    if (clean.split('.').length === 3) {
       try {
-        const parsed = new URL(clean, 'https://dummy.com');
-        clean = parsed.searchParams.get('t') || clean;
-      } catch {}
+        const { payload } = await jwtVerify(clean, getSessionSecretForAuth());
+        if (payload.type === 'VISITOR_PASS' && typeof payload.passId === 'string' && payload.clusterId === expectedClusterId) {
+          const [row] = await db
+            .select({ pass: visitorPasses, unit: units, resident: users })
+            .from(visitorPasses)
+            .innerJoin(units, eq(units.id, visitorPasses.unitId))
+            .innerJoin(users, eq(users.id, visitorPasses.createdBy))
+            .where(
+              and(
+                eq(visitorPasses.id, payload.passId),
+                eq(visitorPasses.clusterId, expectedClusterId)
+              )
+            )
+            .limit(1);
+          passRecord = row || null;
+        }
+      } catch (jwtErr) {
+        // Fallback si no fue JWT válido
+      }
     }
 
-    const { payload } = await jwtVerify(clean, getSessionSecretForAuth());
-    if (payload.type !== 'VISITOR_PASS' || typeof payload.passId !== 'string' || payload.clusterId !== expectedClusterId) {
+    // 2. Si no es JWT o falló, buscar directamente por passId (UUID)
+    if (!passRecord && (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean) || clean.length >= 8)) {
+      const [row] = await db
+        .select({ pass: visitorPasses, unit: units, resident: users })
+        .from(visitorPasses)
+        .innerJoin(units, eq(units.id, visitorPasses.unitId))
+        .innerJoin(users, eq(users.id, visitorPasses.createdBy))
+        .where(
+          and(
+            eq(visitorPasses.id, clean),
+            eq(visitorPasses.clusterId, expectedClusterId)
+          )
+        )
+        .limit(1);
+      passRecord = row || null;
+    }
+
+    if (!passRecord) {
       return { isValid: false, reason: 'Pase inválido o de otro clúster.' };
     }
 
-    const [pass] = await db
-      .select({ pass: visitorPasses, unit: units, resident: users })
-      .from(visitorPasses)
-      .innerJoin(units, eq(units.id, visitorPasses.unitId))
-      .innerJoin(users, eq(users.id, visitorPasses.createdBy))
-      .where(
-        and(
-          eq(visitorPasses.id, payload.passId),
-          eq(visitorPasses.clusterId, expectedClusterId)
-        )
-      )
-      .limit(1);
+    const pass = passRecord;
 
     const now = Date.now();
     if (!pass || pass.pass.status !== 'ACTIVE' || now < pass.pass.validFrom.getTime() || now > pass.pass.validUntil.getTime()) {

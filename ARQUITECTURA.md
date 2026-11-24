@@ -44,9 +44,32 @@ Tenant (Desarrolladora o Empresa de Administración)
 
 ---
 
+## 3. Matriz de Notificaciones y Despacho Push (VAPID Web Push)
+
+### Principios de Segmentación:
+1. **Eventos de Vivienda (`unitId`):**
+   - Notifican a todos los residentes activos (`RESIDENT_OWNER` y `RESIDENT_TENANT`) vinculados a la vivienda.
+   - Aplica a: Recordatorios de adeudo, comprobantes de pago aprobados/rechazados, reversiones contables, recepción de paquetería en caseta y comunicados urgentes del clúster.
+2. **Eventos Individuales de Usuario (`userId`):**
+   - Notifican exclusivamente al usuario que originó o solicitó la acción.
+   - Aplica a: Escaneo y acceso de un visitante en caseta (al titular que emitió el pase `createdBy`), resolución y avances en tickets de soporte (al creador del reporte), y aprobación o rechazo de reservaciones de amenidades (al residente solicitante `reservedBy`).
+3. **Aislamiento Operativo del Clúster:**
+   - Eventos operativos locales (notificaciones de nuevo ticket o arribo a caseta) se canalizan estrictamente a los `LOCAL_ADMIN`, `SECURITY_GUARD` o `CLUBHOUSE_STAFF` activos del clúster.
+   - Los roles de plataforma global (`SUPERUSER`) y directiva corporativa (`TENANT_ADMIN`) están excluidos de recibir alertas operativas del día a día.
+
 ---
 
-## 4. Jerarquía de Gobierno y Aprovisionamiento de Usuarios (4 Niveles)
+## 4. Motor de Escaneo QR y Lógica de Acceso (`Html5Qrcode`)
+
+Para resolver problemas de lectura en pantallas OLED/LCD de smartphones desde Mobile Safari / iPhone:
+- **Motor Dual:** Utiliza `Html5Qrcode` con aceleración de hardware `BarcodeDetector` cuando esté disponible y fallback a decodificación por software a 15 FPS.
+- **Configuración Óptica:** `videoConstraints` con `facingMode: { ideal: "environment" }`, resolución HD `1280x720`, relación de aspecto 1.0 y zona de lectura (`qrbox`) calibrada al 78% del visor.
+- **Normalizador Universal de Payloads (`qr-utils.ts`):** Extrae de forma transparente tokens JWT, parámetros de consulta (`?t=...`, `?token=...`), URLs directas (`/pases/[id]`), objetos JSON y UUIDs directos, permitiendo validar tanto carnets de residentes como pases de visita emitidos desde cualquier canal.
+- **Control de Concurrencia y Feedback Inmediato:** Semáforo de bloqueo `isScanningLock` con feedback háptico (`navigator.vibrate(100)`) y animación de transición `"Validando código QR..."` para evitar bloqueos perceptuales en el operador de caseta.
+
+---
+
+## 5. Jerarquía de Gobierno y Aprovisionamiento de Usuarios (4 Niveles)
 
 QoreLiving implementa un modelo de control de acceso basado en roles (RBAC) y gobernanza de cuatro niveles jerárquicos estrictos, respaldado por claves foráneas, índices únicos y verificación de alcance territorial/organizacional en cada Server Action:
 

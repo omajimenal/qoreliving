@@ -66,15 +66,25 @@ export async function updateTicketStatus(input: { ticketId: string; newStatus: E
     const appendedNotes = note ? `${row.ticket.technicianNotes ? `${row.ticket.technicianNotes}\n` : ''}[${new Date().toISOString()}] ${context.displayName}: ${note}` : row.ticket.technicianNotes;
     const [updated] = await db.update(supportTickets).set({ status: input.newStatus, technicianNotes: appendedNotes, assignedTo: input.assignedTo || undefined, updatedAt: new Date(), resolvedAt: input.newStatus === 'RESOLVED' ? new Date() : row.ticket.resolvedAt }).where(eq(supportTickets.id, input.ticketId)).returning({ id: supportTickets.id });
 
-    // Notificar exclusivamente a los residentes activos de la vivienda asignada
-    if (updated && row?.unit?.id) {
-      void sendPushToUnitResidents(row.unit.id, {
-        title: `📋 Reporte Actualizado (${row.ticket.officialWarrantyFolio || 'Incidencia'})`,
-        message: `Tu reporte cambió a estado ${input.newStatus}.${note ? ` Comentarios: ${note}` : ''}`,
-        actionUrl: '/residente/incidencias',
-        category: 'INCIDENCIAS',
-        tag: `ticket-update-${input.ticketId}-${Date.now()}`,
-      });
+    // Notificar al residente creador del reporte (y a los residentes de la vivienda)
+    if (updated) {
+      if (row.ticket.createdBy) {
+        void sendPushToUser(row.ticket.createdBy, {
+          title: `📋 Reporte Actualizado (${row.ticket.officialWarrantyFolio || 'Incidencia'})`,
+          message: `Tu reporte cambió a estado ${input.newStatus}.${note ? ` Comentarios: ${note}` : ''}`,
+          actionUrl: '/residente/incidencias',
+          category: 'INCIDENCIAS',
+          tag: `ticket-update-${input.ticketId}-${Date.now()}`,
+        });
+      } else if (row?.unit?.id) {
+        void sendPushToUnitResidents(row.unit.id, {
+          title: `📋 Reporte Actualizado (${row.ticket.officialWarrantyFolio || 'Incidencia'})`,
+          message: `Tu reporte cambió a estado ${input.newStatus}.${note ? ` Comentarios: ${note}` : ''}`,
+          actionUrl: '/residente/incidencias',
+          category: 'INCIDENCIAS',
+          tag: `ticket-update-${input.ticketId}-${Date.now()}`,
+        });
+      }
     }
 
     return updated ? { ok: true, message: 'Reporte actualizado.', ticketId: updated.id } : { ok: false, message: 'El reporte ya no está disponible.' };

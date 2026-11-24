@@ -24,6 +24,12 @@
    - Nivel 2 (Tenant Admin): Desarrollos y clústeres, alta de `LOCAL_ADMIN` con asignaciones multiclúster acotadas estrictamente a su `tenantId`.
    - Nivel 3 (Admin Local): Residentes vinculados a casas de la privada y gestión del equipo operativo (`/admin/equipo`) para guardias de caseta (`SECURITY_GUARD`) y staff de amenidades (`CLUBHOUSE_STAFF`) con activación/suspensión y reseteo de claves temporales (`Qore-XXXX`).
    - Nivel 4 (Usuarios Finales): Operación acotada según rol en `/residente`, `/seguridad` y `/clubhouse`.
+8. Motor de Escaneo QR Móvil de Caseta y Casa Club (`Html5Qrcode`):
+   - Detección acelerada por hardware nativo (`useBarCodeDetectorIfSupported: true`).
+   - Resolución HD 720p/1080p con cámara trasera ambiental (`facingMode: { ideal: "environment" }`).
+   - Lente centrado al 78% con feedback háptico (`vibrate`) y estado visual `"Validando código QR..."` para evitar congelamiento de pantalla.
+   - Decodificador resiliente multi-formato (`normalizeScannedQrPayload`): soporta JWT, URLs `/pases/[id]?t=...`, JSON y UUIDs directos con fallback a bitácora de pases.
+   - Matriz de Notificaciones Estricta: eventos de vivienda (finanzas, paquetería, comunicados) se dirigen a `unitId` (todos los residentes activos), mientras que eventos de usuario (escaneo de pase de visita en caseta, resolución de tickets, reservaciones) se dirigen exclusivamente a `userId` del titular.
 
 ## Modelo de Negocio (actualizado 2026-11-02)
 - Venta directa B2B a **empresas administradoras de condominios/privadas**, NO a constructoras.

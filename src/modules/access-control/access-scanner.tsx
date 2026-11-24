@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Clock,
   Home,
+  Loader2,
   QrCode,
   Search,
   ShieldAlert,
@@ -18,12 +19,13 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
-import { BrowserMultiFormatReader, type IScannerControls } from '@zxing/browser';
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { verifyAccessQR, verifyVisitorPass } from './qr';
+import { normalizeScannedQrPayload } from './qr-utils';
 
 export type GateLane = 'ALL' | 'RESIDENTS' | 'VISITORS' | 'DELIVERY';
 
@@ -48,23 +50,35 @@ export function AccessScanner({
   expectedClusterId: string;
   heading?: string;
 }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const controlsRef = useRef<IScannerControls | null>(null);
+  const scannerContainerId = 'gate-access-qr-reader';
+  const html5QrCodeRef = useRef<Html5Qrcode | null>(null);
+  const isScanningLock = useRef<boolean>(false);
 
   const [activeLane, setActiveLane] = useState<GateLane>('ALL');
   const [tokenInput, setTokenInput] = useState('');
   const [result, setResult] = useState<AccessScanResult | null>(null);
   const [scanning, setScanning] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [validatingText, setValidatingText] = useState(false);
   const [gateActionStatus, setGateActionStatus] = useState<string | null>(null);
+  const [cameraError, setCameraError] = useState<string | null>(null);
 
   async function validate(value: string) {
-    const clean = value.trim();
+    const clean = normalizeScannedQrPayload(value);
     if (!clean) return;
 
     try {
       setLoading(true);
+      setValidatingText(true);
       setGateActionStatus(null);
+      setCameraError(null);
+
+      // Feedback háptico inmediato en móviles (iOS Safari / Android)
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        try {
+          navigator.vibrate(100);
+        } catch {}
+      }
 
       // 1. Probar como QR de Residente
       try {
@@ -130,41 +144,96 @@ export function AccessScanner({
       });
     } finally {
       setLoading(false);
+      setValidatingText(false);
     }
   }
 
+  async function stopCamera() {
+    if (html5QrCodeRef.current) {
+      try {
+        if (html5QrCodeRef.current.isScanning) {
+          await html5QrCodeRef.current.stop();
+        }
+        await html5QrCodeRef.current.clear();
+      } catch (err) {
+        console.warn('Error al detener cámara de caseta:', err);
+      }
+      html5QrCodeRef.current = null;
+    }
+    setScanning(false);
+    isScanningLock.current = false;
+  }
+
   async function startCamera() {
-    if (!videoRef.current) return;
     setResult(null);
     setGateActionStatus(null);
-    setScanning(true);
+    setCameraError(null);
+    isScanningLock.current = false;
+
+    // Asegurar que cualquier escáner previo esté limpio
+    await stopCamera();
 
     try {
-      const reader = new BrowserMultiFormatReader();
-      controlsRef.current = await reader.decodeFromVideoDevice(
-        undefined,
-        videoRef.current,
-        (decoded) => {
-          if (decoded) {
-            const text = decoded.getText();
-            setTokenInput(text);
-            stopCamera();
-            void validate(text);
+      const html5QrCode = new Html5Qrcode(scannerContainerId, {
+        formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+        verbose: false,
+        experimentalFeatures: {
+          useBarCodeDetectorIfSupported: true,
+        },
+      });
+      html5QrCodeRef.current = html5QrCode;
+
+      setScanning(true);
+
+      const qrboxFunction = (viewfinderWidth: number, viewfinderHeight: number) => {
+        const edgeSize = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.78);
+        return {
+          width: Math.max(edgeSize, 220),
+          height: Math.max(edgeSize, 220),
+        };
+      };
+
+      await html5QrCode.start(
+        { facingMode: { ideal: 'environment' } },
+        {
+          fps: 15,
+          qrbox: qrboxFunction,
+          aspectRatio: 1.0,
+          videoConstraints: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+        },
+        async (decodedText) => {
+          if (isScanningLock.current) return;
+          isScanningLock.current = true;
+
+          // Vibración háptica instantánea
+          if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+            try {
+              navigator.vibrate(100);
+            } catch {}
           }
+
+          setTokenInput(decodedText);
+          await stopCamera();
+          await validate(decodedText);
+        },
+        () => {
+          // Frame no QR detectado (no-op para evitar spam de consola)
         }
       );
     } catch (err) {
       console.warn('Error al activar cámara de vigilancia:', err);
+      setCameraError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo acceder a la cámara. Verifica los permisos del navegador.'
+      );
       setScanning(false);
+      isScanningLock.current = false;
     }
-  }
-
-  function stopCamera() {
-    if (controlsRef.current) {
-      controlsRef.current.stop();
-      controlsRef.current = null;
-    }
-    setScanning(false);
   }
 
   function handleOpenGate() {
@@ -173,6 +242,8 @@ export function AccessScanner({
       setResult(null);
       setGateActionStatus(null);
       setTokenInput('');
+      isScanningLock.current = false;
+      void startCamera();
     }, 2800);
   }
 
@@ -182,13 +253,20 @@ export function AccessScanner({
       setResult(null);
       setGateActionStatus(null);
       setTokenInput('');
+      isScanningLock.current = false;
+      void startCamera();
     }, 2800);
   }
 
   useEffect(() => {
     return () => {
-      if (controlsRef.current) {
-        controlsRef.current.stop();
+      if (html5QrCodeRef.current) {
+        try {
+          if (html5QrCodeRef.current.isScanning) {
+            void html5QrCodeRef.current.stop();
+          }
+          void html5QrCodeRef.current.clear();
+        } catch {}
       }
     };
   }, []);
@@ -284,10 +362,10 @@ export function AccessScanner({
               {/* Botón Toggle Cámara */}
               <Button
                 type="button"
-                onClick={() => (scanning ? stopCamera() : void startCamera())}
+                onClick={() => (scanning ? void stopCamera() : void startCamera())}
                 variant={scanning ? 'destructive' : 'default'}
                 className={cn(
-                  'liquid-pill min-h-[44px] text-xs font-semibold px-4 flex items-center gap-1.5 transition-all shadow-xs',
+                  'liquid-pill min-h-[44px] text-xs font-semibold px-4 flex items-center gap-1.5 transition-all shadow-xs cursor-pointer',
                   !scanning && 'bg-blue-600 hover:bg-blue-700 text-white'
                 )}
               >
@@ -306,44 +384,51 @@ export function AccessScanner({
             </div>
 
             <div className="p-4 sm:p-5 space-y-4">
-              {/* Visor de Cámara Centralizado con Viewfinder de Esquinas Verdes Animadas */}
+              {/* Contenedor Html5Qrcode Centralizado */}
               <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-slate-950 flex items-center justify-center border border-slate-800">
-                <video
-                  ref={videoRef}
-                  className={cn(
-                    'h-full w-full object-cover',
-                    !scanning && 'hidden'
-                  )}
-                  muted
-                  playsInline
+                {/* DIV donde se monta el motor html5-qrcode */}
+                <div
+                  id={scannerContainerId}
+                  className={cn('w-full h-full object-cover', !scanning && 'hidden')}
                 />
 
-                {/* Viewfinder con marco de esquinas verdes animadas */}
-                {scanning && (
-                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                {/* Overlay de Validación Inmediata */}
+                {validatingText && (
+                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/85 backdrop-blur-sm text-white space-y-2 animate-in fade-in">
+                    <Loader2 size={36} className="animate-spin text-emerald-400" />
+                    <p className="text-sm font-bold tracking-wide">Validando código QR…</p>
+                    <p className="text-xs text-slate-400">Consultando solvencia y permisos en vivo</p>
+                  </div>
+                )}
+
+                {/* Viewfinder estético cuando está escaneando */}
+                {scanning && !validatingText && (
+                  <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
                     <div className="relative h-44 w-44 sm:h-56 sm:w-56 rounded-2xl border-2 border-emerald-400 border-dashed animate-pulse bg-emerald-400/10">
-                      {/* Esquina superior izquierda */}
                       <div className="absolute -top-1 -left-1 w-6 h-6 border-t-4 border-l-4 border-emerald-400 rounded-tl-lg" />
-                      {/* Esquina superior derecha */}
                       <div className="absolute -top-1 -right-1 w-6 h-6 border-t-4 border-r-4 border-emerald-400 rounded-tr-lg" />
-                      {/* Esquina inferior izquierda */}
                       <div className="absolute -bottom-1 -left-1 w-6 h-6 border-b-4 border-l-4 border-emerald-400 rounded-bl-lg" />
-                      {/* Esquina inferior derecha */}
                       <div className="absolute -bottom-1 -right-1 w-6 h-6 border-b-4 border-r-4 border-emerald-400 rounded-br-lg" />
                     </div>
                   </div>
                 )}
 
                 {/* Estado inactivo */}
-                {!scanning && (
+                {!scanning && !validatingText && (
                   <div className="text-center p-6 text-slate-400">
                     <Camera size={44} className="mx-auto text-slate-600 mb-2" />
                     <p className="text-sm font-semibold text-slate-300">
                       Cámara en pausa
                     </p>
-                    <p className="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
-                      Toca &quot;Activar Cámara&quot; o usa el buscador manual de abajo para placas o número de casa.
-                    </p>
+                    {cameraError ? (
+                      <p className="text-xs text-rose-400 mt-1 max-w-xs mx-auto font-medium">
+                        {cameraError}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
+                        Toca &quot;Activar Cámara&quot; o usa el buscador manual de abajo para placas o número de casa.
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
@@ -372,7 +457,7 @@ export function AccessScanner({
                 <Button
                   type="submit"
                   disabled={loading || !tokenInput.trim()}
-                  className="liquid-pill min-h-[44px] px-5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs"
+                  className="liquid-pill min-h-[44px] px-5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-100"
                 >
                   {loading ? 'Verificando…' : 'Validar'}
                 </Button>
@@ -521,15 +606,17 @@ export function AccessScanner({
 
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     onClick={() => {
                       setResult(null);
                       setTokenInput('');
                       setGateActionStatus(null);
+                      isScanningLock.current = false;
+                      void startCamera();
                     }}
-                    className="liquid-pill w-full min-h-[44px] text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                    className="liquid-pill w-full min-h-[44px] text-xs font-semibold border-slate-200 dark:border-slate-700 bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 dark:text-slate-100 cursor-pointer"
                   >
-                    Escanear siguiente
+                    Escanear Siguiente Código
                   </Button>
                 </div>
               </div>

@@ -21,6 +21,7 @@ import { requireFinanceAdminContext } from '@/shared/lib/finance-auth';
 import { checkScannerRateLimit } from '@/shared/lib/rate-limit';
 import { sanitizeClientError } from '@/shared/lib/errors';
 import { sendPushToClusterAmenityManagers, sendPushToUser } from '@/shared/lib/web-push';
+import { normalizeScannedQrPayload } from '@/modules/access-control/qr-utils';
 import {
   amenityRulesConfigSchema,
   bookingPoliciesSchema,
@@ -1071,7 +1072,8 @@ export async function validateAmenityAccess(
 
   const isStaff = !['SUPERUSER', 'TENANT_ADMIN', 'LOCAL_ADMIN'].includes(context.role);
 
-  const input = rawInput.trim();
+  const normalizedInput = normalizeScannedQrPayload(rawInput);
+  const input = normalizedInput || rawInput.trim();
   if (!input) {
     return {
       valid: false,
@@ -1108,6 +1110,18 @@ export async function validateAmenityAccess(
       if (vp) targetUnitId = vp.unitId;
     }
   } catch {}
+
+  // 1.1 Si no resolvió por JWT pero coincide con UUID de un visitor pass
+  if (!targetUnitId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input)) {
+    try {
+      const [vp] = await db
+        .select({ unitId: visitorPasses.unitId })
+        .from(visitorPasses)
+        .where(eq(visitorPasses.id, input))
+        .limit(1);
+      if (vp) targetUnitId = vp.unitId;
+    } catch {}
+  }
 
   // 2. Si no es JWT, intentar buscar como número de unidad / texto manual
   if (!targetUnitId) {

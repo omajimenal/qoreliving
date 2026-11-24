@@ -10,6 +10,7 @@ import {
   Clock,
   History,
   Home,
+  Loader2,
   QrCode,
   RefreshCw,
   Search,
@@ -19,11 +20,12 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
-import { BrowserMultiFormatReader, type IScannerControls } from '@zxing/browser';
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { normalizeScannedQrPayload } from '@/modules/access-control/qr-utils';
 import {
   recordAmenityCheckIn,
   validateAmenityAccess,
@@ -37,27 +39,40 @@ interface AmenityScannerProps {
 }
 
 export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenityScannerProps) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const controlsRef = useRef<IScannerControls | null>(null);
+  const scannerContainerId = 'clubhouse-amenity-qr-reader';
+  const html5QrCodeRef = useRef<Html5Qrcode | null>(null);
+  const isScanningLock = useRef<boolean>(false);
 
   const [scanning, setScanning] = useState(false);
   const [manualInput, setManualInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [validatingText, setValidatingText] = useState(false);
   const [result, setResult] = useState<AmenityAccessValidationResult | null>(null);
   const [checkIns, setCheckIns] = useState<AmenityCheckInItem[]>(initialCheckIns);
   const [checkInDone, setCheckInDone] = useState(false);
   const [checkInLoading, setCheckInLoading] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState('');
+  const [cameraError, setCameraError] = useState<string | null>(null);
 
-  // Validar token o número de casa
+  // Validar token, QR o número de casa
   async function handleValidate(value: string) {
-    const clean = value.trim();
+    const clean = normalizeScannedQrPayload(value);
     if (!clean) return;
 
     try {
       setLoading(true);
+      setValidatingText(true);
       setCheckInDone(false);
       setFeedbackMsg('');
+      setCameraError(null);
+
+      // Feedback háptico
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        try {
+          navigator.vibrate(100);
+        } catch {}
+      }
+
       const res = await validateAmenityAccess(clean);
       setResult(res);
 
@@ -78,45 +93,107 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
       });
     } finally {
       setLoading(false);
+      setValidatingText(false);
     }
   }
 
-  // Iniciar cámara con ZXing
+  async function stopCamera() {
+    if (html5QrCodeRef.current) {
+      try {
+        if (html5QrCodeRef.current.isScanning) {
+          await html5QrCodeRef.current.stop();
+        }
+        await html5QrCodeRef.current.clear();
+      } catch (err) {
+        console.warn('Error al detener cámara de Casa Club:', err);
+      }
+      html5QrCodeRef.current = null;
+    }
+    setScanning(false);
+    isScanningLock.current = false;
+  }
+
   async function startCamera() {
-    if (!videoRef.current) return;
     setResult(null);
     setCheckInDone(false);
     setFeedbackMsg('');
-    setScanning(true);
+    setCameraError(null);
+    isScanningLock.current = false;
+
+    await stopCamera();
 
     try {
-      const reader = new BrowserMultiFormatReader();
-      controlsRef.current = await reader.decodeFromVideoDevice(
-        undefined,
-        videoRef.current,
-        (decoded) => {
-          if (decoded) {
-            const text = decoded.getText();
-            stopCamera();
-            void handleValidate(text);
+      const html5QrCode = new Html5Qrcode(scannerContainerId, {
+        formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+        verbose: false,
+        experimentalFeatures: {
+          useBarCodeDetectorIfSupported: true,
+        },
+      });
+      html5QrCodeRef.current = html5QrCode;
+
+      setScanning(true);
+
+      const qrboxFunction = (viewfinderWidth: number, viewfinderHeight: number) => {
+        const edgeSize = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.78);
+        return {
+          width: Math.max(edgeSize, 220),
+          height: Math.max(edgeSize, 220),
+        };
+      };
+
+      await html5QrCode.start(
+        { facingMode: { ideal: 'environment' } },
+        {
+          fps: 15,
+          qrbox: qrboxFunction,
+          aspectRatio: 1.0,
+          videoConstraints: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+        },
+        async (decodedText) => {
+          if (isScanningLock.current) return;
+          isScanningLock.current = true;
+
+          if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+            try {
+              navigator.vibrate(100);
+            } catch {}
           }
+
+          setManualInput(decodedText);
+          await stopCamera();
+          await handleValidate(decodedText);
+        },
+        () => {
+          // No-op para evitar spam de frames
         }
       );
     } catch (err) {
-      console.error('Error al iniciar la cámara:', err);
+      console.error('Error al iniciar la cámara en Casa Club:', err);
+      setCameraError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo acceder a la cámara. Revisa permisos del navegador.'
+      );
       setScanning(false);
+      isScanningLock.current = false;
     }
-  }
-
-  function stopCamera() {
-    controlsRef.current?.stop();
-    controlsRef.current = null;
-    setScanning(false);
   }
 
   useEffect(() => {
     return () => {
-      stopCamera();
+      if (html5QrCodeRef.current) {
+        try {
+          if (html5QrCodeRef.current.isScanning) {
+            void html5QrCodeRef.current.stop();
+          }
+          void html5QrCodeRef.current.clear();
+        } catch {}
+      }
     };
   }, []);
 
@@ -162,6 +239,8 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
     setCheckInDone(false);
     setFeedbackMsg('');
     setManualInput('');
+    isScanningLock.current = false;
+    void startCamera();
   }
 
   return (
@@ -186,10 +265,10 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
 
               <Button
                 type="button"
-                onClick={() => (scanning ? stopCamera() : void startCamera())}
+                onClick={() => (scanning ? void stopCamera() : void startCamera())}
                 variant={scanning ? 'destructive' : 'default'}
                 className={cn(
-                  'min-h-[44px] rounded-2xl text-xs font-black px-4.5 flex items-center gap-2 transition-all active:scale-95 shadow-2xs',
+                  'min-h-[44px] rounded-2xl text-xs font-black px-4.5 flex items-center gap-2 transition-all active:scale-95 shadow-2xs cursor-pointer',
                   !scanning && 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white'
                 )}
               >
@@ -208,25 +287,29 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
             </div>
 
             <div className="p-5 space-y-4">
-              {/* Visor de video de la cámara */}
+              {/* Visor de video de la cámara Html5Qrcode */}
               <div className="relative aspect-video w-full overflow-hidden rounded-[2rem] bg-slate-950 flex items-center justify-center border border-slate-800 shadow-inner">
-                <video
-                  ref={videoRef}
-                  className={cn(
-                    'h-full w-full object-cover',
-                    !scanning && 'hidden'
-                  )}
-                  muted
-                  playsInline
+                <div
+                  id={scannerContainerId}
+                  className={cn('w-full h-full object-cover', !scanning && 'hidden')}
                 />
 
-                {scanning && (
-                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                {/* Overlay de Validación Inmediata */}
+                {validatingText && (
+                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/85 backdrop-blur-sm text-white space-y-2 animate-in fade-in">
+                    <Loader2 size={36} className="animate-spin text-emerald-400" />
+                    <p className="text-sm font-bold tracking-wide">Validando código QR…</p>
+                    <p className="text-xs text-slate-400">Consultando solvencia y reservaciones</p>
+                  </div>
+                )}
+
+                {scanning && !validatingText && (
+                  <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
                     <div className="h-48 w-48 sm:h-56 sm:w-56 rounded-3xl border-2 border-emerald-400 border-dashed animate-pulse bg-emerald-400/10 shadow-[0_0_30px_rgba(52,211,153,0.3)]" />
                   </div>
                 )}
 
-                {!scanning && (
+                {!scanning && !validatingText && (
                   <div className="text-center p-6 text-slate-400">
                     <div className="grid h-16 w-16 place-items-center rounded-3xl bg-slate-900 border border-slate-800 text-slate-400 mx-auto mb-3">
                       <Camera size={30} />
@@ -234,9 +317,15 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
                     <p className="text-sm font-black text-slate-200">
                       Cámara inactiva
                     </p>
-                    <p className="text-xs text-slate-400 mt-1 max-w-xs mx-auto font-medium">
-                      Presiona &quot;Activar Cámara&quot; o ingresa el número de casa abajo.
-                    </p>
+                    {cameraError ? (
+                      <p className="text-xs text-rose-400 mt-1 max-w-xs mx-auto font-medium">
+                        {cameraError}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-slate-400 mt-1 max-w-xs mx-auto font-medium">
+                        Presiona &quot;Activar Cámara&quot; o ingresa el número de casa abajo.
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
@@ -265,7 +354,7 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
                 <Button
                   type="submit"
                   disabled={loading || !manualInput.trim()}
-                  className="min-h-[46px] rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 dark:from-blue-600 dark:to-indigo-600 hover:from-slate-800 hover:to-slate-700 dark:hover:from-blue-700 dark:hover:to-indigo-700 text-white font-black text-xs px-5 shadow-xs shrink-0 active:scale-95 transition-all"
+                  className="min-h-[46px] rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 dark:from-slate-800 dark:to-slate-700 hover:from-slate-800 hover:to-slate-700 text-white font-black text-xs px-5 shadow-xs shrink-0 active:scale-95 transition-all cursor-pointer"
                 >
                   {loading ? (
                     <RefreshCw size={15} className="animate-spin" />
@@ -401,7 +490,7 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
                       type="button"
                       disabled={checkInLoading}
                       onClick={() => void handleCheckIn(false)}
-                      className="w-full min-h-[50px] rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-black text-sm shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 active:scale-95 transition-all"
+                      className="w-full min-h-[50px] rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-black text-sm shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
                     >
                       <CheckCircle2 size={18} />
                       <span>
@@ -417,7 +506,7 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
                       disabled={checkInLoading}
                       onClick={() => void handleCheckIn(true)}
                       variant="outline"
-                      className="w-full min-h-[48px] rounded-2xl border-amber-300/80 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-500/25 font-black text-xs shadow-2xs flex items-center justify-center gap-2 active:scale-95 transition-all"
+                      className="w-full min-h-[48px] rounded-2xl border-amber-300/80 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-500/25 font-black text-xs shadow-2xs flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
                     >
                       <User size={16} />
                       <span>Permitir Ingreso Libre / Walk-in</span>
@@ -432,11 +521,11 @@ export function AmenityScanner({ clusterName, initialCheckIns = [] }: AmenitySca
 
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     onClick={resetScanner}
-                    className="w-full min-h-[42px] text-xs font-extrabold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-xl"
+                    className="w-full min-h-[44px] text-xs font-bold border-slate-200 dark:border-slate-700 bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 dark:text-slate-100 rounded-xl cursor-pointer"
                   >
-                    Escanear siguiente
+                    Escanear Siguiente Código
                   </Button>
                 </div>
               </div>

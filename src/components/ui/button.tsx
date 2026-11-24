@@ -8,16 +8,17 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-[#0B1A2D]/95 text-white hover:bg-[#132A45]",
+        default:
+          "bg-[#0B1A2D]/95 text-white hover:bg-[#132A45] dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white",
         outline:
-          "border-slate-200/80 bg-white/75 text-slate-700 hover:bg-white hover:text-slate-900 aria-expanded:bg-white aria-expanded:text-slate-900",
+          "border-slate-200/80 bg-white/75 text-slate-700 hover:bg-white hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:bg-slate-700 dark:hover:text-white aria-expanded:bg-white aria-expanded:text-slate-900 dark:aria-expanded:bg-slate-700 dark:aria-expanded:text-white",
         secondary:
-          "border-slate-200/70 bg-slate-100/75 text-slate-700 hover:bg-slate-100 hover:text-slate-900 aria-expanded:bg-slate-100 aria-expanded:text-slate-900",
+          "border-slate-200/70 bg-slate-100/75 text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700/80 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:bg-slate-700/90 dark:hover:text-white aria-expanded:bg-slate-100 aria-expanded:text-slate-900 dark:aria-expanded:bg-slate-700 dark:aria-expanded:text-white",
         ghost:
-          "border-transparent bg-white/45 text-slate-700 hover:bg-white/80 hover:text-slate-900 aria-expanded:bg-white/80 aria-expanded:text-slate-900",
+          "border-transparent bg-transparent text-slate-700 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white aria-expanded:bg-slate-100/80 aria-expanded:text-slate-900 dark:aria-expanded:bg-slate-800/70 dark:aria-expanded:text-white",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-        link: "text-primary underline-offset-4 hover:underline",
+        link: "text-primary underline-offset-4 hover:underline dark:text-sky-400",
       },
       size: {
         default:

@@ -890,9 +890,9 @@ export function ResidentQrHub({
               {/* Botón Cerrar */}
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 onClick={() => setActiveSharePass(null)}
-                className="w-full min-h-[40px] text-xs font-semibold text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 rounded-full"
+                className="w-full min-h-[44px] text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 rounded-full liquid-pill"
               >
                 Cerrar
               </Button>
