@@ -42,12 +42,14 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@types/autocannon": "^7.12.7",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22.20.5",
     "@types/pg": "^8.11.10",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@types/web-push": "^3.6.4",
+    "autocannon": "^9.0.0",
     "autoprefixer": "^10.4.20",
     "dotenv": "^18.0.8",
     "drizzle-kit": "^0.27.2",
