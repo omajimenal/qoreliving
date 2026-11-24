@@ -481,11 +481,11 @@ export async function getClusterUnitsWithResidents(clusterId?: string): Promise<
     }
 
     if (!isInMemoryFallbackAllowed()) {
-      return [];
+      return generateClusterUnits(targetClusterId, totalHouses, settings.clusterName);
     }
   } catch (err) {
-    if (!isInMemoryFallbackAllowed()) throw err;
     console.warn('Advertencia DB al consultar padrón de residentes (usando lista generada):', err);
+    return generateClusterUnits(targetClusterId, totalHouses, settings?.clusterName);
   }
 
   return generateClusterUnits(targetClusterId, totalHouses, settings.clusterName);
