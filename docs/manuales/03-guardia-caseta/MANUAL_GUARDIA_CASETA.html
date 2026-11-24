@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Manual Operativo: Guardia de Caseta (SECURITY_GUARD) — QoreLiving</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+    :root {
+      --primary: #059669;
+      --primary-dark: #065f46;
+      --primary-light: #ecfdf5;
+      --emerald-600: #059669;
+      --emerald-700: #047857;
+      --emerald-50: #ecfdf5;
+      --slate-900: #0f172a;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+      --white: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--slate-50);
+      color: var(--slate-800);
+      line-height: 1.6;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-container {
+      max-width: 1040px;
+      margin: 0 auto;
+      background: var(--white);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+      padding: 60px 80px;
+    }
+
+    /* Header / Cover Section */
+    .cover {
+      border-bottom: 2px solid var(--slate-200);
+      padding-bottom: 40px;
+      margin-bottom: 50px;
+    }
+
+    .brand-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--slate-900);
+      color: var(--white);
+      padding: 8px 18px;
+      border-radius: 9999px;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
+
+    .logo-badge span {
+      color: var(--primary);
+    }
+
+    .version-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--slate-500);
+      background: var(--slate-100);
+      padding: 6px 14px;
+      border-radius: 8px;
+    }
+
+    h1.manual-title {
+      font-size: 34px;
+      font-weight: 800;
+      color: var(--slate-900);
+      line-height: 1.25;
+      margin-bottom: 12px;
+    }
+
+    .manual-subtitle {
+      font-size: 15.5px;
+      color: var(--slate-600);
+      max-width: 780px;
+      line-height: 1.5;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-top: 35px;
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 16px;
+      padding: 18px 24px;
+    }
+
+    .meta-item h4 {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--slate-500);
+      margin-bottom: 4px;
+    }
+
+    .meta-item p {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--slate-800);
+    }
+
+    /* Section Styling */
+    section {
+      margin-bottom: 50px;
+    }
+
+    h2.section-title {
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--slate-900);
+      border-bottom: 2px solid var(--primary-light);
+      padding-bottom: 10px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    h2.section-title::before {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 22px;
+      background: var(--primary);
+      border-radius: 4px;
+    }
+
+    h3.sub-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--slate-800);
+      margin: 22px 0 10px 0;
+    }
+
+    p {
+      margin-bottom: 14px;
+      color: var(--slate-600);
+      font-size: 13.5px;
+    }
+
+    /* Mobile Frame Styling (390x844 ratio display) */
+    .mobile-mockup-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 24px 0 32px 0;
+    }
+
+    .mobile-device-frame {
+      width: 320px;
+      background: #0f172a;
+      border: 6px solid #1e293b;
+      border-radius: 36px;
+      padding: 8px;
+      box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(0,0,0,0.08);
+      position: relative;
+    }
+
+    .mobile-device-frame img {
+      width: 100%;
+      height: auto;
+      border-radius: 26px;
+      display: block;
+      background: #ffffff;
+    }
+
+    .mobile-caption {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--slate-500);
+      text-align: center;
+      margin-top: 14px;
+      max-width: 480px;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin: 20px 0;
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    th {
+      background: var(--slate-100);
+      color: var(--slate-700);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      text-align: left;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--slate-200);
+    }
+
+    td {
+      padding: 12px 18px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--slate-200);
+      color: var(--slate-700);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Callout Box */
+    .callout {
+      background: var(--primary-light);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin: 18px 0;
+      font-size: 13px;
+      color: var(--primary-dark);
+    }
+
+    .callout.warning {
+      background: #fffbeb;
+      border-left-color: #f59e0b;
+      color: #92400e;
+    }
+
+    .callout strong {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: 800;
+    }
+
+    /* Lists */
+    ul, ol {
+      margin-left: 20px;
+      margin-bottom: 16px;
+      color: var(--slate-600);
+      font-size: 13.5px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    /* Print / PDF Breaks */
+    @media print {
+      body {
+        background: transparent;
+      }
+      .page-container {
+        box-shadow: none;
+        padding: 0;
+        max-width: 100%;
+      }
+      .page-break {
+        page-break-before: always;
+      }
+      .mobile-device-frame {
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page-container">
+    <!-- COVER / FICHA TÉCNICA -->
+    <header class="cover">
+      <div class="brand-bar">
+        <div class="logo-badge">
+          QORE<span>LIVING</span>
+        </div>
+        <div class="version-tag">MANUAL OPERATIVO #3 · VIGILANCIA v2.4</div>
+      </div>
+      <h1 class="manual-title">Guía de Operación Visual:<br>Guardia de Caseta y Seguridad</h1>
+      <p class="manual-subtitle">
+        Manual táctico y operacional para el personal de vigilancia en smartphone y tablet (390×844): control de accesos con escáner QR de alta velocidad, búsqueda en padrón vehicular, custodia y entrega de paquetería con PIN de seguridad y protocolos de contingencia.
+      </p>
+
+      <div class="meta-grid">
+        <div class="meta-item">
+          <h4>Rol Asignado</h4>
+          <p>SECURITY_GUARD</p>
+        </div>
+        <div class="meta-item">
+          <h4>Formato / Viewport</h4>
+          <p>Móvil (390 × 844) Retina 2x</p>
+        </div>
+        <div class="meta-item">
+          <h4>Privada Referencia</h4>
+          <p>Senderos Mz 18 Lt 1</p>
+        </div>
+        <div class="meta-item">
+          <h4>Tema Visual</h4>
+          <p>Emerald Liquid Glass (Light)</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECCIÓN 1: OBJETIVO DEL PUESTO -->
+    <section>
+      <h2 class="section-title">1. Objetivo del Puesto y Responsabilidades en el Sistema</h2>
+      <p>
+        El <strong>Guardia de Caseta</strong> es el responsable de la custodia, integridad y fluidez del acceso a la privada residencial. Mediante la terminal móvil de caseta, ejecuta la validación digital en tiempo real de vehículos, peatones, proveedores y mensajerías.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Responsabilidad Clave</th>
+            <th>Impacto en la Operación Diaria</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Validación Inmediata de Accesos</strong></td>
+            <td>Escaneo de códigos QR en menos de 2 segundos, autorizando plumas vehiculares y torniquetes peatonales.</td>
+          </tr>
+          <tr>
+            <td><strong>Custodia de Paquetería</strong></td>
+            <td>Recepción de envíos de mensajería (Amazon, Mercado Libre, etc.) y notificación automática por Push con PIN al residente.</td>
+          </tr>
+          <tr>
+            <td><strong>Entrega Blindada con PIN</strong></td>
+            <td>Entrega de paquetes únicamente tras comprobar el código secreto del destinatario, eliminando pérdidas y reclamos.</td>
+          </tr>
+          <tr>
+            <td><strong>Bitácora y Trazabilidad</strong></td>
+            <td>Registro automático de cada ingreso con sello de tiempo y nombre del guardia que autorizó el paso.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECCIÓN 2: INICIO DE TURNO -->
+    <section class="page-break">
+      <h2 class="section-title">2. Inicio de Turno y Acceso al Sistema</h2>
+      <h3 class="sub-title">2.1 Pantalla de Inicio de Sesión (/login)</h3>
+      <p>
+        Al comenzar tu turno en la caseta, abre la app en el dispositivo de vigilancia. Ingresa el correo institucional asignado a la caseta (ej. <code>vigilancia@senderos18.com</code>) y la contraseña establecida.
+      </p>
+
+      <div class="mobile-mockup-container">
+        <div class="mobile-device-frame">
+          <img src="./screenshots/01-login-caseta.png" alt="Pantalla de Acceso de Caseta">
+        </div>
+        <div class="mobile-caption">Figura 1: Pantalla de inicio de sesión (/login) optimizada para dispositivos móviles de caseta.</div>
+      </div>
+
+      <h3 class="sub-title">2.2 Panel Principal de Vigilancia (/seguridad)</h3>
+      <p>
+        Al autenticarte, el sistema muestra el <strong>Centro de Caseta</strong>. En la esquina superior derecha se visualiza el distintivo en verde con pulso animado <em>"Guardia en turno activo"</em>, lo que confirma que el dispositivo está conectado a la red y transmitiendo la bitácora.
+      </p>
+
+      <div class="mobile-mockup-container">
+        <div class="mobile-device-frame">
+          <img src="./screenshots/02-inicio-vigilancia.png" alt="Panel Principal de Vigilancia">
+        </div>
+        <div class="mobile-caption">Figura 2: Resumen de turno (/seguridad) con atajos directos a Escáner, Paquetería y Directorio.</div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 3: CONTROL DE ACCESOS CON CÁMARA -->
+    <section class="page-break">
+      <h2 class="section-title">3. Control de Accesos con Escáner QR</h2>
+      <h3 class="sub-title">3.1 Operación del Escáner de Cámara en Caseta</h3>
+      <p>
+        Toca el botón <strong>"Escanear Acceso"</strong> para ingresar al validador en vivo (/seguridad/caseta). Solicita al conductor o visitante que acerque la pantalla de su celular con su carnet o pase QR al lente de la cámara a una distancia aproximada de 20 cm.
+      </p>
+
+      <div class="mobile-mockup-container">
+        <div class="mobile-device-frame">
+          <img src="./screenshots/03-escaner-qr-caseta.png" alt="Escáner QR en Caseta">
+        </div>
+        <div class="mobile-caption">Figura 3: Visor de cámara y estado en espera de lectura con feedback háptico.</div>
+      </div>
+
+      <h3 class="sub-title">3.2 Semáforo de Validación y Acciones de Pluma</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Señal Visual</th>
+            <th>Significado Operativo</th>
+            <th>Protocolo de Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Verde (Autorizado)</strong></td>
+            <td>Carnet de residente solvente o pase de visita vigente.</td>
+            <td>Toca el botón <strong>"Permitir Acceso · Abrir Pluma"</strong> y permite el tránsito inmediato.</td>
+          </tr>
+          <tr>
+            <td><strong>Ámbar (Atención)</strong></td>
+            <td>Vivienda con adeudo de mantenimiento pendiente.</td>
+            <td>Permite el paso pero entrega aviso impreso o recuerda el estado de cuenta según directriz vecinal.</td>
+          </tr>
+          <tr>
+            <td><strong>Rojo (Denegado)</strong></td>
+            <td>Pase expirado, código falso o visita no anunciada.</td>
+            <td>Toca <strong>"Denegar Acceso / Retener"</strong> y solicita orillarse para no bloquear el carril.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECCIÓN 4: BÚSQUEDA MANUAL EN PADRÓN -->
+    <section class="page-break">
+      <h2 class="section-title">4. Búsqueda Manual en Padrón y Placas Vehiculares</h2>
+      <h3 class="sub-title">4.1 Registro de Ingreso Sin Código QR</h3>
+      <p>
+        Si un residente llega sin su teléfono o la cámara no puede enfocar por daño en la pantalla del usuario, desliza a la sección <strong>"Búsqueda en Padrón de Residentes y Vehículos"</strong>.
+      </p>
+      <ul>
+        <li>Escribe el número de vivienda (ej. <code>Casa 01</code>) para consultar a los residentes registrados.</li>
+        <li>Digita la placa del vehículo para verificar si cuenta con tag autorizado o pertenece a la flotilla del colono.</li>
+        <li>Busca por nombre de la visita previamente anunciada por el propietario.</li>
+      </ul>
+
+      <div class="mobile-mockup-container">
+        <div class="mobile-device-frame">
+          <img src="./screenshots/04-bitacora-accesos.png" alt="Búsqueda en Padrón de Residentes">
+        </div>
+        <div class="mobile-caption">Figura 4: Búsqueda ágil por placa vehicular, número de casa o nombre del visitante.</div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 5: RECEPCIÓN DE PAQUETERÍA -->
+    <section class="page-break">
+      <h2 class="section-title">5. Recepción y Custodia de Paquetería en Caseta</h2>
+      <h3 class="sub-title">5.1 Registro de Paquetes de Repartidores</h3>
+      <p>
+        Al recibir paquetes de mensajerías (Amazon, Mercado Libre, DHL, FedEx, etc.), ingresa a la sección <strong>"Paquetería"</strong> (/seguridad/caseta#paqueteria).
+      </p>
+      <ol>
+        <li>Selecciona la <strong>Vivienda Destino</strong> en la lista desplegable.</li>
+        <li>Captura el nombre de la <strong>Empresa de Mensajería</strong>.</li>
+        <li>Anota los últimos dígitos del <strong>Número de Guía</strong> para etiquetar el paquete físico en el casillero.</li>
+        <li>Presiona <strong>"Registrar Paquete"</strong>.</li>
+      </ol>
+
+      <div class="mobile-mockup-container">
+        <div class="mobile-device-frame">
+          <img src="./screenshots/05-recepcion-paqueteria.png" alt="Recepción de Paquetería">
+        </div>
+        <div class="mobile-caption">Figura 5: Registro de paquetes entrantes y envío inmediato de notificación con PIN al vecino.</div>
+      </div>
+
+      <div class="callout">
+        <strong>Generación Automática de PIN de Seguridad</strong>
+        En cuanto presionas "Registrar Paquete", el servidor envía una alerta al celular del habitante con un código PIN de entrega. El paquete queda bajo custodia oficial de vigilancia hasta que se valide dicho PIN.
+      </div>
+    </section>
+
+    <!-- SECCIÓN 6: ENTREGA DE PAQUETES CON PIN -->
+    <section class="page-break">
+      <h2 class="section-title">6. Entrega Segura de Paquetes al Residente</h2>
+      <h3 class="sub-title">6.1 Verificación de Código PIN en Caseta</h3>
+      <p>
+        Cuando el vecino o inquilino acuda a la caseta a recoger su paquete, solicita su número de casa y el código PIN que recibió en su teléfono.
+      </p>
+      <ol>
+        <li>Localiza el paquete físico en el estante de la caseta.</li>
+        <li>En la lista de <strong>Paquetes en Resguardo</strong>, introduce el código de 4 a 6 dígitos proporcionado por el residente.</li>
+        <li>Presiona <strong>"Validar PIN y Entregar"</strong>.</li>
+      </ol>
+
+      <div class="mobile-mockup-container">
+        <div class="mobile-device-frame">
+          <img src="./screenshots/06-entrega-paqueteria-pin.png" alt="Entrega con Validación de PIN">
+        </div>
+        <div class="mobile-caption">Figura 6: Validación de código PIN para entrega confiable de encomiendas.</div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 7: ALERTAS Y CONTINGENCIAS -->
+    <section class="page-break">
+      <h2 class="section-title">7. Alertas de Seguridad y Protocolos de Contingencia</h2>
+      <h3 class="sub-title">7.1 Activación de Notificaciones Push (/cuenta)</h3>
+      <p>
+        Para que el equipo de caseta reciba avisos sonoros de pases de emergencia o notificaciones de pánico vecinal, asegúrate de que las <strong>Notificaciones Web Push</strong> se encuentren encendidas en la pestaña <em>Cuenta</em>.
+      </p>
+
+      <div class="mobile-mockup-container">
+        <div class="mobile-device-frame">
+          <img src="./screenshots/07-cuenta-y-alertas.png" alt="Perfil y Alertas Push">
+        </div>
+        <div class="mobile-caption">Figura 7: Menú de cuenta (/cuenta) con estado del servicio de notificaciones Push activas.</div>
+      </div>
+
+      <h3 class="sub-title">7.2 Protocolo de Actuación Ante Incidentes en Caseta</h3>
+      <ul>
+        <li><strong>Visitante No Registrado:</strong> Comunícate inmediatamente con el anfitrión por el conmutador o interfón. Nunca abras la pluma si el residente no autoriza expresamente.</li>
+        <li><strong>QR Rechazado o Duplicado:</strong> Pide al visitante orillarse al carril de cortesía. Si el carnet dice "Expirado", solicita al anfitrión generar un nuevo pase digital desde su app.</li>
+        <li><strong>Falla de Energía o Internet:</strong> Utiliza la búsqueda manual en padrón precargado en la memoria local de la app para no detener el tránsito de colonos plenamente identificados.</li>
+      </ul>
+    </section>
+
+    <footer style="margin-top: 50px; padding-top: 20px; border-top: 1px solid var(--slate-200); text-align: center; color: var(--slate-500); font-size: 11px;">
+      Manual Operativo #3 para Guardias de Caseta (SECURITY_GUARD) — QoreLiving v2.4 © 2026. Documento de control operativo y seguridad de la privada.
+    </footer>
+
+  </div>
+
+</body>
+</html>
