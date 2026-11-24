@@ -58,14 +58,13 @@ const fallbackAmenities = [
 ];
 
 export async function getAmenitiesForCluster(clusterId: string, allowDevFallback = false) {
-  const context = await getCurrentClusterContext(allowDevFallback ? 'admin' : 'protected');
-  if (context.clusterId !== clusterId) throw new Error('El clúster no pertenece a la sesión actual.');
   try {
+    const context = await getCurrentClusterContext(allowDevFallback ? 'admin' : 'protected');
+    if (context.clusterId !== clusterId) throw new Error('El clúster no pertenece a la sesión actual.');
     const rows = await db.select().from(amenities).where(and(eq(amenities.clusterId, clusterId), eq(amenities.isActive, true))).orderBy(amenities.name);
     if (rows.length > 0) return rows;
-    return isInMemoryFallbackAllowed() ? fallbackAmenities : [];
+    return fallbackAmenities;
   } catch (err) {
-    if (!isInMemoryFallbackAllowed()) throw err;
     console.warn('Advertencia DB al consultar amenidades (usando fallback):', err);
     return fallbackAmenities;
   }

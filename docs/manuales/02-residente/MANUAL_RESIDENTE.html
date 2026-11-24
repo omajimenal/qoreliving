@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Manual Operativo: Residente (RESIDENT_OWNER / RESIDENT_TENANT) — QoreLiving</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+    :root {
+      --primary: #059669;
+      --primary-dark: #065f46;
+      --primary-light: #ecfdf5;
+      --emerald-600: #059669;
+      --emerald-700: #047857;
+      --emerald-50: #ecfdf5;
+      --slate-900: #0f172a;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+      --white: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--slate-50);
+      color: var(--slate-800);
+      line-height: 1.6;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-container {
+      max-width: 1040px;
+      margin: 0 auto;
+      background: var(--white);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+      padding: 60px 80px;
+    }
+
+    /* Header / Cover Section */
+    .cover {
+      border-bottom: 2px solid var(--slate-200);
+      padding-bottom: 40px;
+      margin-bottom: 50px;
+    }
+
+    .brand-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--slate-900);
+      color: var(--white);
+      padding: 8px 18px;
+      border-radius: 9999px;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
+
+    .logo-badge span {
+      color: var(--primary);
+    }
+
+    .version-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--slate-500);
+      background: var(--slate-100);
+      padding: 6px 14px;
+      border-radius: 8px;
+    }
+
+    h1.manual-title {
+      font-size: 34px;
+      font-weight: 800;
+      color: var(--slate-900);
+      line-height: 1.25;
+      margin-bottom: 12px;
+    }
+
+    .manual-subtitle {
+      font-size: 15.5px;
+      color: var(--slate-600);
+      max-width: 780px;
+      line-height: 1.5;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-top: 35px;
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 16px;
+      padding: 18px 24px;
+    }
+
+    .meta-item h4 {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--slate-500);
+      margin-bottom: 4px;
+    }
+
+    .meta-item p {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--slate-800);
+    }
+
+    /* Section Styling */
+    section {
+      margin-bottom: 50px;
+    }
+
+    h2.section-title {
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--slate-900);
+      border-bottom: 2px solid var(--primary-light);
+      padding-bottom: 10px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    h2.section-title::before {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 22px;
+      background: var(--primary);
+      border-radius: 4px;
+    }
+
+    h3.sub-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--slate-800);
+      margin: 22px 0 10px 0;
+    }
+
+    p {
+      margin-bottom: 14px;
+      color: var(--slate-600);
+      font-size: 13.5px;
+    }
+
+    /* Mobile Frame Styling (390x844 ratio display) */
+    .mobile-mockup-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 24px 0 32px 0;
+    }
+
+    .mobile-device-frame {
+      width: 320px;
+      background: #0f172a;
+      border: 6px solid #1e293b;
+      border-radius: 36px;
+      padding: 8px;
+      box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(0,0,0,0.08);
+      position: relative;
+    }
+
+    .mobile-device-frame img {
+      width: 100%;
+      height: auto;
+      border-radius: 26px;
+      display: block;
+      background: #ffffff;
+    }
+
+    .mobile-caption {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--slate-500);
+      text-align: center;
+      margin-top: 14px;
+      max-width: 480px;
+    }
+
+    /* Dual Mockup Side-by-Side */
+    .dual-mockup-row {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      margin: 24px 0 32px 0;
+      flex-wrap: wrap;
+    }
+
+    .dual-mockup-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 310px;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin: 20px 0;
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    th {
+      background: var(--slate-100);
+      color: var(--slate-700);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      text-align: left;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--slate-200);
+    }
+
+    td {
+      padding: 12px 18px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--slate-200);
+      color: var(--slate-700);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Callout Box */
+    .callout {
+      background: var(--primary-light);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin: 18px 0;
+      font-size: 13px;
+      color: var(--primary-dark);
+    }
+
+    .callout.warning {
+      background: #fffbeb;
+      border-left-color: #f59e0b;
+      color: #92400e;
+    }
+
+    .callout strong {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: 800;
+    }
+
+    /* Step Badge */
+    .step-badge {
+      display: inline-block;
+      background: var(--primary);
+      color: white;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    /* Lists */
+    ul, ol {
+      margin-left: 20px;
+      margin-bottom: 16px;
+      color: var(--slate-600);
+      font-size: 13.5px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    /* Print / PDF Breaks */
+    @media print {
+      body {
+        background: transparent;
+      }
+      .page-container {
+        box-shadow: none;
+        padding: 0;
+        max-width: 100%;
+      }
+      .page-break {
+        page-break-before: always;
+      }
+      .mobile-device-frame {
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page-container">
+    <!-- COVER / FICHA TÉCNICA -->
+    <header class="cover">
+      <div class="brand-bar">
+        <div class="logo-badge">
+          QORE<span>LIVING</span>
+        </div>
+        <div class="version-tag">MANUAL OPERATIVO #2 · MÓVIL v2.4</div>
+      </div>
+      <h1 class="manual-title">Guía de Operación Visual:<br>Residente Propietario e Inquilino</h1>
+      <p class="manual-subtitle">
+        Manual integral para el uso cotidiano de la aplicación móvil PWA (390×844) en iPhone y Android: control de acceso por QR dinámico, pases de visita, finanzas y conciliación asistida por IA, reservaciones de amenidades, paquetería segura y reportes de incidencias.
+      </p>
+
+      <div class="meta-grid">
+        <div class="meta-item">
+          <h4>Roles Válidos</h4>
+          <p>RESIDENT_OWNER / TENANT</p>
+        </div>
+        <div class="meta-item">
+          <h4>Formato / Viewport</h4>
+          <p>Móvil (390 × 844) Retina 2x</p>
+        </div>
+        <div class="meta-item">
+          <h4>Vivienda Referencia</h4>
+          <p>Casa 01 · Senderos Mz 18 Lt 1</p>
+        </div>
+        <div class="meta-item">
+          <h4>Tema Visual</h4>
+          <p>Emerald Liquid Glass (Light)</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECCIÓN 1: INTRODUCCIÓN Y ARQUITECTURA DEL RESIDENTE -->
+    <section>
+      <h2 class="section-title">1. Introducción y Capacidades Móviles</h2>
+      <p>
+        La experiencia móvil de <strong>QoreLiving</strong> está concebida como una Aplicación Web Progresiva (PWA) de alto rendimiento, diseñada para interactuar con la infraestructura física de tu privada residencial. Permite agilizar el ingreso vehicular y peatonal, mantener al día las cuotas de mantenimiento con verificación bancaria automática y gestionar amenidades de forma 100% digital.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Funcionalidad Clave</th>
+            <th>Beneficio para el Residente</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Carnet QR Dinámico</strong></td>
+            <td>Código QR cifrado que rota cada 30 segundos y valida la solvencia de la vivienda en el escáner de caseta y amenidades.</td>
+          </tr>
+          <tr>
+            <td><strong>Pases de Invitado Instantáneos</strong></td>
+            <td>Generación de enlaces y códigos QR compartibles por WhatsApp con vigencia parametrizable y control de reusabilidad.</td>
+          </tr>
+          <tr>
+            <td><strong>Finanzas e IA Conciliadora</strong></td>
+            <td>Consulta de saldo acumulado, subida fotográfica de fichas de depósito y expedición de recibos oficiales con folio inmutable.</td>
+          </tr>
+          <tr>
+            <td><strong>Amenidades y Acceso Casa Club</strong></td>
+            <td>Catálogo de instalaciones con selector de horarios y carnet QR de reserva para apertura de torniquetes.</td>
+          </tr>
+          <tr>
+            <td><strong>Paquetería y Casillero Virtual</strong></td>
+            <td>Recepción de alertas con PIN de retiro para entregas seguras de repartidores (Amazon, Mercado Libre, etc.).</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECCIÓN 2: ACCESO Y PORTAL MÓVIL -->
+    <section class="page-break">
+      <h2 class="section-title">2. Acceso Inicial e Inicio Móvil</h2>
+      <h3 class="sub-title">2.1 Pantalla de Acceso (/login)</h3>
+      <p>
+        Ingresa desde tu teléfono a la dirección de tu privada. Captura tu correo electrónico y contraseña. Si utilizas Safari en iOS o Chrome en Android, puedes presionar <em>"Agregar a pantalla de inicio"</em> para utilizar la aplicación a pantalla completa sin barras del navegador.
+      </p>
+
+      <div class="mobile-mockup-container">
+        <div class="mobile-device-frame">
+          <img src="./screenshots/01-login-residente.png" alt="Acceso Móvil Residente">
+        </div>
+        <div class="mobile-caption">Figura 1: Pantalla de autenticación (/login) optimizada para dispositivos móviles (390×844).</div>
+      </div>
+
+      <h3 class="sub-title">2.2 Panel Principal del Residente (/residente)</h3>
+      <p>
+        Al ingresar, la pantalla de inicio presenta los indicadores vitales de tu hogar: estado de solvencia (<em>Solvente</em> o <em>Adeudo</em>), atajos rápidos de acción, saldo pendiente, accesos recientes y comunicados vigentes de la administración.
+      </p>
+
+      <div class="mobile-mockup-container">
+        <div class="mobile-device-frame">
+          <img src="./screenshots/02-inicio-residente.png" alt="Pantalla de Inicio Móvil">
+        </div>
+        <div class="mobile-caption">Figura 2: Portal principal (/residente) con estado de cuenta, accesos directos y anuncios comunitarios.</div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 3: CONTROL DE ACCESO -->
+    <section class="page-break">
+      <h2 class="section-title">3. Control de Acceso: Carnet QR y Pases de Invitados</h2>
+      <h3 class="sub-title">3.1 Carnet QR Dinámico Anticopia</h3>
+      <p>
+        Para ingresar por la caseta de vigilancia o torniquetes de amenidades, presiona el botón <strong>"Mi Carnet QR"</strong>. La pantalla desplegará un código bidimensional que incorpora un token de seguridad con rotación automática cada 30 segundos, impidiendo que capturas de pantalla estáticas sean utilizadas por personas no autorizadas.
+      </p>
+
+      <div class="mobile-mockup-container">
+        <div class="mobile-device-frame">
+          <img src="./screenshots/03-carnet-qr-dinamico.png" alt="Carnet QR Dinámico">
+        </div>
+        <div class="mobile-caption">Figura 3: Hub de acceso con Carnet QR Dinámico, cuenta regresiva de rotación y selector de vivienda.</div>
+      </div>
+
+      <div class="callout">
+        <strong>Requisito de Solvencia para Amenidades</strong>
+        Si la vivienda presenta adeudos en cuotas ordinarias o extraordinarias, el Carnet QR Dinámico mostrará un aviso de advertencia y el escáner de amenidades denegará el acceso hasta que el pago pendiente sea registrado y aprobado.
+      </div>
+
+      <h3 class="sub-title">3.2 Creación y Envío de Pases de Visita</h3>
+      <p>
+        Cuando esperes invitados o proveedores de servicio, pulsa <strong>"Nuevo Pase"</strong> en el módulo de accesos. Define el nombre del visitante, tipo de ingreso (Visita Casual, Servicio, Mudanza o Frecuente), fecha programada y vigencia. El sistema generará una liga interactiva lista para enviar por WhatsApp.
+      </p>
+
+      <div class="mobile-mockup-container">
+        <div class="mobile-device-frame">
+          <img src="./screenshots/04-crear-pase-visita.png" alt="Crear Pase de Visita">
+        </div>
+        <div class="mobile-caption">Figura 4: Formulario de creación de pase de invitado con opciones de un solo uso y expiración por fecha/hora.</div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 4: FINANZAS Y CONCILIACIÓN CON IA -->
+    <section class="page-break">
+      <h2 class="section-title">4. Finanzas, Pagos y Conciliación Asistida por IA</h2>
+      <h3 class="sub-title">4.1 Estado de Cuenta de la Vivienda (/residente/finanzas)</h3>
+      <p>
+        En la pestaña de <strong>Finanzas</strong> dispones de una vista transparente del desglose de cuotas del mes, fecha límite de pago, recargos aplicables y el historial cronológico de recibos pagados con sus respectivos folios institucionales.
+      </p>
+
+      <div class="mobile-mockup-container">
+        <div class="mobile-device-frame">
+          <img src="./screenshots/05-finanzas-estado-cuenta.png" alt="Estado de Cuenta Móvil">
+        </div>
+        <div class="mobile-caption">Figura 5: Estado de cuenta (/residente/finanzas) con desglose de cuotas pendientes e historial de pagos.</div>
+      </div>
+
+      <h3 class="sub-title">4.2 Subida de Comprobante Bancario y Lectura OCR</h3>
+      <p>
+        Tras realizar la transferencia bancaria (SPEI) a la cuenta de la privada, pulsa <strong>"Subir Comprobante"</strong>. Selecciona la foto o PDF del comprobante emitido por tu banco. El motor de Inteligencia Artificial extraerá automáticamente el monto, la fecha y la referencia bancaria, enviando el comprobante a la bandeja del Administrador para su validación inmediata.
+      </p>
+
+      <div class="mobile-mockup-container">
+        <div class="mobile-device-frame">
+          <img src="./screenshots/06-subir-comprobante.png" alt="Subir Comprobante Bancario">
+        </div>
+        <div class="mobile-caption">Figura 6: Módulo de carga de comprobantes de pago con soporte fotográfico y pre-llenado inteligente.</div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 5: AMENIDADES Y RESERVACIONES -->
+    <section class="page-break">
+      <h2 class="section-title">5. Amenidades y Reservaciones con QR</h2>
+      <h3 class="sub-title">5.1 Catálogo de Instalaciones (/residente/amenidades)</h3>
+      <p>
+        Explora las instalaciones comunitarias disponibles: Casa Club, Alberca, Canchas de Pádel, Terrazas y Salones de Eventos. Cada tarjeta detalla las reglas de uso, aforo máximo permitido, tarifa de mantenimiento (si aplica) y depósito en garantía.
+      </p>
+
+      <div class="mobile-mockup-container">
+        <div class="mobile-device-frame">
+          <img src="./screenshots/07-amenidades-catalogo.png" alt="Catálogo de Amenidades">
+        </div>
+        <div class="mobile-caption">Figura 7: Catálogo interactivo de amenidades (/residente/amenidades) con detalles de aforo y reglamentos.</div>
+      </div>
+
+      <h3 class="sub-title">5.2 Gestión de Mis Reservas y QR de Ingreso</h3>
+      <p>
+        Una vez aprobada tu reservación, el sistema te expide un pase digital exclusivo para esa fecha y horario. Al presentarte en el área común o Casa Club, muestra el código QR para que el personal de amenidades registre tu asistencia y valide el aforo.
+      </p>
+
+      <div class="mobile-mockup-container">
+        <div class="mobile-device-frame">
+          <img src="./screenshots/08-mis-reservas-qr.png" alt="Mis Reservas con QR">
+        </div>
+        <div class="mobile-caption">Figura 8: Detalle de reservaciones activas y carnet QR de acceso a Casa Club e instalaciones.</div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 6: INCIDENCIAS, PAQUETERÍA Y COMUNICACIÓN -->
+    <section class="page-break">
+      <h2 class="section-title">6. Incidencias, Paquetería Segura y Comunicados</h2>
+      <h3 class="sub-title">6.1 Reporte Fotográfico de Incidencias (/residente/incidencias)</h3>
+      <p>
+        Si observas una luminaria averiada, fugas de agua o desperfectos en áreas verdes, pulsa <strong>"Nuevo Reporte"</strong>. Adjunta una fotografía, selecciona la categoría y describe el problema. Podrás monitorear en tiempo real el avance de la reparación realizada por el equipo de mantenimiento.
+      </p>
+
+      <div class="mobile-mockup-container">
+        <div class="mobile-device-frame">
+          <img src="./screenshots/09-incidencias-reporte.png" alt="Reporte de Incidencias">
+        </div>
+        <div class="mobile-caption">Figura 9: Módulo de incidencias (/residente/incidencias) con formulario de reporte y seguimiento de estatus.</div>
+      </div>
+
+      <h3 class="sub-title">6.2 Paquetería Segura y PIN de Retiro (/residente/paqueteria)</h3>
+      <p>
+        Cuando el personal de vigilancia recibe un paquete a tu nombre en caseta, el sistema registra el número de guía y transportista. Recibirás de inmediato una notificación con un <strong>PIN seguro de 4 a 6 dígitos</strong> que deberás presentar al guardia para recoger tu paquete.
+      </p>
+
+      <div class="mobile-mockup-container">
+        <div class="mobile-device-frame">
+          <img src="./screenshots/10-paqueteria-pin.png" alt="Paquetería Segura con PIN">
+        </div>
+        <div class="mobile-caption">Figura 10: Bandeja de paquetería (/residente/paqueteria) con clave PIN única para recolección en caseta.</div>
+      </div>
+
+      <h3 class="sub-title">6.3 Comunicados Oficiales y Centro de Notificaciones (/cuenta)</h3>
+      <p>
+        En el menú <strong>Cuenta</strong> puedes consultar los avisos emitidos por el Comité de Administración, gestionar tus datos de contacto y activar las <em>Notificaciones Web Push</em> para no perderte convocatorias de asambleas, avisos de corte o pases confirmados.
+      </p>
+
+      <div class="mobile-mockup-container">
+        <div class="mobile-device-frame">
+          <img src="./screenshots/11-comunicados-y-cuenta.png" alt="Comunicados y Cuenta">
+        </div>
+        <div class="mobile-caption">Figura 11: Centro de comunicados y configuración de perfil y notificaciones push (/cuenta).</div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 7: GUÍA RÁPIDA DE RESOLUCIÓN -->
+    <section>
+      <h2 class="section-title">7. Preguntas Frecuentes y Soporte Técnico</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Situación / Pregunta</th>
+            <th>Solución Operativa Recomendada</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>El escáner de caseta no lee mi QR</strong></td>
+            <td>Asegúrate de no usar una captura de pantalla guardada en tu galería de fotos. Abre la app y genera el QR dinámico en vivo. Sube el brillo de la pantalla de tu teléfono al máximo.</td>
+          </tr>
+          <tr>
+            <td><strong>Mi pago fue transferido pero sigo en estatus "Adeudo"</strong></td>
+            <td>Verifica que hayas subido el comprobante bancario en la sección <em>Finanzas &gt; Subir Comprobante</em>. El Administrador Local valida el comprobante durante las primeras horas hábiles del día.</td>
+          </tr>
+          <tr>
+            <td><strong>¿Cómo autorizo a un familiar para que use la app?</strong></td>
+            <td>El titular de la vivienda (propietario) puede solicitar al Administrador Local el alta de usuarios adicionales para co-habitantes o inquilinos registrados.</td>
+          </tr>
+          <tr>
+            <td><strong>No recibo notificaciones cuando llega paquetería</strong></td>
+            <td>Ve a <em>Cuenta &gt; Notificaciones</em> y activa el permiso del navegador para permitir alertas de QoreLiving.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer style="margin-top: 50px; padding-top: 20px; border-top: 1px solid var(--slate-200); text-align: center; color: var(--slate-500); font-size: 11px;">
+      Manual Operativo #2 para Residentes (RESIDENT_OWNER / RESIDENT_TENANT) — QoreLiving v2.4 © 2026. Diseñado para el bienestar y la seguridad de tu comunidad.
+    </footer>
+
+  </div>
+
+</body>
+</html>
