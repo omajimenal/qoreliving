@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Manual Operativo: Administrador Local (LOCAL_ADMIN) — QoreLiving</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+    :root {
+      --primary: #059669;
+      --primary-dark: #065f46;
+      --primary-light: #ecfdf5;
+      --slate-900: #0f172a;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+      --white: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--slate-50);
+      color: var(--slate-800);
+      line-height: 1.6;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-container {
+      max-width: 1040px;
+      margin: 0 auto;
+      background: var(--white);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+      padding: 60px 80px;
+    }
+
+    /* Header / Cover Section */
+    .cover {
+      border-bottom: 2px solid var(--slate-200);
+      padding-bottom: 40px;
+      margin-bottom: 50px;
+    }
+
+    .brand-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--slate-900);
+      color: var(--white);
+      padding: 8px 18px;
+      border-radius: 9999px;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
+
+    .logo-badge span {
+      color: var(--primary);
+    }
+
+    .version-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--slate-500);
+      background: var(--slate-100);
+      padding: 6px 14px;
+      border-radius: 8px;
+    }
+
+    h1.manual-title {
+      font-size: 36px;
+      font-weight: 800;
+      color: var(--slate-900);
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+
+    .manual-subtitle {
+      font-size: 16px;
+      color: var(--slate-600);
+      max-width: 780px;
+      line-height: 1.5;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-top: 35px;
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 16px;
+      padding: 18px 24px;
+    }
+
+    .meta-item h4 {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--slate-500);
+      margin-bottom: 4px;
+    }
+
+    .meta-item p {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--slate-800);
+    }
+
+    /* Section Styling */
+    section {
+      margin-bottom: 55px;
+    }
+
+    h2.section-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--slate-900);
+      border-bottom: 2px solid var(--primary-light);
+      padding-bottom: 10px;
+      margin-bottom: 22px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    h2.section-title::before {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 22px;
+      background: var(--primary);
+      border-radius: 4px;
+    }
+
+    h3.sub-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--slate-800);
+      margin: 22px 0 10px 0;
+    }
+
+    p {
+      margin-bottom: 14px;
+      color: var(--slate-600);
+      font-size: 13.5px;
+    }
+
+    /* Screenshot Frames */
+    .screenshot-frame {
+      background: var(--slate-100);
+      border: 1px solid var(--slate-200);
+      border-radius: 16px;
+      padding: 10px;
+      margin: 20px 0 30px 0;
+      box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.1);
+    }
+
+    .screenshot-frame img {
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      display: block;
+      border: 1px solid rgba(0,0,0,0.06);
+    }
+
+    .screenshot-caption {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--slate-500);
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin: 20px 0;
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    th {
+      background: var(--slate-100);
+      color: var(--slate-700);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      text-align: left;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--slate-200);
+    }
+
+    td {
+      padding: 12px 18px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--slate-200);
+      color: var(--slate-700);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Callout Box */
+    .callout {
+      background: var(--primary-light);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin: 18px 0;
+      font-size: 13px;
+      color: var(--primary-dark);
+    }
+
+    .callout strong {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: 800;
+    }
+
+    /* Lists */
+    ul, ol {
+      margin-left: 20px;
+      margin-bottom: 16px;
+      color: var(--slate-600);
+      font-size: 13.5px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    /* Print / PDF Breaks */
+    @media print {
+      body {
+        background: transparent;
+      }
+      .page-container {
+        box-shadow: none;
+        padding: 0;
+        max-width: 100%;
+      }
+      .page-break {
+        page-break-before: always;
+      }
+      .screenshot-frame {
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page-container">
+    <!-- COVER / FICHA TÉCNICA -->
+    <header class="cover">
+      <div class="brand-bar">
+        <div class="logo-badge">
+          QORE<span>LIVING</span>
+        </div>
+        <div class="version-tag">MANUAL OPERATIVO #1 · DESKTOP v2.4</div>
+      </div>
+      <h1 class="manual-title">Guía de Operación Visual:<br>Administrador Local (LOCAL_ADMIN)</h1>
+      <p class="manual-subtitle">
+        Procedimientos paso a paso para la gestión residencial, cobranza, conciliación con IA, control de personal y atención comunitaria en pantalla de escritorio (1440×900).
+      </p>
+
+      <div class="meta-grid">
+        <div class="meta-item">
+          <h4>Rol Asignado</h4>
+          <p>LOCAL_ADMIN</p>
+        </div>
+        <div class="meta-item">
+          <h4>Resolución Óptima</h4>
+          <p>1440 × 900 (Desktop)</p>
+        </div>
+        <div class="meta-item">
+          <h4>Privada Referencia</h4>
+          <p>Senderos Mz 18 Lt 1</p>
+        </div>
+        <div class="meta-item">
+          <h4>Auditoría de Interfaz</h4>
+          <p>Light Mode (Liquid Glass)</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECCIÓN 1: INTRODUCCIÓN Y ALCANCE -->
+    <section>
+      <h2 class="section-title">1. Introducción y Alcance de Permisos</h2>
+      <p>
+        El <strong>Administrador Local</strong> es el responsable operativo directo de la convivencia, recaudación y seguridad dentro de la privada o condominio. A través de este portal unificado, interactúa con el personal en caseta, atiende a los condóminos y valida las operaciones financieras en tiempo real.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Módulo</th>
+            <th>Capacidad Operativa del Administrador Local</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Gobernanza Multiclúster</strong></td>
+            <td>Alternar entre privadas asignadas en el encabezado con un solo clic.</td>
+          </tr>
+          <tr>
+            <td><strong>Finanzas y Cobranza</strong></td>
+            <td>Registro manual de cuotas, auditoría de adeudos y recordatorios push.</td>
+          </tr>
+          <tr>
+            <td><strong>Conciliación con IA</strong></td>
+            <td>Validación de comprobantes bancarios y emisión de recibos oficiales inmutables.</td>
+          </tr>
+          <tr>
+            <td><strong>Padrón de Viviendas</strong></td>
+            <td>Gestión de propietarios/inquilinos y auditoría de solvencia en tabla densa.</td>
+          </tr>
+          <tr>
+            <td><strong>Equipo de Operación</strong></td>
+            <td>Alta, suspensión y reseteo de claves para Guardias de Caseta y Staff de Casa Club.</td>
+          </tr>
+          <tr>
+            <td><strong>Amenidades y Reportes</strong></td>
+            <td>Aprobación de reservaciones y seguimiento Kanban de incidencias de áreas comunes.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECCIÓN 2: ACCESO Y MULTICLÚSTER -->
+    <section class="page-break">
+      <h2 class="section-title">2. Acceso Inicial y Conmutador de Privada</h2>
+      <h3 class="sub-title">2.1 Pantalla de Inicio de Sesión (/login)</h3>
+      <p>
+        Para comenzar la jornada, accede con tu navegador de escritorio a la URL oficial del sistema. Ingresa tu correo electrónico registrado y tu contraseña institucional.
+      </p>
+
+      <div class="screenshot-frame">
+        <img src="./screenshots/01-login-primer-ingreso.png" alt="Pantalla de Inicio de Sesión">
+        <div class="screenshot-caption">Figura 1: Pantalla de inicio de sesión (/login) en resolución de escritorio 1440×900.</div>
+      </div>
+
+      <h3 class="sub-title">2.2 Panel Principal y Conmutador Multiclúster (/admin)</h3>
+      <p>
+        Una vez autenticado, el sistema presenta el Dashboard general con el resumen de cobranza del mes, viviendas habitadas y accesos registrados. En la barra superior, el selector <strong>"Privada Activa"</strong> permite alternar entre desarrollos asignados de manera instantánea.
+      </p>
+
+      <div class="screenshot-frame">
+        <img src="./screenshots/02-dashboard-admin.png" alt="Panel Principal del Administrador">
+        <div class="screenshot-caption">Figura 2: Panel principal (/admin) con KPIs en vivo y selector de privada activa.</div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 3: FINANZAS Y CONCILIACIÓN -->
+    <section class="page-break">
+      <h2 class="section-title">3. Gestión Financiera y Conciliación Asistida por IA</h2>
+      <h3 class="sub-title">3.1 Control de Cobranza y Cuotas (/admin/finanzas)</h3>
+      <p>
+        En este módulo se supervisa el cumplimiento del pago del mantenimiento. Puedes registrar pagos en efectivo o transferencia mediante el botón <strong>"Registrar Pago Directo"</strong> o emitir recordatorios de pago a viviendas con adeudo.
+      </p>
+
+      <div class="screenshot-frame">
+        <img src="./screenshots/03-finanzas-cobranza.png" alt="Módulo de Finanzas y Cobranza">
+        <div class="screenshot-caption">Figura 3: Módulo de finanzas (/admin/finanzas) con estado de cuenta de viviendas y acciones rápidas.</div>
+      </div>
+
+      <h3 class="sub-title">3.2 Bandeja de Conciliación con IA (/admin/finanzas/conciliaciones)</h3>
+      <p>
+        Cuando un residente transfiere y sube su comprobante desde su celular, el sistema lee automáticamente los metadatos bancarios. El administrador audita el comprobante en el visor lateral y selecciona <strong>"Aprobar y Emitir Recibo Oficial"</strong>.
+      </p>
+
+      <div class="screenshot-frame">
+        <img src="./screenshots/04-conciliacion-ia.png" alt="Bandeja de Conciliación con IA">
+        <div class="screenshot-caption">Figura 4: Bandeja de conciliación (/admin/finanzas/conciliaciones) con pre-lectura de datos y comprobante bancario.</div>
+      </div>
+
+      <div class="callout">
+        <strong>Folio Oficial Institucional Inmutable</strong>
+        Al aprobar un pago, el sistema genera automáticamente un recibo oficial numerado (ej. <code>REC-MZ18LT1-2026-0042</code>) y notifica al residente de forma inmediata en su teléfono.
+      </div>
+    </section>
+
+    <!-- SECCIÓN 4: PADRÓN Y EQUIPO -->
+    <section class="page-break">
+      <h2 class="section-title">4. Padrón de Viviendas y Equipo Operativo</h2>
+      <h3 class="sub-title">4.1 Auditoría del Padrón de Residentes (/admin/residentes)</h3>
+      <p>
+        El padrón permite auditar de forma masiva las viviendas mediante la <strong>Vista Tabla Densa</strong>. Desde aquí puedes abrir expedientes individuales para consultar vehículos registrados, arrendatarios y descargar estados de cuenta.
+      </p>
+
+      <div class="screenshot-frame">
+        <img src="./screenshots/05-residentes-padron.png" alt="Padrón de Residentes">
+        <div class="screenshot-caption">Figura 5: Padrón de residentes (/admin/residentes) en formato tabla para alta densidad de datos.</div>
+      </div>
+
+      <h3 class="sub-title">4.2 Gestión del Personal de Caseta y Casa Club (/admin/equipo)</h3>
+      <p>
+        Permite registrar nuevos guardias de caseta (<code>SECURITY_GUARD</code>) o personal de amenidades (<code>CLUBHOUSE_STAFF</code>), generar claves temporales de acceso y suspender cuentas de inmediato ante rotación laboral.
+      </p>
+
+      <div class="screenshot-frame">
+        <img src="./screenshots/06-equipo-operativo.png" alt="Gestión de Equipo Operativo">
+        <div class="screenshot-caption">Figura 6: Módulo de equipo operativo (/admin/equipo) para administración de guardias y staff.</div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 5: COMUNICADOS, INCIDENCIAS Y AMENIDADES -->
+    <section class="page-break">
+      <h2 class="section-title">5. Comunicación, Incidencias y Amenidades</h2>
+      <h3 class="sub-title">5.1 Emisión de Comunicados Comunitarios (/admin/comunicados)</h3>
+      <p>
+        Redacta circulares y avisos urgentes con entrega instantánea al centro de notificaciones de los residentes. Puedes clasificar entre avisos informativos, trabajos de mantenimiento o urgencias.
+      </p>
+
+      <div class="screenshot-frame">
+        <img src="./screenshots/07-comunicados.png" alt="Emisión de Comunicados">
+        <div class="screenshot-caption">Figura 7: Módulo de comunicados (/admin/comunicados) con editor y selector de prioridad.</div>
+      </div>
+
+      <h3 class="sub-title">5.2 Tablero Kanban de Incidencias (/admin/incidencias)</h3>
+      <p>
+        Organiza las solicitudes de reparación en áreas comunes a través de columnas de estado: <em>Pendientes</em>, <em>En Proceso</em> y <em>Resueltas</em>, asignando técnicos responsables.
+      </p>
+
+      <div class="screenshot-frame">
+        <img src="./screenshots/08-incidencias-kanban.png" alt="Tablero de Incidencias">
+        <div class="screenshot-caption">Figura 8: Tablero Kanban (/admin/incidencias) para gestión y seguimiento de reportes técnicos.</div>
+      </div>
+
+      <h3 class="sub-title">5.3 Administración de Amenidades y Reservaciones (/admin/amenidades)</h3>
+      <p>
+        Supervisa las solicitudes de uso de Casa Club, alberca o asadores. Verifica la solvencia del residente antes de aprobar la fecha y consulta el aforo permitido.
+      </p>
+
+      <div class="screenshot-frame">
+        <img src="./screenshots/09-amenidades-reservas.png" alt="Administración de Amenidades">
+        <div class="screenshot-caption">Figura 9: Administración de amenidades (/admin/amenidades) con calendario y control de reservas.</div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 6: CONFIGURACIÓN Y LIVE PREVIEW -->
+    <section class="page-break">
+      <h2 class="section-title">6. Parámetros de la Privada y Live Receipt Preview</h2>
+      <h3 class="sub-title">6.1 Configuración de Cuotas y Contactos (/admin/configuracion)</h3>
+      <p>
+        El formulario dividido en pestañas organiza los parámetros del clúster:
+      </p>
+      <ul>
+        <li><strong>Cobranza y Cuotas:</strong> Monto mensual, día de corte y días de gracia.</li>
+        <li><strong>Contactos y Caseta:</strong> Teléfonos de atención de la administración y vigilancia.</li>
+        <li><strong>Identidad del Recibo Oficial:</strong> Razón social, RFC, prefijo de folio y dirección legal.</li>
+      </ul>
+
+      <p>
+        En la columna derecha, el <strong>Live Receipt Preview</strong> muestra en vivo cómo se imprimirá o exportará el recibo oficial conforme vas editando los parámetros.
+      </p>
+
+      <div class="screenshot-frame">
+        <img src="./screenshots/10-configuracion-privada.png" alt="Configuración y Live Receipt Preview">
+        <div class="screenshot-caption">Figura 10: Configuración de la privada (/admin/configuracion) con maqueta en vivo del recibo oficial.</div>
+      </div>
+
+      <h3 class="sub-title">6.2 Activación de Alertas Push en Mi Cuenta (/cuenta)</h3>
+      <p>
+        Asegúrate de tener activas las notificaciones push en tu equipo de cómputo para recibir avisos de pagos subidos y alertas de seguridad sin necesidad de refrescar la pantalla.
+      </p>
+
+      <div class="screenshot-frame">
+        <img src="./screenshots/11-cuenta-notificaciones.png" alt="Mi Cuenta y Notificaciones">
+        <div class="screenshot-caption">Figura 11: Preferencias de cuenta y activación de notificaciones Web Push (/cuenta).</div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 7: BUENAS PRÁCTICAS -->
+    <section>
+      <h2 class="section-title">7. Buenas Prácticas y Recomendaciones</h2>
+      <ul>
+        <li><strong>Auditoría Matutina de Conciliaciones:</strong> Revisa y aprueba comprobantes al inicio del día para que los residentes cuenten con su carnet en estado <em>Solvente</em> al ingresar por caseta.</li>
+        <li><strong>Supervisión de Guardias:</strong> Verifica que cada guardia ingrese con su usuario propio en <code>/seguridad</code> para registrar el nombre del operador que abrió la pluma vehicular.</li>
+        <li><strong>Mantenimiento del Padrón:</strong> Desactiva inmediatamente a arrendatarios que hayan desocupado una vivienda para invalidar sus códigos QR de acceso.</li>
+      </ul>
+    </section>
+
+    <footer style="margin-top: 50px; padding-top: 20px; border-top: 1px solid var(--slate-200); text-align: center; color: var(--slate-500); font-size: 11px;">
+      Manual Operativo #1 para Administradores Locales (LOCAL_ADMIN) — QoreLiving v2.4 © 2026. Documento confidencial para uso exclusivo de comités y empresas de administración autorizadas.
+    </footer>
+
+  </div>
+
+</body>
+</html>
